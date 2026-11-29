@@ -104,7 +104,7 @@ export class AplicacoesApiService {
   }
 
   permissoesGlobais(): Promise<PermissoesGlobais> {
-    return Promise.resolve({ podeCriar: true });
+    return Promise.resolve({ podeCriar: true, podeVer: true });
   }
 
   permissoes(id: string): Promise<PermissoesAplicacao> {

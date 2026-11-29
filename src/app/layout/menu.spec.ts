@@ -102,3 +102,32 @@ describe('[A1] itensDeMenu com feature flag', () => {
     expect(itensDeMenu(comFilho, [], () => true).map((i) => i.caminho)).toEqual(['/aplicacoes/x']);
   });
 });
+
+describe('[A1b] itensDeMenu por papel (podeVer)', () => {
+  const rotas: Routes = [
+    { path: '', data: menu('Início') },
+    { path: 'aplicacoes', data: { ...menu('Aplicações'), feature: 'A1', featurePapel: 'A1b' } satisfies RotaData },
+  ];
+  const rotulos = (ligadas: string[], podeVer: boolean) =>
+    itensDeMenu(rotas, ['analista'], (c) => ligadas.includes(c), () => podeVer).map((i) => i.rotulo);
+
+  it('com A1b desligado o item aparece como na A1, mesmo com podeVer falso', () => {
+    expect(rotulos(['A1'], false)).toEqual(['Início', 'Aplicações']);
+  });
+
+  it('com A1b ligado e podeVer falso, esconde o item', () => {
+    expect(rotulos(['A1', 'A1b'], false)).toEqual(['Início']);
+  });
+
+  it('com A1b ligado e podeVer verdadeiro, mostra o item', () => {
+    expect(rotulos(['A1', 'A1b'], true)).toEqual(['Início', 'Aplicações']);
+  });
+
+  it('esconde também os filhos quando o pai some por podeVer', () => {
+    const comFilho: Routes = [
+      { path: 'aplicacoes', data: { featurePapel: 'A1b' } satisfies RotaData, children: [{ path: 'x', data: menu('X') }] },
+    ];
+
+    expect(itensDeMenu(comFilho, [], () => true, () => false)).toEqual([]);
+  });
+});

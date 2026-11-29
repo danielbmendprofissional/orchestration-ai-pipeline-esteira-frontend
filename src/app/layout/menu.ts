@@ -13,6 +13,7 @@ export interface ItemMenu {
  */
 export function itensDeMenu(rotas: Routes, perfisDoUsuario: readonly string[],
   featureLigada: (codigo: string) => boolean = () => false,
+  podeVer: () => boolean = () => true,
   prefixo = '',
 ): ItemMenu[] {
   return rotas.flatMap((rota) => {
@@ -23,11 +24,14 @@ export function itensDeMenu(rotas: Routes, perfisDoUsuario: readonly string[],
     // Flag desligado (ou sem função de flags) esconde a rota e os filhos, como o `featureGuard` a barra.
     if (data.feature && !featureLigada(data.feature)) return [];
 
+    // `featurePapel` ligado: só quem a API disse que pode ver (`podeVer`); o front só lê o booleano.
+    if (data.featurePapel && featureLigada(data.featurePapel) && !podeVer()) return [];
+
     // Rota restrita esconde também os filhos: quem não abre o pai não vê o filho (o guard do pai o barraria).
     if (!perfilPermite(data.perfis, perfisDoUsuario)) return [];
 
     const proprio: ItemMenu[] = data.menu ? [{ ...data.menu, caminho }] : [];
-    const filhos = rota.children ? itensDeMenu(rota.children, perfisDoUsuario, featureLigada, caminho === '/' ? '' : caminho) : [];
+    const filhos = rota.children ? itensDeMenu(rota.children, perfisDoUsuario, featureLigada, podeVer, caminho === '/' ? '' : caminho) : [];
     return [...proprio, ...filhos];
   });
 }

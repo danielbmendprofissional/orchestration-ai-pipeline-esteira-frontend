@@ -119,6 +119,11 @@ export class AplicacoesService {
   /** Busca ou situação diferente de Ativas: o vazio, aí, é "nada com esses filtros". */
   readonly comFiltro = computed(() => this.textoDeBusca() !== '' || this.situacao() !== 'ativas');
 
+  // acesso à área (A1b): lido de /permissoes uma vez; falha conta como sem acesso e a próxima chamada tenta de novo
+  private readonly podeVer$ = signal(false);
+  private leituraDePodeVer: Promise<boolean> | null = null;
+  readonly podeVer = this.podeVer$.asReadonly();
+
   // detalhe
   private readonly detalhe$ = signal<AplicacaoDetalhe | null>(null);
   private readonly permissoes$ = signal<PermissoesAplicacao | null>(null);
@@ -144,6 +149,21 @@ export class AplicacoesService {
   readonly erroDePapeis = this.erroPapeis$.asReadonly();
   private readonly erroWorkspace$ = signal<string | null>(null);
   readonly erroDoWorkspace = this.erroWorkspace$.asReadonly();
+
+  /** A1b: só repassa o `podeVer` da API; nenhuma regra de papel aqui. */
+  podeVerAplicacoes(): Promise<boolean> {
+    this.leituraDePodeVer ??= this.api
+      .permissoesGlobais()
+      .then((globais) => {
+        this.podeVer$.set(globais.podeVer === true);
+        return this.podeVer$();
+      })
+      .catch(() => {
+        this.leituraDePodeVer = null;
+        return false;
+      });
+    return this.leituraDePodeVer;
+  }
 
   async carregarLista(pagina = 1): Promise<void> {
     this.paginaAtual.set(pagina);

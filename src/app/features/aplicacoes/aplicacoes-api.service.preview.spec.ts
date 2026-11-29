@@ -32,3 +32,9 @@ describe('[A1] AplicacoesApiService do preview', () => {
     expect((await preview.listar({ busca: 'portal' }, { pagina: 1, tamanho: 20 })).itens).toHaveLength(1);
   });
 });
+
+describe('[A1b] AplicacoesApiService do preview', () => {
+  it('a sessão falsa pode ver Aplicações', async () => {
+    expect((await new Preview().permissoesGlobais()).podeVer).toBe(true);
+  });
+});
