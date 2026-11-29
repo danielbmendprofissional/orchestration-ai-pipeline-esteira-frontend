@@ -35,18 +35,13 @@ const APLICACOES: AplicacaoLista[] = [
   { id: '019a0000-0000-7000-8000-000000000002', nome: 'Portal do Cliente', sigla: 'PCL', grupo: 'portal-cliente', quantidadeProjetos: 2, ativa: true },
 ];
 
-<<<<<<< HEAD
 const PERMISSOES: PermissoesAplicacao = { podeEditar: true, podeEditarCadastro: true, podeEditarPolitica: true, podeGerenciarPapeis: true, podeEditarTetoCusto: true, podePedirExcecao: true, podeDecidirExcecao: true, podeAceitarExcecaoEmLote: true };
-=======
 /** Consulta de grupo falsa: `novo-grupo` é encontrado, `valuto` e `portal-cliente` já estão vinculados, o resto não existe. */
 const GRUPOS_GITLAB: GrupoGitLabConsultado[] = [
   { caminho: 'novo-grupo', nome: 'Novo Grupo', jaVinculado: false },
   { caminho: 'valuto', nome: 'Valuto', jaVinculado: true },
   { caminho: 'portal-cliente', nome: 'Portal do Cliente', jaVinculado: true },
 ];
-
-const PERMISSOES: PermissoesAplicacao = { podeEditar: true, podeEditarCadastro: true, podeEditarPolitica: true, podeGerenciarPapeis: true, podeEditarTetoCusto: true };
->>>>>>> origin/main
 
 const TETO_PADRAO_USD = 2;
 
