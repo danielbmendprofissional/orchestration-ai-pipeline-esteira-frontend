@@ -12,6 +12,7 @@ import type {
   Destino,
   DestinoRequest,
   FiltroApi,
+  GrupoGitLabConsultado,
   PapelResumo,
   PermissoesAplicacao,
   PermissoesGlobais,
@@ -47,6 +48,11 @@ export class AplicacoesApiService {
 
   permissoesGlobais(): Promise<PermissoesGlobais> {
     return firstValueFrom(this.http.get<PermissoesGlobais>(`${BASE}/permissoes`));
+  }
+
+  /** A1b: consulta o grupo no GitLab sem criar nada (só MOR; 404 com o flag desligado). */
+  consultarGrupo(caminho: string): Promise<GrupoGitLabConsultado> {
+    return firstValueFrom(this.http.get<GrupoGitLabConsultado>(`${BASE}/gitlab/grupo`, { params: new HttpParams().set('caminho', caminho) }));
   }
 
   permissoes(id: string): Promise<PermissoesAplicacao> {

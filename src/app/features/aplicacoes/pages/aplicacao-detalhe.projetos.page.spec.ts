@@ -224,7 +224,7 @@ describe('[A1] AplicacaoDetalhePage — abas Projetos e Ambientes e destinos', (
       await estavel();
 
       const aviso = document.querySelector('[role=dialog] [role=alert]');
-      expect(aviso?.textContent).toContain('variável do GitLab');
+      expect(aviso?.textContent).toContain('msg'); // A1b, critério 14: a mensagem da API, não texto do front
       expect(document.querySelector('[role=dialog]')).not.toBeNull();
     });
 

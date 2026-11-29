@@ -43,7 +43,7 @@ async function comCadastro(page: Page, permissoes: Permissoes) {
     const metodo = req.method();
     const corpo = req.postDataJSON?.() as Record<string, unknown> | null;
 
-    if (pathname === '/api/v1/aplicacoes/permissoes') return json(rota, 200, { podeCriar: permissoes.podeCriar });
+    if (pathname === '/api/v1/aplicacoes/permissoes') return json(rota, 200, { podeCriar: permissoes.podeCriar, podeVer: true });
     if (pathname === `/api/v1/aplicacoes/${ID}/permissoes`)
       return json(rota, 200, { podeEditar: permissoes.podeEditar, podeEditarCadastro: permissoes.podeEditarCadastro, podeEditarPolitica: permissoes.podeEditarPolitica, podeGerenciarPapeis: permissoes.podeGerenciarPapeis });
     if (pathname === `/api/v1/aplicacoes/${ID}/gitlab/projetos`)

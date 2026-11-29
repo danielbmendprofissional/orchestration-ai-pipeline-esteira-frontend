@@ -11,6 +11,8 @@ export interface RotaData {
   feature?: string;
   /** Flag de uma parte da tela (P2: botões e seção de Ações do Painel); desligada, a rota continua e só a parte some. */
   featureAcoes?: string;
+  /** Código de flag (`A1b`): com ele ligado, a rota e o item de menu só valem quando a API disse `podeVer`; desligado, vale a regra da fatia anterior. */
+  featurePapel?: string;
 }
 
 /** Regra única de perfis, usada pelo `perfilGuard` e pelo menu: sem exigência libera; com exigência, vale ter um deles. */

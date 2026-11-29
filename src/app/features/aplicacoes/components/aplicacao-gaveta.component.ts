@@ -4,13 +4,14 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { HlmSheetImports } from '@spartan-ng/helm/sheet';
-import type { CampoDoForm, ResultadoComando } from '../aplicacoes.service';
+import type { CampoDoForm, ResultadoComando, ResultadoGrupo } from '../aplicacoes.service';
+import { LIMITES } from '../aplicacoes.limites';
 import type { AplicacaoDetalhe } from '../aplicacoes.tipos';
 
-const CAMPOS: { nome: CampoDoForm; rotulo: string }[] = [
-  { nome: 'nome', rotulo: 'Nome' },
-  { nome: 'sigla', rotulo: 'Sigla' },
-  { nome: 'grupoGitLab', rotulo: 'Grupo do GitLab' },
+const CAMPOS: { nome: CampoDoForm; rotulo: string; maximo: number }[] = [
+  { nome: 'nome', rotulo: 'Nome', maximo: LIMITES.nomeAplicacao },
+  { nome: 'sigla', rotulo: 'Sigla', maximo: LIMITES.sigla },
+  { nome: 'grupoGitLab', rotulo: 'Grupo do GitLab', maximo: LIMITES.grupo },
 ];
 
 /**
@@ -40,12 +41,17 @@ const CAMPOS: { nome: CampoDoForm; rotulo: string }[] = [
                 [id]="'ap-' + c.nome"
                 [value]="valor(c.nome)"
                 [readOnly]="c.nome === 'grupoGitLab' && modo() === 'editar'"
-                [attr.aria-invalid]="erro(c.nome) ? 'true' : null"
-                [attr.aria-describedby]="erro(c.nome) ? 'ap-' + c.nome + '-erro' : null"
+                [attr.maxlength]="c.maximo"
+                [attr.aria-invalid]="erro(c.nome) || erroDaConsulta(c.nome) ? 'true' : null"
+                [attr.aria-describedby]="descrito(c.nome)"
                 (input)="digitar(c.nome, $any($event.target).value)"
+                (blur)="aoSair(c.nome)"
               />
               @if (erro(c.nome); as mensagem) {
                 <p class="text-sm text-destructive" [id]="'ap-' + c.nome + '-erro'">{{ mensagem }}</p>
+              }
+              @if (c.nome === 'grupoGitLab' && modo() === 'nova' && consulta(); as g) {
+                <p id="ap-grupoGitLab-estado" role="status" class="text-sm" [class]="classeDaConsulta(g)">{{ textoDaConsulta(g) }}</p>
               }
             </div>
           }
@@ -74,12 +80,16 @@ export class AplicacaoGavetaComponent {
   readonly aplicacao = input<AplicacaoDetalhe | null>(null);
   readonly aberta = model(false);
   /** A page injeta o serviço e entrega a ação (camada Dumb não injeta serviço). */
+  /** A1b: consulta o grupo ao sair do campo; ausente (edição) = não consulta. Devolve `null` se não consultou (flag desligado). */
+  readonly consultarGrupo = input<((caminho: string) => Promise<ResultadoGrupo | null>) | null>(null);
   readonly salvar = input.required<(valores: { nome: string; sigla: string; grupoGitLab: string; ativa: boolean }) => Promise<ResultadoComando>>();
 
   protected readonly campos = CAMPOS;
   protected readonly enviando = signal(false);
   protected readonly ativa = signal(true);
   private readonly valores = signal<Record<CampoDoForm, string>>({ nome: '', sigla: '', grupoGitLab: '' });
+  protected readonly consulta = signal<ResultadoGrupo | 'carregando' | null>(null);
+  private consultaAtual = 0;
   private readonly erros = signal<Partial<Record<CampoDoForm, string>>>({});
 
   protected valor(campo: CampoDoForm): string {
@@ -93,6 +103,55 @@ export class AplicacaoGavetaComponent {
 
   protected digitar(campo: CampoDoForm, texto: string): void {
     this.valores.update((v) => ({ ...v, [campo]: texto }));
+    if (campo === 'grupoGitLab') this.limparConsulta();
+  }
+
+  /** Ao sair do grupo (só em `nova`, e com valor) consulta; a resposta de uma consulta antiga nunca sobrescreve a atual. */
+  protected async aoSair(campo: CampoDoForm): Promise<void> {
+    const consultar = this.consultarGrupo();
+    const caminho = this.valores().grupoGitLab.trim();
+    if (campo !== 'grupoGitLab' || this.modo() !== 'nova' || !consultar || !caminho) return;
+    const minha = ++this.consultaAtual;
+    this.consulta.set('carregando');
+    const resultado = await consultar(caminho);
+    if (minha === this.consultaAtual) this.consulta.set(resultado);
+  }
+
+  private limparConsulta(): void {
+    this.consultaAtual++;
+    this.consulta.set(null);
+  }
+
+  protected erroDaConsulta(campo: CampoDoForm): boolean {
+    const c = this.consulta();
+    return campo === 'grupoGitLab' && typeof c === 'object' && c !== null && c.estado === 'erro';
+  }
+
+  protected descrito(campo: CampoDoForm): string | null {
+    const ids = [
+      this.erro(campo) ? 'ap-' + campo + '-erro' : null,
+      campo === 'grupoGitLab' && this.modo() === 'nova' && this.consulta() ? 'ap-grupoGitLab-estado' : null,
+    ].filter((id) => id !== null);
+    return ids.length ? ids.join(' ') : null;
+  }
+
+  protected classeDaConsulta(c: ResultadoGrupo | 'carregando'): string {
+    if (c === 'carregando') return 'text-fg-muted';
+    return { encontrado: 'text-ok-fg', 'ja-vinculado': 'text-run-fg', erro: 'text-destructive', indisponivel: 'text-run-fg' }[c.estado];
+  }
+
+  protected textoDaConsulta(c: ResultadoGrupo | 'carregando'): string {
+    if (c === 'carregando') return 'Consultando o grupo…';
+    switch (c.estado) {
+      case 'encontrado':
+        return `Grupo encontrado: ${c.nome} (${c.caminho})`;
+      case 'ja-vinculado':
+        return `Aviso: o grupo ${c.nome} (${c.caminho}) já está vinculado a outra Aplicação.`;
+      case 'erro':
+        return c.mensagem;
+      case 'indisponivel':
+        return 'Não foi possível confirmar o grupo agora. Você ainda pode criar a aplicação.';
+    }
   }
 
   /** ESC e clique fora fecham pela própria gaveta; o estado volta pro pai. */
@@ -105,6 +164,7 @@ export class AplicacaoGavetaComponent {
   preparar(): void {
     const a = this.aplicacao();
     this.erros.set({});
+    this.limparConsulta();
     this.valores.set(
       this.modo() === 'editar' && a
         ? { nome: a.nome ?? '', sigla: a.sigla ?? '', grupoGitLab: a.grupo ?? '' }

@@ -22,6 +22,7 @@ export type Destino = Esquemas['DestinoDto'];
 export type DestinoRequest = Esquemas['DestinoRequest'];
 export type ProjetoGitLabItem = Esquemas['ProjetoGitLabItemDto'];
 export type TetoCusto = Esquemas['TetoCustoDto'];
+export type GrupoGitLabConsultado = Esquemas['GrupoGitLabConsultadoDto'];
 export type CadastrarProjetoRequest = Esquemas['CadastrarProjetoRequest'];
 
 export type ColunaOrdenavel = 'nome' | 'sigla' | 'grupo' | 'quantidadeProjetos' | 'ativa';
