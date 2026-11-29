@@ -22,7 +22,7 @@ async function comTeto(page: Page, mor: boolean) {
   await page.route('**/api/v1/aplicacoes**', async (rota) => {
     const req = rota.request();
     const { pathname } = new URL(req.url());
-    if (pathname === '/api/v1/aplicacoes/permissoes') return json(rota, 200, { podeCriar: mor });
+    if (pathname === '/api/v1/aplicacoes/permissoes') return json(rota, 200, { podeCriar: mor, podeVer: true });
     if (pathname === `/api/v1/aplicacoes/${ID}/permissoes`)
       return json(rota, 200, { podeEditar: mor, podeEditarCadastro: mor, podeEditarPolitica: mor, podeGerenciarPapeis: mor, podeEditarTetoCusto: mor });
     if (pathname === `/api/v1/aplicacoes/${ID}/teto-custo` && req.method() === 'PUT') {

@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Injectable, computed, inject, signal } from '@angular/core';
-import { codigoDoErro } from '../../core/http/erro-api';
+import { Injectable, Injector, computed, inject, signal } from '@angular/core';
+import { FeatureFlagsService } from '../../core/config/feature-flags.service';
+import { codigoDoErro, errosDaResposta } from '../../core/http/erro-api';
 import type { Pagina } from '../../core/http/paginacao';
 import { AplicacoesApiService } from './aplicacoes-api.service';
 import type {
@@ -49,7 +50,14 @@ const ERROS_DE_CAMPO: Record<string, { campo: CampoDoForm; mensagem: string }> =
     campo: 'grupoGitLab',
     mensagem: 'O bot da Esteira ainda não está configurado para esse grupo.',
   },
+  // A1b: tamanho máximo recusado pela API (a regra mora lá; o front só limita a digitação com `maxlength`)
+  'aplicacao.nome-grande': { campo: 'nome', mensagem: 'O nome passou do tamanho máximo.' },
+  'aplicacao.sigla-grande': { campo: 'sigla', mensagem: 'A sigla passou do tamanho máximo.' },
+  'aplicacao.grupo-grande': { campo: 'grupoGitLab', mensagem: 'O caminho do grupo passou do tamanho máximo.' },
 };
+
+/** A1b: recusas de Destino cujo texto é o da API (a regra de tamanho mora lá); o texto abaixo só vale sem mensagem. */
+const ERROS_COM_MENSAGEM_DA_API = new Set(['destino.configuracao-com-segredo', 'destino.configuracao-grande', 'destino.nome-grande']);
 
 /** Erros de negócio que não cabem num campo: a mensagem aparece junto da área que disparou a ação. */
 const ERROS_GERAIS: Record<string, string> = {
@@ -61,8 +69,11 @@ const ERROS_GERAIS: Record<string, string> = {
     'Isso fica abaixo do mínimo fixo: em qa, hml e produção o modo é bloqueia e Crítica e Alta ficam em 0. Só dá para endurecer.',
   'papel.pessoa-desconhecida': 'Essa pessoa nunca entrou na Esteira: ela precisa fazer login uma vez antes de receber um papel.',
   'papel.duplicado': 'Essa pessoa já tem esse papel.',
+  'papel.usuario-grande': 'O identificador da pessoa passou do tamanho máximo.',
   'destino.configuracao-com-segredo':
-    'A configuração do destino não pode ter segredo (chave com PASSWORD, SENHA, SECRET, TOKEN, KEY ou CREDENTIAL). Cadastre o segredo como variável do GitLab.',
+    'A configuração do destino não pode ter segredo, nem na chave nem no valor. Cadastre o segredo como variável do GitLab.',
+  'destino.configuracao-grande': 'A configuração do destino passou do tamanho máximo.',
+  'destino.nome-grande': 'O nome do destino passou do tamanho máximo.',
 };
 
 /** Recusas do workspace (P1, critério 1): sempre junto do campo, em pt-BR. */
@@ -82,9 +93,19 @@ function resultadoDoErro(erro: unknown): ResultadoComando {
   const codigo = codigoDoErro(erro);
   const conhecido = codigo ? ERROS_DE_CAMPO[codigo] : undefined;
   if (conhecido) return { ok: false, ...conhecido };
+  if (codigo && ERROS_COM_MENSAGEM_DA_API.has(codigo)) {
+    const daApi = errosDaResposta(erro)[0]?.message;
+    if (daApi) return { ok: false, mensagem: daApi };
+  }
   const geral = codigo ? ERROS_GERAIS[codigo] : undefined;
   return geral ? { ok: false, mensagem: geral } : { ok: false };
 }
+
+/** Resultado da consulta de grupo (A1b) como a gaveta o mostra; o motivo do erro vem da API. */
+export type ResultadoGrupo =
+  | { estado: 'encontrado' | 'ja-vinculado'; nome: string; caminho: string }
+  | { estado: 'erro'; mensagem: string }
+  | { estado: 'indisponivel' };
 
 export interface FormDestino {
   nome: string;
@@ -95,6 +116,7 @@ export interface FormDestino {
 @Injectable({ providedIn: 'root' })
 export class AplicacoesService {
   private readonly api = inject(AplicacoesApiService);
+  private readonly injector = inject(Injector);
 
   // lista
   private readonly situacao = signal<Situacao>('ativas');
@@ -118,6 +140,11 @@ export class AplicacoesService {
   readonly indisponivel = this.indisponivel$.asReadonly();
   /** Busca ou situação diferente de Ativas: o vazio, aí, é "nada com esses filtros". */
   readonly comFiltro = computed(() => this.textoDeBusca() !== '' || this.situacao() !== 'ativas');
+
+  // acesso à área (A1b): lido de /permissoes uma vez; falha conta como sem acesso e a próxima chamada tenta de novo
+  private readonly podeVer$ = signal(false);
+  private leituraDePodeVer: Promise<boolean> | null = null;
+  readonly podeVer = this.podeVer$.asReadonly();
 
   // detalhe
   private readonly detalhe$ = signal<AplicacaoDetalhe | null>(null);
@@ -144,6 +171,39 @@ export class AplicacoesService {
   readonly erroDePapeis = this.erroPapeis$.asReadonly();
   private readonly erroWorkspace$ = signal<string | null>(null);
   readonly erroDoWorkspace = this.erroWorkspace$.asReadonly();
+
+  /** A1b: só repassa o `podeVer` da API; nenhuma regra de papel aqui. */
+  podeVerAplicacoes(): Promise<boolean> {
+    this.leituraDePodeVer ??= this.api
+      .permissoesGlobais()
+      .then((globais) => {
+        this.podeVer$.set(globais.podeVer === true);
+        return this.podeVer$();
+      })
+      .catch(() => {
+        this.leituraDePodeVer = null;
+        return false;
+      });
+    return this.leituraDePodeVer;
+  }
+
+  /**
+   * A1b: consulta o grupo ao sair do campo. `null` = não consultou (flag desligado ou campo vazio).
+   * Erro com código de negócio mostra a mensagem do campo; sem código (GitLab fora, rede) vira aviso que não bloqueia.
+   */
+  async consultarGrupo(caminho: string): Promise<ResultadoGrupo | null> {
+    const alvo = caminho.trim();
+    if (!alvo || !this.injector.get(FeatureFlagsService).isEnabled('A1b')) return null;
+    try {
+      const grupo = await this.api.consultarGrupo(alvo);
+      return { estado: grupo.jaVinculado ? 'ja-vinculado' : 'encontrado', nome: grupo.nome, caminho: grupo.caminho };
+    } catch (erro) {
+      const codigo = codigoDoErro(erro);
+      if (!codigo || codigo === 'gitlab.indisponivel') return { estado: 'indisponivel' };
+      const mensagem = ERROS_DE_CAMPO[codigo]?.mensagem ?? errosDaResposta(erro)[0]?.message;
+      return mensagem ? { estado: 'erro', mensagem } : { estado: 'indisponivel' };
+    }
+  }
 
   async carregarLista(pagina = 1): Promise<void> {
     this.paginaAtual.set(pagina);

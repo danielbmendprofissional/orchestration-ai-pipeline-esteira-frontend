@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './shared/guards/auth.guard';
 import { featureGuard } from './shared/guards/feature.guard';
+import { podeVerGuard } from './shared/guards/pode-ver.guard';
 import type { RotaData } from './shared/guards/rota-data';
 
 /**
@@ -26,7 +27,9 @@ export const routes: Routes = [
         // Atrás do flag Features:A1: desligado, a rota nem casa e a URL cai no Não encontrado.
         path: 'aplicacoes',
         canMatch: [featureGuard],
-        data: { menu: { rotulo: 'Aplicações', icone: 'lucideLayers' }, feature: 'A1' } satisfies RotaData,
+        // Features:A1b ligado: só com `podeVer` (lido de /aplicacoes/permissoes); sem ele cai em /sem-acesso.
+        canActivate: [podeVerGuard],
+        data: { menu: { rotulo: 'Aplicações', icone: 'lucideLayers' }, feature: 'A1', featurePapel: 'A1b' } satisfies RotaData,
         children: [
           {
             path: '',

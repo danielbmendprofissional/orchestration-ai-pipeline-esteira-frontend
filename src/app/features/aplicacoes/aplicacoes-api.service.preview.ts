@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import type { Pagina, PedidoDePagina } from '../../core/http/paginacao';
 import type {
@@ -10,6 +11,7 @@ import type {
   Destino,
   DestinoRequest,
   FiltroApi,
+  GrupoGitLabConsultado,
   PapelResumo,
   PermissoesAplicacao,
   PermissoesGlobais,
@@ -33,7 +35,18 @@ const APLICACOES: AplicacaoLista[] = [
   { id: '019a0000-0000-7000-8000-000000000002', nome: 'Portal do Cliente', sigla: 'PCL', grupo: 'portal-cliente', quantidadeProjetos: 2, ativa: true },
 ];
 
+<<<<<<< HEAD
 const PERMISSOES: PermissoesAplicacao = { podeEditar: true, podeEditarCadastro: true, podeEditarPolitica: true, podeGerenciarPapeis: true, podeEditarTetoCusto: true, podePedirExcecao: true, podeDecidirExcecao: true, podeAceitarExcecaoEmLote: true };
+=======
+/** Consulta de grupo falsa: `novo-grupo` é encontrado, `valuto` e `portal-cliente` já estão vinculados, o resto não existe. */
+const GRUPOS_GITLAB: GrupoGitLabConsultado[] = [
+  { caminho: 'novo-grupo', nome: 'Novo Grupo', jaVinculado: false },
+  { caminho: 'valuto', nome: 'Valuto', jaVinculado: true },
+  { caminho: 'portal-cliente', nome: 'Portal do Cliente', jaVinculado: true },
+];
+
+const PERMISSOES: PermissoesAplicacao = { podeEditar: true, podeEditarCadastro: true, podeEditarPolitica: true, podeGerenciarPapeis: true, podeEditarTetoCusto: true };
+>>>>>>> origin/main
 
 const TETO_PADRAO_USD = 2;
 
@@ -104,7 +117,18 @@ export class AplicacoesApiService {
   }
 
   permissoesGlobais(): Promise<PermissoesGlobais> {
-    return Promise.resolve({ podeCriar: true });
+    return Promise.resolve({ podeCriar: true, podeVer: true });
+  }
+
+  consultarGrupo(caminho: string): Promise<GrupoGitLabConsultado> {
+    const achado = GRUPOS_GITLAB.find((g) => g.caminho === caminho);
+    if (achado) return Promise.resolve({ ...achado });
+    return Promise.reject(
+      new HttpErrorResponse({
+        status: 404,
+        error: { errors: [{ code: 'gitlab.grupo-nao-encontrado', message: 'Grupo não encontrado no GitLab.', type: 'NotFound' }] },
+      }),
+    );
   }
 
   permissoes(id: string): Promise<PermissoesAplicacao> {
