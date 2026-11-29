@@ -5,6 +5,7 @@ import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { HlmSheetImports } from '@spartan-ng/helm/sheet';
 import { HlmTableImports } from '@spartan-ng/helm/table';
+import { LIMITES } from '../aplicacoes.limites';
 import type { FormDestino, ResultadoComando } from '../aplicacoes.service';
 import type { AmbienteProjeto, Destino, ProjetoResumo } from '../aplicacoes.tipos';
 
@@ -108,6 +109,7 @@ interface Par {
             <input
               hlmInput
               id="destino-nome"
+              [attr.maxlength]="limites.nomeDestino"
               [value]="nome()"
               [attr.aria-invalid]="erroNome() ? 'true' : null"
               [attr.aria-describedby]="erroNome() ? 'destino-nome-erro' : null"
@@ -122,11 +124,11 @@ interface Par {
             <div class="grid grid-cols-2 gap-2">
               <div class="flex flex-col gap-1.5">
                 <label hlmLabel [for]="'destino-chave-' + $index">Chave {{ $index + 1 }}</label>
-                <input hlmInput [id]="'destino-chave-' + $index" [value]="par.chave" (input)="editarPar($index, 'chave', $any($event.target).value)" />
+                <input hlmInput [id]="'destino-chave-' + $index" [attr.maxlength]="limites.chaveDestino" [value]="par.chave" (input)="editarPar($index, 'chave', $any($event.target).value)" />
               </div>
               <div class="flex flex-col gap-1.5">
                 <label hlmLabel [for]="'destino-valor-' + $index">Valor {{ $index + 1 }}</label>
-                <input hlmInput [id]="'destino-valor-' + $index" [value]="par.valor" (input)="editarPar($index, 'valor', $any($event.target).value)" />
+                <input hlmInput [id]="'destino-valor-' + $index" [attr.maxlength]="limites.valorDestino" [value]="par.valor" (input)="editarPar($index, 'valor', $any($event.target).value)" />
               </div>
             </div>
           }
@@ -155,6 +157,7 @@ export class AmbientesAbaComponent {
   readonly remover = output<{ projetoId: string; ambiente: string; destinoId: string }>();
 
   protected readonly ambientes = AMBIENTES;
+  protected readonly limites = LIMITES;
   protected readonly edicao = signal<EmEdicao | null>(null);
   protected readonly nome = signal('');
   protected readonly pares = signal<Par[]>([{ chave: '', valor: '' }]);
