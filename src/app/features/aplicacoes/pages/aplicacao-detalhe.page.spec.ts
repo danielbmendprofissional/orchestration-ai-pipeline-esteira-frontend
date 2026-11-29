@@ -13,6 +13,7 @@ const permissoes = (v: boolean): PermissoesAplicacao => ({
   podeEditarPolitica: v,
   podeGerenciarPapeis: v,
   podeEditarTetoCusto: v,
+  podePedirExcecao: false, podeDecidirExcecao: false, podeAceitarExcecaoEmLote: false,
 });
 const erroDaApi = (code: string, status = 422) =>
   new HttpErrorResponse({ status, error: { errors: [{ code, message: 'msg da API', type: 'Validation' }] } });

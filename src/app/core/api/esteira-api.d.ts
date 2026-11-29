@@ -1836,6 +1836,661 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/excecoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    grupo?: string;
+                    aplicacaoId?: string;
+                    busca?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ExcecaoDto"][];
+                        "application/json": components["schemas"]["ExcecaoDto"][];
+                        "text/json": components["schemas"]["ExcecaoDto"][];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json-patch+json": components["schemas"]["PedirExcecaoRequest"];
+                    "application/json": components["schemas"]["PedirExcecaoRequest"];
+                    "text/json": components["schemas"]["PedirExcecaoRequest"];
+                    "application/*+json": components["schemas"]["PedirExcecaoRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ExcecaoDetalheDto"];
+                        "application/json": components["schemas"]["ExcecaoDetalheDto"];
+                        "text/json": components["schemas"]["ExcecaoDetalheDto"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Unprocessable Entity */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/excecoes/contagens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    aplicacaoId?: string;
+                    busca?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ContagensDeExcecaoDto"];
+                        "application/json": components["schemas"]["ContagensDeExcecaoDto"];
+                        "text/json": components["schemas"]["ContagensDeExcecaoDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/excecoes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ExcecaoDetalheDto"];
+                        "application/json": components["schemas"]["ExcecaoDetalheDto"];
+                        "text/json": components["schemas"]["ExcecaoDetalheDto"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/excecoes/{id}/aprovar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json-patch+json": null | components["schemas"]["MotivoRequest"];
+                    "application/json": null | components["schemas"]["MotivoRequest"];
+                    "text/json": null | components["schemas"]["MotivoRequest"];
+                    "application/*+json": null | components["schemas"]["MotivoRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ExcecaoDetalheDto"];
+                        "application/json": components["schemas"]["ExcecaoDetalheDto"];
+                        "text/json": components["schemas"]["ExcecaoDetalheDto"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Unprocessable Entity */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/excecoes/{id}/reprovar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json-patch+json": null | components["schemas"]["MotivoRequest"];
+                    "application/json": null | components["schemas"]["MotivoRequest"];
+                    "text/json": null | components["schemas"]["MotivoRequest"];
+                    "application/*+json": null | components["schemas"]["MotivoRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ExcecaoDetalheDto"];
+                        "application/json": components["schemas"]["ExcecaoDetalheDto"];
+                        "text/json": components["schemas"]["ExcecaoDetalheDto"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Unprocessable Entity */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/excecoes/{id}/revogar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json-patch+json": null | components["schemas"]["MotivoRequest"];
+                    "application/json": null | components["schemas"]["MotivoRequest"];
+                    "text/json": null | components["schemas"]["MotivoRequest"];
+                    "application/*+json": null | components["schemas"]["MotivoRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ExcecaoDetalheDto"];
+                        "application/json": components["schemas"]["ExcecaoDetalheDto"];
+                        "text/json": components["schemas"]["ExcecaoDetalheDto"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Unprocessable Entity */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/excecoes/{id}/cancelar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ExcecaoDetalheDto"];
+                        "application/json": components["schemas"]["ExcecaoDetalheDto"];
+                        "text/json": components["schemas"]["ExcecaoDetalheDto"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fatias": {
         parameters: {
             query?: never;
@@ -3349,6 +4004,15 @@ export interface components {
             /** Format: int32 */
             linha: null | number | string;
             descricao: null | string;
+            /** @default  */
+            chaveDoTipo: string;
+            /** @default false */
+            coberto: boolean;
+            /** Format: uuid */
+            excecaoId?: null | string;
+        };
+        AchadoRequest: {
+            chaveDoTipo: null | string;
         };
         AcoesDaFatiaDto: {
             podeAbrirReview: components["schemas"]["PermissaoDaAcaoDto"];
@@ -3486,6 +4150,20 @@ export interface components {
             /** Format: int32 */
             baixa: number | string;
         };
+        ContagensDeExcecaoDto: {
+            /** Format: int32 */
+            pendentes: number | string;
+            /** Format: int32 */
+            ativas: number | string;
+            /** Format: int32 */
+            vencendo: number | string;
+            /** Format: int32 */
+            vencidas: number | string;
+            /** Format: int32 */
+            encerradas: number | string;
+            /** Format: int32 */
+            todas: number | string;
+        };
         CriarAplicacaoRequest: {
             nome: null | string;
             sigla: null | string;
@@ -3552,6 +4230,79 @@ export interface components {
             pipelineUrl: null | string;
             /** Format: date-time */
             atualizadaEm: string;
+        };
+        ExcecaoDetalheDto: {
+            ondeAparece?: components["schemas"]["OcorrenciaDoAchadoDto"][];
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            aplicacaoId?: string;
+            aplicacaoNome?: string;
+            chaveDoTipo?: string;
+            achadoTitulo?: string;
+            achadoFonte?: string;
+            achadoRegraId?: null | string;
+            achadoSeveridade?: string;
+            tipo?: string;
+            ambientes?: string[];
+            /** Format: date */
+            validaAte?: string;
+            motivo?: string;
+            estado?: string;
+            vencida?: boolean;
+            vencendo?: boolean;
+            origem?: string;
+            pedidaPorNome?: string;
+            /** Format: date-time */
+            pedidaEm?: string;
+            decididaPorNome?: null | string;
+            /** Format: date-time */
+            decididaEm?: null | string;
+            motivoDaDecisao?: null | string;
+            autoaprovacao?: boolean;
+            ordenadaPor?: null | string;
+            /** Format: uuid */
+            renovaId?: null | string;
+            /** Format: uuid */
+            entregaId?: null | string;
+            /** Format: uuid */
+            fluxoId?: null | string;
+        };
+        ExcecaoDto: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            aplicacaoId?: string;
+            aplicacaoNome?: string;
+            chaveDoTipo?: string;
+            achadoTitulo?: string;
+            achadoFonte?: string;
+            achadoRegraId?: null | string;
+            achadoSeveridade?: string;
+            tipo?: string;
+            ambientes?: string[];
+            /** Format: date */
+            validaAte?: string;
+            motivo?: string;
+            estado?: string;
+            vencida?: boolean;
+            vencendo?: boolean;
+            origem?: string;
+            pedidaPorNome?: string;
+            /** Format: date-time */
+            pedidaEm?: string;
+            decididaPorNome?: null | string;
+            /** Format: date-time */
+            decididaEm?: null | string;
+            motivoDaDecisao?: null | string;
+            autoaprovacao?: boolean;
+            ordenadaPor?: null | string;
+            /** Format: uuid */
+            renovaId?: null | string;
+            /** Format: uuid */
+            entregaId?: null | string;
+            /** Format: uuid */
+            fluxoId?: null | string;
         };
         FatiaDaEntregaDto: {
             codigo: string;
@@ -3682,6 +4433,9 @@ export interface components {
             id: string;
             nome: string;
         };
+        MotivoRequest: {
+            motivo: null | string;
+        };
         MudancaDto: {
             campo: string;
             antes: string;
@@ -3696,6 +4450,15 @@ export interface components {
             entidade: string;
             /** Format: uuid */
             entidadeId: string;
+        };
+        OcorrenciaDoAchadoDto: {
+            /** Format: uuid */
+            entregaId?: string;
+            /** Format: uuid */
+            fluxoId?: string;
+            etapa?: string;
+            /** Format: date-time */
+            recebidaEm?: string;
         };
         PainelListaDto: {
             itens: components["schemas"]["FatiaDoPainelDto"][];
@@ -3721,6 +4484,21 @@ export interface components {
             email?: null | string;
             papel?: string;
         };
+        PedirExcecaoRequest: {
+            /** Format: uuid */
+            aplicacaoId: null | string;
+            /** Format: uuid */
+            entregaId: null | string;
+            /** Format: uuid */
+            fluxoId: null | string;
+            achado: null | components["schemas"]["AchadoRequest"];
+            tipo: null | string;
+            ambientes: null | string[];
+            validaAte: null | string;
+            motivo: null | string;
+            /** Format: uuid */
+            renovaId: null | string;
+        };
         PermissaoDaAcaoDto: {
             pode: boolean;
             motivo: null | string;
@@ -3731,6 +4509,9 @@ export interface components {
             podeEditarPolitica: boolean;
             podeGerenciarPapeis: boolean;
             podeEditarTetoCusto: boolean;
+            podePedirExcecao: boolean;
+            podeDecidirExcecao: boolean;
+            podeAceitarExcecaoEmLote: boolean;
         };
         PermissoesGlobaisAplicacao: {
             podeCriar: boolean;

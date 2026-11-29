@@ -7,7 +7,7 @@ import { AplicacoesApiService } from '../aplicacoes-api.service';
 import type { AplicacaoDetalhe, PermissoesAplicacao } from '../aplicacoes.tipos';
 import { AplicacaoDetalhePage } from './aplicacao-detalhe.page';
 
-const permissoes = (v: boolean, teto: boolean): PermissoesAplicacao => ({ podeEditar: v, podeEditarCadastro: v, podeEditarPolitica: v, podeGerenciarPapeis: v, podeEditarTetoCusto: teto });
+const permissoes = (v: boolean, teto: boolean): PermissoesAplicacao => ({ podeEditar: v, podeEditarCadastro: v, podeEditarPolitica: v, podeGerenciarPapeis: v, podeEditarTetoCusto: teto, podePedirExcecao: false, podeDecidirExcecao: false, podeAceitarExcecaoEmLote: false });
 const detalhe = (): AplicacaoDetalhe => ({ id: 'a1', nome: 'Valuto', sigla: 'VLT', grupo: 'valuto', ativa: true, tetoCusto: { padraoUsd: 2, efetivoUsd: 2 } });
 
 describe('[X3] AplicacaoDetalhePage — teto de custo', () => {

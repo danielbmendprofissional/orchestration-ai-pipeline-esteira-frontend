@@ -33,7 +33,7 @@ const APLICACOES: AplicacaoLista[] = [
   { id: '019a0000-0000-7000-8000-000000000002', nome: 'Portal do Cliente', sigla: 'PCL', grupo: 'portal-cliente', quantidadeProjetos: 2, ativa: true },
 ];
 
-const PERMISSOES: PermissoesAplicacao = { podeEditar: true, podeEditarCadastro: true, podeEditarPolitica: true, podeGerenciarPapeis: true, podeEditarTetoCusto: true };
+const PERMISSOES: PermissoesAplicacao = { podeEditar: true, podeEditarCadastro: true, podeEditarPolitica: true, podeGerenciarPapeis: true, podeEditarTetoCusto: true, podePedirExcecao: true, podeDecidirExcecao: true, podeAceitarExcecaoEmLote: true };
 
 const TETO_PADRAO_USD = 2;
 
