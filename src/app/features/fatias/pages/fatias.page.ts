@@ -12,6 +12,7 @@ import { FiltroAplicacoesComponent } from '../components/filtro-aplicacoes.compo
 import { TempoRealDevComponent } from '../components/tempo-real-dev.component';
 import { AprovarDialogoComponent } from '../components/aprovar-dialogo.component';
 import type { ErroDaDecisao, MrParaAprovar } from '../components/decisao-dialogo.tipos';
+import { ReabrirDialogoComponent } from '../components/reabrir-dialogo.component';
 import { ReprovarDialogoComponent } from '../components/reprovar-dialogo.component';
 import { FatiasService, type ResultadoDaDecisao } from '../fatias.service';
 import type { Aba, AcaoDaFatia, FatiaDoPainel, ProjetoFiltro } from '../fatias.tipos';
@@ -46,6 +47,7 @@ const MAXIMO_RECENTES = 5;
     TempoRealDevComponent,
     AprovarDialogoComponent,
     ReprovarDialogoComponent,
+    ReabrirDialogoComponent,
   ],
   providers: [provideIcons({ lucideCircleAlert, lucideListChecks, lucideMonitor, lucideSearch, lucideServer, lucideX })],
   template: `
@@ -186,6 +188,9 @@ const MAXIMO_RECENTES = 5;
       [auditoriaLigada]="auditoriaLigada"
       [aviso]="avisoDaGaveta()"
       [reexecutando]="reexecutando()"
+      [permissaoReabrir]="permissaoReabrir()"
+      [reabrindo]="enviando() && dialogo() === 'reabrir'"
+      (reabrirMr)="pedirReabrir()"
       (reexecutar)="reexecutar($event)"
       (fechar)="fecharGaveta()"
       (tentarDeNovo)="abrirGaveta(selecionada()!)"
@@ -197,6 +202,13 @@ const MAXIMO_RECENTES = 5;
       [enviando]="enviando()"
       [erro]="erroDoDialogo()"
       (confirmar)="reprovar($event)"
+      (cancelar)="fecharDialogo()"
+    />
+    <est-reabrir-dialogo
+      [aberto]="dialogo() === 'reabrir'"
+      [codigo]="selecionada()?.codigo ?? alvo()?.codigo ?? ''"
+      [enviando]="enviando()"
+      (confirmar)="reabrir()"
       (cancelar)="fecharDialogo()"
     />
     <est-aprovar-dialogo
@@ -224,7 +236,7 @@ export class FatiasPage implements OnInit {
   protected readonly textoVazio = computed(() => ABAS.find((a) => a.id === this.dominio.aba())?.vazio ?? '');
 
   // decisões (P2): os diálogos são da página; a regra e as chamadas ficam no `FatiasService`
-  protected readonly dialogo = signal<'aprovar' | 'reprovar' | null>(null);
+  protected readonly dialogo = signal<'aprovar' | 'reprovar' | 'reabrir' | null>(null);
   /** Última Fatia escolhida; não zera ao fechar para o título não piscar na animação de saída. */
   protected readonly alvo = signal<FatiaDoPainel | null>(null);
   protected readonly enviando = signal(false);
@@ -277,6 +289,37 @@ export class FatiasPage implements OnInit {
       }
     } finally {
       this.reexecutando.set(false);
+    }
+  }
+
+  /** Reabrir MR (P2c): só com a Fatia em correção; a permissão vem da gaveta, que traz `podeReabrir` da API. */
+  protected readonly permissaoReabrir = computed(() => {
+    const g = this.dominio.gaveta();
+    return g?.emCorrecao ? (this.dominio.acoesDaLinha(g)?.reabrir ?? null) : null;
+  });
+
+  protected pedirReabrir(): void {
+    this.avisoDaGaveta.set(null);
+    this.dialogo.set('reabrir');
+  }
+
+  /** Confirmar: chama a rota uma vez; o 202 vira "reabrindo" e o erro de negócio vira texto no aviso da gaveta (a lista o serviço já recarregou). */
+  protected async reabrir(): Promise<void> {
+    const g = this.dominio.gaveta();
+    if (!g || this.enviando()) return;
+    this.enviando.set(true);
+    try {
+      const r = await this.dominio.reabrir(g);
+      this.dialogo.set(null);
+      if (r.ok) {
+        const nova = r.acoes[0];
+        this.avisoDaGaveta.set({ tipo: 'ok', texto: `Reabrindo a MR de ${g.codigo}${nova ? ` (${nova.estado})` : ''}. A lista foi atualizada.` });
+        await this.dominio.abrirGaveta(g.aplicacaoId, g.codigo);
+      } else {
+        this.avisoDaGaveta.set({ tipo: 'erro', texto: r.mensagem ?? 'Não foi possível reabrir a MR.' });
+      }
+    } finally {
+      this.enviando.set(false);
     }
   }
 

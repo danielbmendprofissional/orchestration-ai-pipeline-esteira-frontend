@@ -79,6 +79,7 @@ export function horaDosDados(instante: string | null | undefined): string | null
 const MOTIVOS: Record<string, string> = {
   papel: 'Seu papel não permite esta ação.',
   'sem-mr-aberta': 'A Fatia não tem merge request aberta.',
+  'sem-mr-fechada': 'A Fatia não tem merge request fechada para reabrir.',
   'ci-nao-verde': 'Todas as MRs abertas precisam estar com o CI verde.',
   'decisao-em-andamento': 'Já há uma decisão em andamento para esta Fatia.',
   'review-ja-pedido': 'O review já foi pedido.',
@@ -100,6 +101,7 @@ export interface RotuloDeDecisao {
 const DECISOES: Record<string, RotuloDeDecisao> = {
   aprovando: { texto: 'aprovação pedida', icone: 'lucideClock' },
   reprovando: { texto: 'reprovação pedida', icone: 'lucideClock' },
+  reabrindo: { texto: 'reabrindo a MR', icone: 'lucideClock' },
   falhou: { texto: 'falhou — reexecutar na gaveta', icone: 'lucideCircleX' },
 };
 
@@ -126,7 +128,7 @@ export function rotuloDoReview(review: { estado: string; link: string | null } |
   }
 }
 
-const TIPOS_DE_ACAO: Record<string, string> = { 'abrir-review': 'Abrir review', aprovar: 'Aprovar', reprovar: 'Reprovar' };
+const TIPOS_DE_ACAO: Record<string, string> = { 'abrir-review': 'Abrir review', aprovar: 'Aprovar', reprovar: 'Reprovar', reabrir: 'Reabrir MR' };
 const ICONES_DE_ACAO: Record<string, string> = {
   pedida: 'lucideClock',
   executando: 'lucideLoaderCircle',

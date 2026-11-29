@@ -10,7 +10,7 @@ const livre = { pode: true, motivo: null };
 const fatia: FatiaDoPainel = {
   aplicacaoId: 'a1', aplicacao: 'Valuto', sigla: 'VLT', codigo: 'P2', titulo: 'Review e aprovação', estado: 'em-revisao', progresso: null,
   emCorrecao: false, formatoAnterior: false, risco: 'alto', status: 'aprovada', statusReconhecido: true, repositorios: ['api', 'frontend'], specDisponivel: true,
-  acoes: { podeAbrirReview: livre, podeAprovar: livre, podeReprovar: livre }, review: { estado: 'nenhum', link: null }, decisao: 'nenhuma',
+  acoes: { podeAbrirReview: livre, podeAprovar: livre, podeReprovar: livre, podeReabrir: livre }, review: { estado: 'nenhum', link: null }, decisao: 'nenhuma',
 };
 const lista = (): PainelLista => ({
   itens: [fatia], pagina: 1, tamanhoPagina: 20, total: 1, totalPaginas: 1, avisos: [],

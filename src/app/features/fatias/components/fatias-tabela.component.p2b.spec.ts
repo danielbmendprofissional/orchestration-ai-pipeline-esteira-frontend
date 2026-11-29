@@ -8,7 +8,7 @@ const fatia: FatiaDoPainel = {
   emCorrecao: false, formatoAnterior: false, risco: 'alto', status: 'aprovada', statusReconhecido: true, repositorios: ['api'], specDisponivel: true,
 };
 const bloqueada = { pode: false, motivo: 'decisao-em-andamento' };
-const acoes: AcoesDaLinha = { abrirReview: bloqueada, aprovar: bloqueada, reprovar: bloqueada, review: { estado: 'nenhum', link: null }, decisao: 'falhou' };
+const acoes: AcoesDaLinha = { abrirReview: bloqueada, aprovar: bloqueada, reprovar: bloqueada, reabrir: bloqueada, review: { estado: 'nenhum', link: null }, decisao: 'falhou' };
 
 describe('[P2b] FatiasTabelaComponent: decisão falhou', () => {
   it('a linha diz "falhou — reexecutar na gaveta" e o clique no texto abre a gaveta', () => {

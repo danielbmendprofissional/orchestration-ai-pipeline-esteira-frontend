@@ -45,6 +45,11 @@ export class FatiasApiService {
     return this.decidir(aplicacaoId, codigo, 'reprovar', { comentario });
   }
 
+  /** Reabrir a MR fechada pela reprovação (P2c): POST sem corpo, 202 com a Ação pedida. */
+  reabrir(aplicacaoId: string, codigo: string): Promise<AcoesPedidas> {
+    return this.decidir(aplicacaoId, codigo, 'reabrir', null);
+  }
+
   private decidir(aplicacaoId: string, codigo: string, rota: string, corpo: { comentario: string } | null): Promise<AcoesPedidas> {
     return firstValueFrom(this.http.post<AcoesPedidas>(`${APLICACOES}/${aplicacaoId}/fatias/${encodeURIComponent(codigo)}/${rota}`, corpo));
   }
