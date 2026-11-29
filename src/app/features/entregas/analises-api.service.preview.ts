@@ -26,6 +26,9 @@ function achadosDe(fonte: string, quantidade: Record<(typeof SEVERIDADES)[number
       arquivo: i % 4 === 3 ? null : `src/Valuto.Api/Repositorios/Contas${i + 1}.cs`,
       linha: i % 4 === 3 ? null : 10 + i * 7,
       descricao: i % 3 === 0 ? null : `A entrada chega sem validação até ${fonte}; confira o fluxo de dados antes de liberar.`,
+      chaveDoTipo: `${fonte}:regra-${s}-${i + 1}`,
+      // O segundo Achado crítico do opengrep já tem Exceção vigente: mostra a marca "Coberto por exceção".
+      ...(fonte === 'opengrep' && s === 'critica' && i === 1 ? { coberto: true, excecaoId: '019a0000-0000-7000-8000-000000003001' } : { coberto: false }),
     })),
   );
 }

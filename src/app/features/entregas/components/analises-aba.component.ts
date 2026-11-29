@@ -1,9 +1,10 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideArrowLeft, lucideChevronRight, lucideTriangleAlert } from '@ng-icons/lucide';
+import { lucideArrowLeft, lucideChevronRight, lucideShieldCheck, lucideTriangleAlert } from '@ng-icons/lucide';
 import { SEVERIDADES, classeDaSeveridade, custoEmDolar, resumoDaContagem, rotuloDaSeveridade, rotuloDoVeredito } from '../analises.apresentacao';
-import type { AnaliseDaEtapa, EstadoDasAnalises, SeveridadeDoAchado } from '../analises.tipos';
+import type { Achado, AnaliseDaEtapa, EstadoDasAnalises, PedidoDoAchado, SeveridadeDoAchado } from '../analises.tipos';
 import { CLASSES_DO_TOM } from '../entregas.apresentacao';
 
 const BOTAO = 'inline-flex h-8 items-center rounded-md border border-line-strong bg-surface-2 px-3 text-2xs font-semibold text-fg shadow-edge hover:bg-surface-3 focus-visible:border-brand-hover focus-visible:shadow-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50';
@@ -16,8 +17,8 @@ const BOTAO = 'inline-flex h-8 items-center rounded-md border border-line-strong
 @Component({
   selector: 'est-analises-aba',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIcon, NgTemplateOutlet],
-  providers: [provideIcons({ lucideArrowLeft, lucideChevronRight, lucideTriangleAlert })],
+  imports: [NgIcon, NgTemplateOutlet, RouterLink],
+  providers: [provideIcons({ lucideArrowLeft, lucideChevronRight, lucideShieldCheck, lucideTriangleAlert })],
   template: `
     @let e = estado();
     @if (e.erro) {
@@ -68,6 +69,16 @@ const BOTAO = 'inline-flex h-8 items-center rounded-md border border-line-strong
                   }
                   @if (a.descricao) {
                     <p class="mt-1 line-clamp-4 text-sm text-fg-2 [overflow-wrap:anywhere]">{{ a.descricao }}</p>
+                  }
+                  @if (a.coberto) {
+                    <p data-testid="coberto" class="mt-2 inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-2xs font-semibold text-ok-fg">
+                      <ng-icon name="lucideShieldCheck" size="14" aria-hidden="true" />Coberto por exceção
+                      @if (a.excecaoId) {
+                        <a [routerLink]="['/excecoes', a.excecaoId]" class="font-normal text-brand-fg underline underline-offset-4 hover:text-fg focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-fg">ver a exceção</a>
+                      }
+                    </p>
+                  } @else if (podePedirExcecao()) {
+                    <button type="button" data-testid="pedir-excecao" class="mt-2" [class]="botao" (click)="pedir(a)">Pedir exceção</button>
                   }
                 </li>
               }
@@ -132,6 +143,9 @@ const BOTAO = 'inline-flex h-8 items-center rounded-md border border-line-strong
 })
 export class AnalisesAbaComponent {
   readonly estado = input.required<EstadoDasAnalises>();
+  /** `Features:E2b` ligada e papel que pode pedir Exceção na Aplicação. */
+  readonly podePedirExcecao = input(false);
+  readonly pedirExcecao = output<PedidoDoAchado>();
   readonly abrirAchados = output<string>();
   readonly fecharAchados = output<void>();
   readonly filtrar = output<SeveridadeDoAchado | undefined>();
@@ -144,6 +158,12 @@ export class AnalisesAbaComponent {
   protected readonly cor = classeDaSeveridade;
   protected readonly rotulo = rotuloDaSeveridade;
   protected readonly custo = custoEmDolar;
+  protected pedir(achado: Achado): void {
+    const e = this.estado();
+    const todas = [...e.doArtefato, ...e.doDeploy.flatMap((d) => d.analises)];
+    this.pedirExcecao.emit({ achado, fonte: todas.find((a) => a.id === e.analiseAberta)?.fonte ?? '' });
+  }
+
   protected resumo = (a: AnaliseDaEtapa): string => resumoDaContagem(a.contagem);
   protected veredito = (a: AnaliseDaEtapa): { texto: string; classe: string } => {
     const v = rotuloDoVeredito(a.veredito);

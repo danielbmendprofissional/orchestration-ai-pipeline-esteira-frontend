@@ -6,7 +6,7 @@ const contagem = { critica: 1, alta: 2, media: 0, baixa: 3, info: 0 };
 const analise = (id: string, fonte: string, over: Partial<AnaliseDaEtapa> = {}): AnaliseDaEtapa => ({
   id, escopo: 'artefato', fonte, tipo: 'ferramenta', veredito: 'reprovado', destino: null, custoUsd: null, recebidaEm: '2026-11-28T10:00:00Z', contagem, ...over,
 });
-const achado = (over: Partial<Achado> = {}): Achado => ({ severidade: 'critica', titulo: 'SQL injection', regraId: 'CWE-89', arquivo: 'src/a.cs', linha: 42, descricao: 'concatenação de entrada', ...over });
+const achado = (over: Partial<Achado> = {}): Achado => ({ severidade: 'critica', titulo: 'SQL injection', regraId: 'CWE-89', arquivo: 'src/a.cs', linha: 42, descricao: 'concatenação de entrada', chaveDoTipo: 'opengrep:CWE-89', coberto: false, ...over });
 const pagina = (itens: Achado[], over: Record<string, number> = {}) => ({ itens, total: itens.length, totalPaginas: 1, pagina: 1, tamanho: 20, ...over });
 const base: EstadoDasAnalises = {
   gate: null, doArtefato: [], doDeploy: [], carregando: false, erro: false, vazio: false,

@@ -12,12 +12,15 @@ import { rotuloDaEntrega, rotuloDoTempoReal } from '../entregas.apresentacao';
 import { AnalisesService } from '../analises.service';
 import type { EstadoDasAnalises } from '../analises.tipos';
 import { EntregasService } from '../entregas.service';
+import { ExcecaoLoteDialogComponent } from '../components/excecao-lote-dialog.component';
+import { ExcecoesDaEntregaService } from '../excecoes-da-entrega.service';
+import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-excecao-gaveta.component';
 
 /** Tela da Entrega (E1b): estado no topo, uma faixa por Fluxo, painel da Etapa. Só leitura: as ações são da E3. */
 @Component({
   selector: 'est-entrega-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, NgIcon, RouterLink, EstadoPillComponent, FluxoFaixaComponent, EtapaPainelComponent, EntregaTempoRealDevComponent],
+  imports: [DatePipe, NgIcon, RouterLink, EstadoPillComponent, FluxoFaixaComponent, EtapaPainelComponent, EntregaTempoRealDevComponent, PedirExcecaoGavetaComponent, ExcecaoLoteDialogComponent],
   providers: [provideIcons({ lucideHistory, lucideTriangleAlert })],
   template: `
     <section data-testid="entrega-page">
@@ -84,6 +87,10 @@ import { EntregasService } from '../entregas.service';
                     [etapa]="aberta"
                     [fluxo]="f"
                     [analises]="estadoDasAnalises()"
+                    [podePedirExcecao]="excecoes.habilitado() && excecoes.podePedir()"
+                    [podeAceitarEmLote]="excecoes.habilitado() && excecoes.podeLote()"
+                    (pedirExcecao)="excecoes.abrirPedido({ aplicacao: e.aplicacao, entregaId: e.id, fluxoId: f.id }, $event)"
+                    (aceitarTodos)="excecoes.abrirLote(e.id, f.id, aberta.etapa)"
                     (fechar)="entregas.fecharEtapa()"
                     (abrirAchados)="analises.abrirAchados($event)"
                     (fecharAchados)="analises.fecharAchados()"
@@ -97,6 +104,26 @@ import { EntregasService } from '../entregas.service';
             </article>
           }
         </div>
+        @if (excecoes.habilitado()) {
+          <est-pedir-excecao-gaveta
+            [aberta]="!!excecoes.achadoDoPedido()"
+            [achado]="excecoes.achadoDoPedido()"
+            [enviando]="excecoes.pedindo()"
+            [erro]="excecoes.erroDoPedido()"
+            (enviar)="excecoes.enviarPedido($event)"
+            (cancelar)="excecoes.fecharPedido()"
+          />
+          <est-excecao-lote-dialog
+            [aberta]="excecoes.loteAberto()"
+            [tipos]="excecoes.loteTipos()"
+            [carregando]="excecoes.loteCarregando()"
+            [erroDosTipos]="excecoes.loteErroDosTipos()"
+            [enviando]="excecoes.loteEnviando()"
+            [erro]="excecoes.loteErro()"
+            (confirmar)="excecoes.confirmarLote($event)"
+            (cancelar)="excecoes.fecharLote()"
+          />
+        }
         <est-entrega-tempo-real-dev [entregaId]="e.id" />
       } @else if (entregas.carregando()) {
         <p data-testid="carregando" role="status" class="text-fg-muted">Carregando a Entrega…</p>
@@ -114,6 +141,7 @@ export class EntregaPage implements OnDestroy {
   protected readonly rotuloTempoReal = computed(() => rotuloDoTempoReal(this.entregas.estadoTempoReal()));
 
   protected readonly analises = inject(AnalisesService);
+  protected readonly excecoes = inject(ExcecoesDaEntregaService);
 
   /** Chave da Etapa que tem Análises em tela (Abertura não tem); string, então a recarga da Entrega não a reabre. */
   private readonly alvoDasAnalises = computed(() => {
@@ -140,6 +168,12 @@ export class EntregaPage implements OnDestroy {
       if (id) void this.entregas.acompanhar(id);
     });
     effect(() => {
+      const aplicacaoId = this.entregas.entrega()?.aplicacao.id;
+      untracked(() => {
+        if (aplicacaoId) void this.excecoes.carregarPermissoes(aplicacaoId);
+      });
+    });
+    effect(() => {
       const alvo = this.alvoDasAnalises();
       untracked(() => {
         if (!alvo) return this.analises.fechar();
@@ -152,6 +186,8 @@ export class EntregaPage implements OnDestroy {
   ngOnDestroy(): void {
     this.entregas.parar();
     this.analises.fechar();
+    this.excecoes.fecharPedido();
+    this.excecoes.fecharLote();
   }
 
   /** Etapa aberta deste Fluxo (a Etapa aberta é um objeto da Entrega atual, então a busca por referência acha o Fluxo dono). */

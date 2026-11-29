@@ -68,6 +68,18 @@ export function avancarEntregaFalsa(id: string): void {
   atual.estado = todas.some((e) => e.estado === 'falhou') ? 'bloqueada-ou-falha' : todas.some((e) => e.estado === 'aguardando-aprovacao') ? 'aguardando-aprovacao' : 'em-andamento';
 }
 
+/** Só existe no preview: o lote libera a Etapa `bloqueada` (volta a `aguardando-aprovacao`). Devolve se liberou. */
+export function liberarEtapaDoPreview(entregaId: string, fluxoId: string, nomeDaEtapa: string): boolean {
+  const alvo = memoria.find((e) => e.id === entregaId);
+  const e = alvo?.fluxos.find((f) => f.id === fluxoId)?.etapas.find((x) => x.etapa === nomeDaEtapa);
+  if (!alvo || !e || e.estado !== 'bloqueada') return false;
+  e.estado = 'aguardando-aprovacao';
+  e.atualizadaEm = new Date().toISOString();
+  const todas = alvo.fluxos.flatMap((f) => f.etapas);
+  alvo.estado = todas.some((x) => x.estado === 'falhou' || x.estado === 'bloqueada') ? 'bloqueada-ou-falha' : 'aguardando-aprovacao';
+  return true;
+}
+
 @Injectable({ providedIn: 'root' })
 export class EntregasApiService {
   obter(id: string): Promise<Entrega> {
