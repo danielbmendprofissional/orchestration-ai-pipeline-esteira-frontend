@@ -10,6 +10,12 @@ import type { RotaData } from './shared/guards/rota-data';
  */
 export const routes: Routes = [
   {
+    // Fora do shell e sem authGuard: o provedor de login está fora do ar. Abre direto (serve ao preview).
+    path: 'indisponivel',
+    title: 'Serviço de login indisponível — Esteira',
+    loadComponent: () => import('./layout/pages/indisponivel.page').then((m) => m.IndisponivelPage),
+  },
+  {
     path: '',
     loadComponent: () => import('./layout/shell.component').then((m) => m.ShellComponent),
     canActivate: [authGuard],
