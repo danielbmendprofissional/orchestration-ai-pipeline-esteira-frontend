@@ -93,6 +93,11 @@ export class AnalisesService {
     return this.carregar(true);
   }
 
+  /** Recarga silenciosa das Análises e, com uma Análise aberta, dos Achados dela (a marca "Coberto por exceção" muda). */
+  async recarregar(): Promise<void> {
+    await Promise.all([this.carregar(false), this.analiseAberta$() ? this.carregarAchados() : Promise.resolve()]);
+  }
+
   async abrirAchados(analiseId: string): Promise<void> {
     this.analiseAberta$.set(analiseId);
     this.severidade$.set(undefined);

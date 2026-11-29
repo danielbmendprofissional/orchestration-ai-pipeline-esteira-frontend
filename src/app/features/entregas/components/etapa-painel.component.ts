@@ -1,10 +1,10 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideExternalLink, lucideFlag, lucideX } from '@ng-icons/lucide';
+import { lucideExternalLink, lucideFlag, lucideShieldCheck, lucideX } from '@ng-icons/lucide';
 import { HlmTabsImports } from '@spartan-ng/helm/tabs';
 import { SEVERIDADES, textoDoGate } from '../analises.apresentacao';
-import type { DecisaoDaEtapa, EstadoDasAnalises, SeveridadeDoAchado } from '../analises.tipos';
+import type { DecisaoDaEtapa, EstadoDasAnalises, PedidoDoAchado, SeveridadeDoAchado } from '../analises.tipos';
 import { falhaTraduzida, nomeDaEtapa, rotuloDaEtapa, urlSegura, type TomDoEstado } from '../entregas.apresentacao';
 import type { EntregaEtapa, EntregaFluxo } from '../entregas.tipos';
 import { AnalisesAbaComponent } from './analises-aba.component';
@@ -21,7 +21,7 @@ const TEXTO_DO_TOM: Record<TomDoEstado, string> = { neutro: 'text-fg-2', azul: '
   selector: 'est-etapa-painel',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DatePipe, NgIcon, NgTemplateOutlet, HlmTabsImports, EstadoPillComponent, AnalisesAbaComponent],
-  providers: [provideIcons({ lucideExternalLink, lucideFlag, lucideX })],
+  providers: [provideIcons({ lucideExternalLink, lucideFlag, lucideShieldCheck, lucideX })],
   template: `
     <section class="mt-3 rounded-xl border border-line bg-surface-1 p-5 shadow-edge" [attr.aria-label]="'Etapa ' + nome()" data-testid="etapa-painel">
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -38,6 +38,19 @@ const TEXTO_DO_TOM: Record<TomDoEstado, string> = { neutro: 'text-fg-2', azul: '
           <ng-icon name="lucideX" size="16" aria-hidden="true" />
         </button>
       </div>
+
+      @if (etapa().estado === 'bloqueada' && podeAceitarEmLote()) {
+        <div class="mt-3">
+          <button
+            type="button"
+            data-testid="aceitar-todos"
+            class="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-strong bg-surface-2 px-3 text-2xs font-semibold text-fg shadow-edge hover:bg-surface-3 focus-visible:border-brand-hover focus-visible:shadow-focus focus-visible:outline-none"
+            (click)="aceitarTodos.emit()"
+          >
+            <ng-icon name="lucideShieldCheck" size="14" aria-hidden="true" />Aceitar todos os bloqueantes
+          </button>
+        </div>
+      }
 
       @if (analises(); as a) {
         <hlm-tabs class="mt-3" [tab]="aba()" (tabActivated)="aba.set($event)">
@@ -70,6 +83,8 @@ const TEXTO_DO_TOM: Record<TomDoEstado, string> = { neutro: 'text-fg-2', azul: '
           <div hlmTabsContent="analises">
             <est-analises-aba
               [estado]="a"
+              [podePedirExcecao]="podePedirExcecao()"
+              (pedirExcecao)="pedirExcecao.emit($event)"
               (abrirAchados)="abrirAchados.emit($event)"
               (fecharAchados)="fecharAchados.emit()"
               (filtrar)="filtrar.emit($event)"
@@ -133,6 +148,11 @@ export class EtapaPainelComponent {
   readonly fluxo = input.required<EntregaFluxo>();
   /** Estado das Análises; `null` com `Features:E2` desligada ou na Etapa sem Análise (sem abas). */
   readonly analises = input<EstadoDasAnalises | null>(null);
+  /** `Features:E2b` ligada e a pessoa pode pedir Exceção / aceitar o lote nesta Aplicação. */
+  readonly podePedirExcecao = input(false);
+  readonly podeAceitarEmLote = input(false);
+  readonly pedirExcecao = output<PedidoDoAchado>();
+  readonly aceitarTodos = output<void>();
   readonly fechar = output<void>();
   readonly abrirAchados = output<string>();
   readonly fecharAchados = output<void>();

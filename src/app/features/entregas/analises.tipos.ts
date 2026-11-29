@@ -32,3 +32,9 @@ export interface AnalisesDoDestino {
   destino: string;
   analises: AnaliseDaEtapa[];
 }
+
+/** O Achado que a pessoa quer cobrir com uma Exceção, junto da fonte (ferramenta/agente) da Análise onde ele está. */
+export interface PedidoDoAchado {
+  achado: Achado;
+  fonte: string;
+}

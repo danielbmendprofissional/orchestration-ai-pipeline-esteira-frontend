@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { cabecalhosDePaginacao, lerPagina, type Pagina } from '../../core/http/paginacao';
 import type {
-  Contagens, Excecao, ExcecaoDetalhe, FiltroDeExcecoes, MotivoDaDecisao, PedidoDePagina, PedidoDeExcecao, PermissoesDaAplicacao,
+  Contagens, Excecao, ExcecaoDetalhe, FiltroDeExcecoes, MotivoDaDecisao, OrdemDeLote, PedidoDePagina, PedidoDeExcecao, PermissoesDaAplicacao, ResultadoDoLote,
 } from './excecoes.tipos';
 
 const EXCECOES = '/api/v1/excecoes';
@@ -45,6 +45,12 @@ export class ExcecoesApiService {
 
   pedir(pedido: PedidoDeExcecao): Promise<ExcecaoDetalhe> {
     return firstValueFrom(this.http.post<ExcecaoDetalhe>(EXCECOES, pedido));
+  }
+
+  /** Lote: cobre de uma vez os Achados bloqueantes da Etapa (`etapa` = qa, hml ou prd). Só o Publicador da Aplicação ou o MOR. */
+  aceitarEmLote(entregaId: string, fluxoId: string, etapa: string, ordem: OrdemDeLote): Promise<ResultadoDoLote> {
+    const url = `/api/v1/entregas/${encodeURIComponent(entregaId)}/fluxos/${encodeURIComponent(fluxoId)}/etapas/${encodeURIComponent(etapa)}/excecoes-em-lote`;
+    return firstValueFrom(this.http.post<ResultadoDoLote>(url, ordem));
   }
 
   aprovar(id: string, motivo?: string): Promise<ExcecaoDetalhe> {

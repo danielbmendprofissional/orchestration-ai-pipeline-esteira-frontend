@@ -72,6 +72,11 @@ export class EntregasService {
     return this.carregar(true);
   }
 
+  /** Recarga silenciosa (depois de pedir Exceção ou aceitar o lote): mantém o que está em tela até a resposta. */
+  recarregar(): Promise<void> {
+    return this.carregar(false);
+  }
+
   abrirEtapa(fluxoId: string, etapa: string): void {
     this.aberta$.set({ fluxoId, etapa });
   }

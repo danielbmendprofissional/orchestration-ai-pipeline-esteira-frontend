@@ -1,9 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import type { Pagina } from '../../core/http/paginacao';
+import { liberarEtapaDoPreview } from '../entregas/entregas-api.service.preview';
 import { dataEmDias, diasAte } from './excecoes.apresentacao';
 import type {
-  Contagens, Excecao, ExcecaoDetalhe, FiltroDeExcecoes, PedidoDeExcecao, PedidoDePagina, PermissoesDaAplicacao,
+  Contagens, Excecao, ExcecaoDetalhe, FiltroDeExcecoes, PedidoDeExcecao, OrdemDeLote, PedidoDePagina, PermissoesDaAplicacao, ResultadoDoLote,
 } from './excecoes.tipos';
 
 /**
@@ -184,6 +185,12 @@ export class ExcecoesApiService {
     };
     memoria = [nova, ...memoria];
     return Promise.resolve(derivar(nova));
+  }
+
+  /** Preview: o lote cobre os tipos de exemplo e libera a Etapa bloqueada (volta a aguardar aprovação), como a API faz. */
+  aceitarEmLote(entregaId: string, fluxoId: string, etapa: string, ordem: OrdemDeLote): Promise<ResultadoDoLote> {
+    void ordem;
+    return Promise.resolve({ criadas: 2, jaCobertas: 0, etapaLiberada: liberarEtapaDoPreview(entregaId, fluxoId, etapa) });
   }
 
   aprovar(id: string, motivo?: string): Promise<ExcecaoDetalhe> {
