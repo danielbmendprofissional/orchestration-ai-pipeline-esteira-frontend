@@ -22,7 +22,7 @@ async function comFatiaComFalha(page: Page, podeReexecutar: boolean) {
   const linha = (): Esquemas['FatiaDoPainelDto'] => ({
     aplicacaoId: APP.id, aplicacao: APP.nome, sigla: APP.sigla, codigo: 'R9', titulo: 'Titulo R9', estado: 'em-revisao', progresso: null,
     emCorrecao: false, formatoAnterior: false, risco: 'medio', status: 'aprovada', statusReconhecido: true, repositorios: ['api'], specDisponivel: true,
-    acoes: { podeAbrirReview: permissao, podeAprovar: permissao, podeReprovar: permissao }, review: { estado: 'nenhum', link: null },
+    acoes: { podeAbrirReview: permissao, podeAprovar: permissao, podeReprovar: permissao, podeReabrir: permissao }, review: { estado: 'nenhum', link: null },
     decisao: estado.reexecutada ? 'aprovando' : 'falhou',
   });
   const acao = (id: string, st: string, extra: Partial<Esquemas['AcaoDaFatiaDto']>): Esquemas['AcaoDaFatiaDto'] => ({

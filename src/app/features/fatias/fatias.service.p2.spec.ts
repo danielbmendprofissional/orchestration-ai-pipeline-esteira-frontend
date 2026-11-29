@@ -9,7 +9,7 @@ const livre = { pode: true, motivo: null };
 const fatia = (parcial: Partial<FatiaDoPainel> = {}): FatiaDoPainel => ({
   aplicacaoId: 'a1', aplicacao: 'Valuto', sigla: 'VLT', codigo: 'P2', titulo: 'Fatia P2', estado: 'em-revisao', progresso: null,
   emCorrecao: false, formatoAnterior: false, risco: 'alto', status: 'aprovada', statusReconhecido: true, repositorios: ['api'], specDisponivel: true,
-  acoes: { podeAbrirReview: livre, podeAprovar: livre, podeReprovar: livre }, review: { estado: 'nenhum', link: null }, decisao: 'nenhuma', ...parcial,
+  acoes: { podeAbrirReview: livre, podeAprovar: livre, podeReprovar: livre, podeReabrir: livre }, review: { estado: 'nenhum', link: null }, decisao: 'nenhuma', ...parcial,
 });
 const lista = (itens: FatiaDoPainel[]): PainelLista => ({
   itens, pagina: 1, tamanhoPagina: 20, total: itens.length, totalPaginas: 1, avisos: [], aplicacoes: [], geradoEm: null, desatualizado: false,
@@ -57,7 +57,7 @@ describe('[P2] FatiasService: decisões', () => {
 
     it('repassa pode e motivo da API, sem reimplementar regra de papel', () => {
       const f = fatia({
-        acoes: { podeAbrirReview: livre, podeAprovar: { pode: false, motivo: 'ci-nao-verde' }, podeReprovar: { pode: false, motivo: 'papel' } },
+        acoes: { podeAbrirReview: livre, podeAprovar: { pode: false, motivo: 'ci-nao-verde' }, podeReprovar: { pode: false, motivo: 'papel' }, podeReabrir: livre },
       });
 
       const a = servico.acoesDaLinha(f)!;

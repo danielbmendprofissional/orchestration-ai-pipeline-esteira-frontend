@@ -47,6 +47,7 @@ export interface AcoesDaLinha {
   abrirReview: PermissaoDaLinha;
   aprovar: PermissaoDaLinha;
   reprovar: PermissaoDaLinha;
+  reabrir: PermissaoDaLinha;
   review: ReviewDaFatia;
   decisao: DecisaoDaFatia;
 }
@@ -244,6 +245,7 @@ export class FatiasService {
         review.estado === 'pedido' || review.estado === 'aberto' ? { pode: false, motivo: 'review-ja-pedido' } : permissao(fatia.acoes.podeAbrirReview),
       aprovar: decidida ? emAndamento : permissao(fatia.acoes.podeAprovar),
       reprovar: decidida ? emAndamento : permissao(fatia.acoes.podeReprovar),
+      reabrir: decidida ? emAndamento : permissao(fatia.acoes.podeReabrir),
       review,
       decisao,
     };
@@ -255,6 +257,11 @@ export class FatiasService {
 
   aprovar(fatia: ComDecisao): Promise<ResultadoDaDecisao> {
     return this.decidir(fatia, 'aprovar', () => this.api.aprovar(fatia.aplicacaoId, fatia.codigo));
+  }
+
+  /** Reabrir a MR (P2c): sem texto, só a confirmação do humano; a permissão (papel, MR fechada) vem da API. */
+  reabrir(fatia: ComDecisao): Promise<ResultadoDaDecisao> {
+    return this.decidir(fatia, 'reabrir', () => this.api.reabrir(fatia.aplicacaoId, fatia.codigo));
   }
 
   reprovar(fatia: ComDecisao, comentario: string): Promise<ResultadoDaDecisao> {
@@ -273,7 +280,7 @@ export class FatiasService {
    * 202 e erro de negócio viram resultado (o diálogo mostra o texto da API); os dois recarregam a lista uma vez.
    * Recusa local (flag, decisão em andamento, motivo da API) nem chega à API.
    */
-  private async decidir(fatia: ComDecisao, acao: 'abrirReview' | 'aprovar' | 'reprovar', pedir: () => Promise<{ acoes: AcaoPedida[] }>): Promise<ResultadoDaDecisao> {
+  private async decidir(fatia: ComDecisao, acao: 'abrirReview' | 'aprovar' | 'reprovar' | 'reabrir', pedir: () => Promise<{ acoes: AcaoPedida[] }>): Promise<ResultadoDaDecisao> {
     const permissao = this.acoesDaLinha(fatia)?.[acao];
     if (!permissao?.pode) {
       const motivo = permissao?.motivo ?? null;
