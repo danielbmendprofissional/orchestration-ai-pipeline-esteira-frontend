@@ -57,7 +57,7 @@ const ERROS_DE_CAMPO: Record<string, { campo: CampoDoForm; mensagem: string }> =
 };
 
 /** A1b: recusas de Destino cujo texto é o da API (a regra de tamanho mora lá); o texto abaixo só vale sem mensagem. */
-const ERROS_COM_MENSAGEM_DA_API = new Set(['destino.configuracao-grande', 'destino.nome-grande']);
+const ERROS_COM_MENSAGEM_DA_API = new Set(['destino.configuracao-com-segredo', 'destino.configuracao-grande', 'destino.nome-grande']);
 
 /** Erros de negócio que não cabem num campo: a mensagem aparece junto da área que disparou a ação. */
 const ERROS_GERAIS: Record<string, string> = {
