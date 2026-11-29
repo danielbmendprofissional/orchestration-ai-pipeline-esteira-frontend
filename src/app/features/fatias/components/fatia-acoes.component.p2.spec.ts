@@ -4,7 +4,7 @@ import { FatiaAcoesComponent } from './fatia-acoes.component';
 
 const livre = { pode: true, motivo: null };
 const acoes = (parcial: Partial<AcoesDaLinha> = {}): AcoesDaLinha => ({
-  abrirReview: livre, aprovar: livre, reprovar: livre, review: { estado: 'nenhum', link: null }, decisao: 'nenhuma', ...parcial,
+  abrirReview: livre, aprovar: livre, reprovar: livre, reabrir: livre, review: { estado: 'nenhum', link: null }, decisao: 'nenhuma', ...parcial,
 });
 
 describe('[P2] FatiaAcoesComponent', () => {
