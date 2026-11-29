@@ -47,17 +47,6 @@ export interface AchadoParaPedido {
 
 export type { PedidoDePagina };
 
-/**
- * Exceção em lote (`POST /entregas/{id}/fluxos/{id}/etapas/{etapa}/excecoes-em-lote`). A rota existe na API mas ainda não
- * está no `esteira-api.d.ts` (a E2b.7 regera o OpenAPI): quando entrar, estes dois tipos viram aliases do contrato.
- */
-export interface OrdemDeLote {
-  ordenadoPor: string;
-  motivo: string;
-  validaAte: string;
-}
-export interface ResultadoDoLote {
-  criadas: number;
-  jaCobertas: number;
-  etapaLiberada: boolean;
-}
+/** Exceção em lote (`POST /entregas/{id}/fluxos/{id}/etapas/{etapa}/excecoes-em-lote`): aliases do contrato. */
+export type OrdemDeLote = { [K in keyof Esquemas['ExcecaoEmLoteRequest']]-?: string };
+export type ResultadoDoLote = { [K in keyof Esquemas['ResultadoDoLote']]: K extends 'etapaLiberada' ? boolean : number };
