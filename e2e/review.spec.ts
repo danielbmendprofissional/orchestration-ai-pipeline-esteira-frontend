@@ -41,6 +41,7 @@ async function comPainelP2(page: Page, podeDecidir: boolean): Promise<Simulacao>
     podeAbrirReview: { pode: true, motivo: null },
     podeAprovar: !podeDecidir ? { pode: false, motivo: 'papel' } : f.ci === 'failed' ? { pode: false, motivo: 'ci-nao-verde' } : { pode: true, motivo: null },
     podeReprovar: podeDecidir ? { pode: true, motivo: null } : { pode: false, motivo: 'papel' },
+    podeReabrir: { pode: false, motivo: 'sem-mr-fechada' },
   });
   const linha = (f: (typeof FATIAS)[number]): Esquemas['FatiaDoPainelDto'] => ({
     aplicacaoId: APP.id, aplicacao: APP.nome, sigla: APP.sigla, codigo: f.codigo, titulo: `Titulo ${f.codigo}`, estado: 'em-revisao',

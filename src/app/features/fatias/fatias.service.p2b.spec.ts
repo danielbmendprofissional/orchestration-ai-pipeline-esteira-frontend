@@ -9,7 +9,7 @@ const livre = { pode: true, motivo: null };
 const fatia = (parcial: Partial<FatiaDoPainel> = {}): FatiaDoPainel => ({
   aplicacaoId: 'a1', aplicacao: 'Valuto', sigla: 'VLT', codigo: 'P2b', titulo: 'Fatia', estado: 'em-revisao', progresso: null,
   emCorrecao: false, formatoAnterior: false, risco: 'alto', status: 'aprovada', statusReconhecido: true, repositorios: ['api'], specDisponivel: true,
-  acoes: { podeAbrirReview: livre, podeAprovar: livre, podeReprovar: livre }, review: { estado: 'nenhum', link: null }, decisao: 'nenhuma', ...parcial,
+  acoes: { podeAbrirReview: livre, podeAprovar: livre, podeReprovar: livre, podeReabrir: livre }, review: { estado: 'nenhum', link: null }, decisao: 'nenhuma', ...parcial,
 });
 const acao = (extra: Partial<AcaoDaFatia> = {}): AcaoDaFatia => ({
   id: 'x1', tipo: 'aprovar', estado: 'falhou', repositorio: 'api', mrIid: 7, pedidaPor: 'Ana', pedidaEm: '2026-11-23T10:00:00Z',

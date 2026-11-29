@@ -22,6 +22,7 @@ import { BrnDialogState } from '@spartan-ng/brain/dialog';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmSheetImports } from '@spartan-ng/helm/sheet';
 import { linkSeguro, rotuloDaAcao, rotuloDoPipeline, rotuloDoProjeto, textoDoMotivo } from '../fatias.apresentacao';
+import type { PermissaoDaLinha } from '../fatias.service';
 import type { AcaoDaFatia, FatiaDoPainel, Gaveta } from '../fatias.tipos';
 import { EstadoBadgeComponent } from './estado-badge.component';
 
@@ -177,6 +178,25 @@ const LINK = 'inline-flex items-center gap-1 rounded-sm text-brand-fg underline-
               @if (acoesLigadas() && g.acoesPedidas; as pedidas) {
                 <section data-testid="gaveta-acoes" aria-labelledby="gaveta-acoes-titulo">
                   <h3 id="gaveta-acoes-titulo" class="mt-6 mb-2 flex items-center gap-2 text-2xs font-semibold text-fg-muted"><ng-icon name="lucideClock" size="14" aria-hidden="true" />Ações do bot</h3>
+                  @if (permissaoReabrir(); as p) {
+                    <div class="mb-3">
+                      <button
+                        hlmBtn
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        data-testid="gaveta-reabrir"
+                        [attr.aria-label]="'Reabrir MR ' + (gaveta()?.codigo ?? '')"
+                        [disabled]="!p.pode || reabrindo()"
+                        [attr.title]="p.pode ? null : motivo(p.motivo)"
+                        [attr.aria-describedby]="p.pode || !motivo(p.motivo) ? null : 'reabrir-motivo'"
+                        (click)="reabrirMr.emit()"
+                      >Reabrir MR</button>
+                      @if (!p.pode && motivo(p.motivo)) {
+                        <span class="sr-only" id="reabrir-motivo">{{ motivo(p.motivo) }}</span>
+                      }
+                    </div>
+                  }
                   @if (!pedidas.length) {
                     <p class="text-sm text-fg-dim">Nenhuma ação pedida.</p>
                   } @else {
@@ -286,6 +306,10 @@ export class FatiaGavetaComponent {
   /** Resultado do último Reexecutar (estado do 202 ou texto do erro de negócio), sempre como texto. */
   readonly aviso = input<AvisoDaGaveta | null>(null);
   readonly reexecutando = input(false);
+  /** Reabrir MR (P2c): `null` = não oferece (flag desligada ou Fatia fora de correção); com valor, o botão mostra a permissão. */
+  readonly permissaoReabrir = input<PermissaoDaLinha | null>(null);
+  readonly reabrindo = input(false);
+  readonly reabrirMr = output<void>();
   readonly reexecutar = output<AcaoDaFatia>();
   readonly fechar = output<void>();
   readonly tentarDeNovo = output<void>();

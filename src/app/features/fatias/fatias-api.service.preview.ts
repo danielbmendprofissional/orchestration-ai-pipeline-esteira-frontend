@@ -58,7 +58,7 @@ function montarFatias(): FatiaDoPainel[] {
 }
 
 /** Situações da P2 nas Fatias Em revisão, ciclando a cada 8 linhas. */
-const SITUACOES = ['ci-verde', 'ci-vermelho', 'review-pedido', 'review-aberto', 'aprovando', 'reprovando', 'api-e-front', 'falhou', 'reexecutada'] as const;
+const SITUACOES = ['ci-verde', 'ci-vermelho', 'review-pedido', 'review-aberto', 'aprovando', 'reprovando', 'api-e-front', 'falhou', 'reexecutada', 'em-correcao', 'reabrindo'] as const;
 type Situacao = (typeof SITUACOES)[number];
 const COMENTARIO_COM_MARCACAO = '<b>Falta</b> teste do erro & "aspas"';
 
@@ -104,6 +104,9 @@ function acoesIniciais(f: FatiaDoPainel, situacao: Situacao): AcaoDaFatia[] {
         acaoDeExemplo(f, 'aprovar', 'falhou', r, { codigoErro: 'gitlab.merge-recusado', podeReexecutar: { pode: false, motivo: 'nao-e-a-ultima' } }),
         acaoDeExemplo(f, 'aprovar', 'pedida', r, { pedidaEm: new Date(Date.now() - 60_000).toISOString() }),
       ]);
+    case 'reabrindo':
+      // Fatia em correção cuja reabertura já foi pedida: a Ação `reabrir` está em andamento.
+      return f.repositorios.map((r) => acaoDeExemplo(f, 'reabrir', 'pedida', r));
     default:
       return [];
   }
@@ -118,6 +121,7 @@ function recalcularAcoes(f: FatiaDoPainel, ciVerde: boolean): void {
     podeAbrirReview: comReview ? { pode: false, motivo: 'review-ja-pedido' } : decisao !== 'nenhuma' ? emAndamento : { pode: true, motivo: null },
     podeAprovar: decisao !== 'nenhuma' ? emAndamento : ciVerde ? { pode: true, motivo: null } : { pode: false, motivo: 'ci-nao-verde' },
     podeReprovar: decisao !== 'nenhuma' ? emAndamento : { pode: true, motivo: null },
+    podeReabrir: decisao !== 'nenhuma' ? emAndamento : f.emCorrecao ? { pode: true, motivo: null } : { pode: false, motivo: 'sem-mr-fechada' },
   };
 }
 
@@ -129,14 +133,16 @@ function aplicarSituacoes(fatias: FatiaDoPainel[], ci: Map<string, boolean>, ped
     const situacao: Situacao = SITUACOES[k++ % SITUACOES.length];
     if (situacao === 'api-e-front') f.repositorios = ['api', 'frontend'];
     if (situacao === 'review-aberto') f.repositorios = ['frontend'];
+    if (situacao === 'em-correcao' || situacao === 'reabrindo') f.emCorrecao = true;
     f.review = {
       estado: situacao === 'review-pedido' ? 'pedido' : situacao === 'review-aberto' ? 'aberto' : 'nenhum',
       link: situacao === 'review-aberto' ? `https://review.exemplo.local/${f.codigo.toLowerCase()}` : null,
     };
-    f.decisao = situacao === 'aprovando' || situacao === 'reexecutada' ? 'aprovando' : situacao === 'reprovando' ? 'reprovando' : situacao === 'falhou' ? 'falhou' : 'nenhuma';
-    ci.set(chave(f.aplicacaoId, f.codigo), situacao !== 'ci-vermelho');
+    f.decisao =
+      situacao === 'aprovando' || situacao === 'reexecutada' ? 'aprovando' : situacao === 'reprovando' ? 'reprovando' : situacao === 'reabrindo' ? 'reabrindo' : situacao === 'falhou' ? 'falhou' : 'nenhuma';
+    ci.set(chave(f.aplicacaoId, f.codigo), situacao !== 'ci-vermelho' && situacao !== 'em-correcao' && situacao !== 'reabrindo');
     pedidas.set(chave(f.aplicacaoId, f.codigo), acoesIniciais(f, situacao));
-    recalcularAcoes(f, situacao !== 'ci-vermelho');
+    recalcularAcoes(f, situacao !== 'ci-vermelho' && situacao !== 'em-correcao' && situacao !== 'reabrindo');
   }
 }
 
@@ -278,7 +284,12 @@ export class FatiasApiService {
     return this.decidir(aplicacaoId, codigo, 'reprovar', comentario);
   }
 
-  private decidir(aplicacaoId: string, codigo: string, tipo: 'abrir-review' | 'aprovar' | 'reprovar', comentario: string | null): Promise<AcoesPedidas> {
+  /** Reabrir em memória (P2c): uma Ação por MR fechada e a decisão em `reabrindo`, como a API depois do 202. */
+  reabrir(aplicacaoId: string, codigo: string): Promise<AcoesPedidas> {
+    return this.decidir(aplicacaoId, codigo, 'reabrir', null);
+  }
+
+  private decidir(aplicacaoId: string, codigo: string, tipo: 'abrir-review' | 'aprovar' | 'reprovar' | 'reabrir', comentario: string | null): Promise<AcoesPedidas> {
     const f = this.fatias.find((x) => x.aplicacaoId === aplicacaoId && x.codigo === codigo);
     if (!f?.acoes) return Promise.reject(new Error('Fatia do preview sem ações.'));
     const agora = new Date().toISOString();
@@ -286,7 +297,7 @@ export class FatiasApiService {
     const repositorios = tipo === 'abrir-review' ? [null] : [...f.repositorios].sort((a) => (a === 'api' ? -1 : 1));
     const novas = repositorios.map((r) => acaoDeExemplo(f, tipo, 'pedida', r, { comentario, pedidaEm: agora, atualizadaEm: agora }));
     if (tipo === 'abrir-review') f.review = { estado: 'pedido', link: null };
-    else f.decisao = tipo === 'aprovar' ? 'aprovando' : 'reprovando';
+    else f.decisao = tipo === 'aprovar' ? 'aprovando' : tipo === 'reabrir' ? 'reabrindo' : 'reprovando';
     recalcularAcoes(f, this.ciVerde.get(chave(aplicacaoId, codigo)) ?? true);
     this.pedidas.set(chave(aplicacaoId, codigo), [...(this.pedidas.get(chave(aplicacaoId, codigo)) ?? []), ...novas]);
     const acoes: AcaoPedida[] = novas.map((a) => ({ id: a.id, tipo: a.tipo, estado: a.estado, repositorio: a.repositorio ?? 'workspace', mrIid: a.mrIid }));
@@ -306,7 +317,7 @@ export class FatiasApiService {
     const nova = acaoDeExemplo(f, falhada.tipo, 'pedida', falhada.repositorio, { pedidaEm: agora, atualizadaEm: agora });
     falhada.podeReexecutar = { pode: false, motivo: 'nao-e-a-ultima' };
     if (falhada.tipo === 'abrir-review') f.review = { estado: 'pedido', link: null };
-    else f.decisao = falhada.tipo === 'aprovar' ? 'aprovando' : 'reprovando';
+    else f.decisao = falhada.tipo === 'aprovar' ? 'aprovando' : falhada.tipo === 'reabrir' ? 'reabrindo' : 'reprovando';
     recalcularAcoes(f, this.ciVerde.get(k) ?? true);
     this.pedidas.set(k, [...lista, nova]);
     return Promise.resolve({ acoes: [{ id: nova.id, tipo: nova.tipo, estado: nova.estado, repositorio: nova.repositorio ?? 'workspace', mrIid: nova.mrIid }] });

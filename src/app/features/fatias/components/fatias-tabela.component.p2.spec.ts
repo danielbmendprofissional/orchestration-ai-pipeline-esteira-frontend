@@ -8,7 +8,7 @@ const fatia = (codigo: string): FatiaDoPainel => ({
   emCorrecao: false, formatoAnterior: false, risco: 'alto', status: 'aprovada', statusReconhecido: true, repositorios: ['api'], specDisponivel: true,
 });
 const livre = { pode: true, motivo: null };
-const acoes: AcoesDaLinha = { abrirReview: livre, aprovar: livre, reprovar: livre, review: { estado: 'nenhum', link: null }, decisao: 'nenhuma' };
+const acoes: AcoesDaLinha = { abrirReview: livre, aprovar: livre, reprovar: livre, reabrir: livre, review: { estado: 'nenhum', link: null }, decisao: 'nenhuma' };
 
 describe('[P2] FatiasTabelaComponent: ações na linha', () => {
   let fixture: ComponentFixture<FatiasTabelaComponent>;
