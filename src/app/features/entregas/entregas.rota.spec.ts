@@ -4,7 +4,7 @@ import { TIPOS_DE_EVENTO } from '../../core/tempo-real/tempo-real.tipos';
 import type { RotaData } from '../../shared/guards/rota-data';
 
 describe('[E1b] rota /entregas/:id e tipo de evento', () => {
-  const filhas = routes[0].children ?? [];
+  const filhas = routes.find((r) => r.path === '')!.children ?? [];
   const entregas = filhas.find((r) => r.path === 'entregas/:id');
 
   it('existe atrás do featureGuard com Features:E1b (flag ausente = a rota nem casa) e sem item de menu', () => {
