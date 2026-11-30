@@ -44,3 +44,21 @@ export async function comTokenVencido(page: Page, usuario: UsuarioLogado = DEV) 
   });
   return chamadas;
 }
+
+export const erro503 = () => ({
+  errors: [{ code: 'auth.provedor-indisponivel', message: 'O serviço de login está indisponível.', type: 'Unavailable' }],
+});
+
+/** Boot com o access token vencido e o refresh devolvendo 503; `voltar()` faz a API passar a responder. */
+export async function comProvedorIndisponivel(page: Page, usuario: UsuarioLogado = DEV) {
+  const estado = { ligado: false, refresh: 0 };
+  await simularKeycloak(page);
+  await page.route('**/api/v1/usuarios/me', (rota) =>
+    estado.ligado ? json(rota, 200, usuario) : json(rota, 401, erro401('auth.access-token-expired')),
+  );
+  await page.route('**/api/v1/auth/refresh', (rota) => {
+    estado.refresh++;
+    return estado.ligado ? json(rota, 204) : json(rota, 503, erro503());
+  });
+  return { voltar: () => (estado.ligado = true), estado };
+}

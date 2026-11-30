@@ -18,12 +18,17 @@ const rota = (data: RotaData = {}) => {
 describe('[F0.5] guards de rota', () => {
   let atual: ReturnType<typeof signal<UsuarioLogado | null>>;
   let entrar: ReturnType<typeof vi.fn>;
+  let indisponivel: ReturnType<typeof signal<boolean>>;
 
   beforeEach(() => {
     atual = signal<UsuarioLogado | null>(null);
     entrar = vi.fn();
+    indisponivel = signal(false);
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: AuthService, useValue: { usuario: atual.asReadonly(), entrar } }],
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: { usuario: atual.asReadonly(), indisponivel: indisponivel.asReadonly(), entrar } },
+      ],
     });
   });
 
@@ -41,6 +46,27 @@ describe('[F0.5] guards de rota', () => {
     it('bloqueia e leva ao login com o destino da navegação quando não há usuário', () => {
       expect(rodar(authGuard)).toBe(false);
       expect(entrar).toHaveBeenCalledWith('/aplicacoes?aba=projetos');
+    });
+  });
+
+  describe('[B4] authGuard com provedor indisponível', () => {
+    it('devolve UrlTree para /indisponivel com o returnUrl da navegação, sem chamar entrar', () => {
+      indisponivel.set(true);
+
+      const resultado = rodar(authGuard);
+
+      expect(resultado).toBeInstanceOf(UrlTree);
+      expect(TestBed.inject(Router).serializeUrl(resultado as UrlTree)).toBe(
+        '/indisponivel?returnUrl=%2Faplicacoes%3Faba%3Dprojetos',
+      );
+      expect(entrar).not.toHaveBeenCalled();
+    });
+
+    it('libera quando há usuário, mesmo com indisponivel', () => {
+      indisponivel.set(true);
+      atual.set(usuario([]));
+
+      expect(rodar(authGuard)).toBe(true);
     });
   });
 

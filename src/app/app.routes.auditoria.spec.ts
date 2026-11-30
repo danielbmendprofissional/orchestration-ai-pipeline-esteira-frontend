@@ -5,7 +5,7 @@ import { featureGuard } from './shared/guards/feature.guard';
 import type { RotaData } from './shared/guards/rota-data';
 import { routes } from './app.routes';
 
-const filhasDoShell = (routes[0].children ?? []) as Route[];
+const filhasDoShell = (routes.find((r) => r.path === '')!.children ?? []) as Route[];
 
 describe('[X1] rota da Auditoria', () => {
   const rota = filhasDoShell.find((r) => r.path === 'auditoria');

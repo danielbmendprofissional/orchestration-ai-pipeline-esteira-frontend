@@ -1751,8 +1751,8 @@ export interface paths {
                         "text/json": components["schemas"]["RespostaDeErro"];
                     };
                 };
-                /** @description Unprocessable Entity */
-                422: {
+                /** @description Service Unavailable */
+                503: {
                     headers: {
                         [name: string]: unknown;
                     };

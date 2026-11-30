@@ -78,6 +78,33 @@ describe('[F0.5] AuthService', () => {
     expect(irPara).not.toHaveBeenCalled();
   });
 
+  describe('[B4] provedor indisponível no boot', () => {
+    it('marca indisponivel, não relança e não vai ao login quando o me volta 503 auth.provedor-indisponivel', async () => {
+      expect(servico.indisponivel()).toBe(false);
+
+      const boot = servico.carregar();
+      http
+        .expectOne('/api/v1/usuarios/me')
+        .flush(
+          { errors: [{ code: 'auth.provedor-indisponivel', message: 'x', type: 'Unavailable' }] },
+          { status: 503, statusText: 'Service Unavailable' },
+        );
+      await expect(boot).resolves.toBeUndefined();
+
+      expect(servico.indisponivel()).toBe(true);
+      expect(servico.usuario()).toBeNull();
+      expect(irPara).not.toHaveBeenCalled();
+    });
+
+    it('relança 503 sem o código do provedor e não marca indisponivel', async () => {
+      const boot = servico.carregar();
+      http.expectOne('/api/v1/usuarios/me').flush('', { status: 503, statusText: 'Service Unavailable' });
+
+      await expect(boot).rejects.toThrow();
+      expect(servico.indisponivel()).toBe(false);
+    });
+  });
+
   it('sair navega a página inteira para o logout da API', () => {
     servico.sair();
 
