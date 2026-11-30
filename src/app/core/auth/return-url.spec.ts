@@ -22,3 +22,27 @@ describe('[F0.5] returnUrlSeguro', () => {
     expect(returnUrlSeguro(valor as string | null | undefined)).toBe('/');
   });
 });
+
+describe('[B4] returnUrlSeguro com decodificação', () => {
+  it.each([
+    ['barra codificada', '/%2fevil.com'],
+    ['barra codificada maiúscula', '/%2Fevil.com'],
+    ['barra invertida codificada', '/%5cevil.com'],
+    ['dupla codificação da barra', '/%252fevil.com'],
+    ['dupla codificação da invertida', '/%255cevil.com'],
+    ['tripla codificação', '/%25252fevil.com'],
+    ['controle codificado (tab)', '/%09/evil.com'],
+    ['controle codificado (LF)', '/ok%0aSet-Cookie:x'],
+    ['controle com dupla codificação', '/%2509x'],
+    ['malformado', '/%E0%A4%A'],
+  ])('troca por "/" quando é %s', (_nome, valor) => {
+    expect(returnUrlSeguro(valor)).toBe('/');
+  });
+
+  it.each(['/fatias?x=a%20b', '/aplicacoes/%C3%A9', '/a?b=%2F', '/aplicacoes/42?aba=projetos'])(
+    'mantém o caminho legítimo %s intacto',
+    (valor) => {
+      expect(returnUrlSeguro(valor)).toBe(valor);
+    },
+  );
+});

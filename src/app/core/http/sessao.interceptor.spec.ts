@@ -107,6 +107,21 @@ describe('[F0.5] sessaoInterceptor', () => {
     expect(irPara).not.toHaveBeenCalled();
   });
 
+  it('[B4] devolve o 503 do refresh à original, sem login, quando o provedor está indisponível', async () => {
+    const resultado = firstValueFrom(cliente.get('/api/x')).catch((e: unknown) => e);
+
+    http.expectOne('/api/x').flush(corpo(EXPIRADO), NAO_AUTORIZADO);
+    http
+      .expectOne(REFRESH)
+      .flush(corpo(INDISPONIVEL, 'Unavailable'), { status: 503, statusText: 'Service Unavailable' });
+    await tick();
+
+    const erro = (await resultado) as HttpErrorResponse;
+    expect(erro.status).toBe(503);
+    expect(erro.error.errors[0].code).toBe(INDISPONIVEL);
+    expect(irPara).not.toHaveBeenCalled();
+  });
+
   it('não tenta outro refresh se a repetição volta a vencer (sem laço)', async () => {
     const resultado = firstValueFrom(cliente.get('/api/x')).catch((e: unknown) => e);
 
