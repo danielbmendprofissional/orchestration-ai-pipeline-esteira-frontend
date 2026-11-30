@@ -17,3 +17,5 @@ export type ErroDaEntrega = 'nao-encontrada' | 'falha';
 
 export type EtapaDecidida = Esquemas['EtapaDecididaDto'];
 export type PermissoesDoFluxo = Esquemas['PermissoesDoFluxoDto'];
+export type OrdemDoAtalho = Esquemas['AtalhoRequest'];
+export type AtalhoDecidido = Esquemas['AtalhoDecididoDto'];

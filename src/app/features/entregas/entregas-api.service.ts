@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import type { Entrega, EntregaEtapa, EtapaDecidida, PermissoesDoFluxo } from './entregas.tipos';
+import type { AtalhoDecidido, Entrega, EntregaEtapa, EtapaDecidida, OrdemDoAtalho, PermissoesDoFluxo } from './entregas.tipos';
 
 const ENTREGAS = '/api/v1/entregas';
 const SEM_PERMISSAO: PermissoesDoFluxo = { podeAprovar: false, podeReprovar: false, podeConfirmarProducao: false, podeUsarAtalho: false, seraAutoaprovacao: false };
@@ -49,6 +49,11 @@ export class EntregasApiService {
   /** E3: o Publicador confirma a produção (grava `confirmadaEm`; o estado da `prd` não muda). */
   confirmar(entregaId: string, fluxoId: string, motivo: string | null): Promise<EtapaDecidida> {
     return enviar(this.http, entregaId, fluxoId, 'prd', 'confirmar', motivo ? { motivo } : {});
+  }
+
+  /** E3: o Atalho pula `qa` e `hml` do Fluxo (só Publicador ou MOR); com `aceitarBloqueantes` cria as Exceções em lote. */
+  usarAtalho(entregaId: string, fluxoId: string, ordem: OrdemDoAtalho): Promise<AtalhoDecidido> {
+    return firstValueFrom(this.http.post<AtalhoDecidido>(`${ENTREGAS}/${encodeURIComponent(entregaId)}/fluxos/${encodeURIComponent(fluxoId)}/atalho`, ordem));
   }
 
 }

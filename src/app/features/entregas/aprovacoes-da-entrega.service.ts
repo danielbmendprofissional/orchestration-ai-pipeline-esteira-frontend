@@ -3,6 +3,7 @@ import { FeatureFlagsService } from '../../core/config/feature-flags.service';
 import { errosDaResposta } from '../../core/http/erro-api';
 import { EntregasApiService } from './entregas-api.service';
 import { EntregasService } from './entregas.service';
+import type { OrdemDoAtalho } from './entregas.tipos';
 
 export const FLAG_APROVACOES = 'E3';
 const GENERICO = 'Não foi possível concluir a decisão. Tente de novo.';
@@ -22,12 +23,14 @@ export class AprovacoesDaEntregaService {
   private readonly decidindo$ = signal(false);
   private readonly erro$ = signal<string | null>(null);
   private readonly reprovarAberto$ = signal(false);
+  private readonly alvoDoAtalho$ = signal<{ entregaId: string; fluxoId: string } | null>(null);
   private readonly alvoDaReprovacao$ = signal<{ entregaId: string; fluxoId: string; etapa: string } | null>(null);
 
   readonly decidindo = this.decidindo$.asReadonly();
   /** Mensagem da API do último erro (ou texto genérico); `null` sem erro. */
   readonly erro = this.erro$.asReadonly();
   readonly reprovarAberto = this.reprovarAberto$.asReadonly();
+  readonly atalhoAberto = computed(() => this.alvoDoAtalho$() !== null);
   readonly etapaDaReprovacao = computed(() => this.alvoDaReprovacao$()?.etapa ?? null);
 
   aprovar(entregaId: string, fluxoId: string, etapa: string, motivo: string | null): Promise<boolean> {
@@ -48,6 +51,25 @@ export class AprovacoesDaEntregaService {
     this.reprovarAberto$.set(false);
     this.alvoDaReprovacao$.set(null);
     this.erro$.set(null);
+  }
+
+  abrirAtalho(entregaId: string, fluxoId: string): void {
+    this.erro$.set(null);
+    this.alvoDoAtalho$.set({ entregaId, fluxoId });
+  }
+
+  fecharAtalho(): void {
+    this.alvoDoAtalho$.set(null);
+    this.erro$.set(null);
+  }
+
+  /** `true` = Atalho usado (a gaveta fecha e a Entrega recarrega). */
+  async usarAtalho(ordem: OrdemDoAtalho): Promise<boolean> {
+    const alvo = this.alvoDoAtalho$();
+    if (!alvo) return false;
+    const ok = await this.decidir(() => this.injector.get(EntregasApiService).usarAtalho(alvo.entregaId, alvo.fluxoId, ordem));
+    if (ok) this.fecharAtalho();
+    return ok;
   }
 
   /** `true` = reprovada (a gaveta fecha e a Entrega recarrega). */
@@ -71,7 +93,7 @@ export class AprovacoesDaEntregaService {
       const erros = errosDaResposta(erro);
       this.erro$.set(erros[0]?.message || GENERICO);
       // Estado mudado por outra pessoa ou pelo bot: a tela mostra o estado real, não o que ficou velho.
-      if (erros[0]?.code === 'aprovacao.estado-invalido') await this.injector.get(EntregasService).recarregar();
+      if (erros[0]?.code === 'aprovacao.estado-invalido' || erros[0]?.code === 'atalho.etapa-ja-decidida') await this.injector.get(EntregasService).recarregar();
       return false;
     } finally {
       this.decidindo$.set(false);

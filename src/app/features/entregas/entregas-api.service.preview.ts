@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import type { Entrega, EntregaEtapa, EntregaFluxo, EtapaDecidida, PermissoesDoFluxo } from './entregas.tipos';
+import type { AtalhoDecidido, Entrega, EntregaEtapa, EntregaFluxo, EtapaDecidida, OrdemDoAtalho, PermissoesDoFluxo } from './entregas.tipos';
 
 /**
  * Dados falsos do build `preview` (`docs/agents/padrao-frontend.md`, "Preview da Fatia"): o angular.json troca
@@ -24,8 +24,10 @@ export const ENTREGAS_DO_PREVIEW = [
   '019a0000-0000-7000-8000-0000000000e8',
   '019a0000-0000-7000-8000-0000000000e9',
   '019a0000-0000-7000-8000-0000000000ea',
+  '019a0000-0000-7000-8000-0000000000eb',
 ] as const;
 // E3, na ordem: QA aguardando o Técnico · PRD aguardando o Publicador · HML reprovada · QA sem permissão (quem abriu) · QA com autoaprovação (MOR).
+// E3 (Atalho): Fluxo com o Publicador, qa executando, pode usar o Atalho (o cenário "qa e hml puladas pelo Atalho" é a quarta Entrega acima).
 
 const perm = (extra: Partial<PermissoesDoFluxo>): PermissoesDoFluxo => ({
   podeAprovar: false, podeReprovar: false, podeConfirmarProducao: false, podeUsarAtalho: false, seraAutoaprovacao: false, ...extra,
@@ -87,6 +89,10 @@ const estaticas = (): Entrega[] => [
   entrega(9, 'aguardando-aprovacao', [
     fluxo('f-ea-api', 'valuto-api', [etapa('abertura', 'concluido'), etapa('qa', 'aguardando-aprovacao'), etapa('hml', 'nao-iniciado'), etapa('prd', 'nao-iniciado')], [{ codigo: 'E3', comFlag: true }], perm({ podeAprovar: true, podeReprovar: true, seraAutoaprovacao: true })),
   ], 'Aprovador técnico'),
+  // E3: Fluxo com o Publicador (qa executando): o botão Usar o Atalho abre a gaveta.
+  entrega(10, 'em-andamento', [
+    fluxo('f-eb-api', 'valuto-api', [etapa('abertura', 'concluido'), etapa('qa', 'executando', { pipelineUrl: `${GITLAB}/2880` }), etapa('hml', 'nao-iniciado'), etapa('prd', 'nao-iniciado')], [], perm({ podeUsarAtalho: true })),
+  ]),
 ];
 
 let memoria = estaticas();
@@ -130,6 +136,30 @@ export class EntregasApiService {
 
   reprovar(entregaId: string, fluxoId: string, etapa: string, motivo: string): Promise<EtapaDecidida> {
     return decidirNoPreview(entregaId, fluxoId, etapa, 'reprovada', motivo);
+  }
+
+  /** Pula qa e hml com quem ordenou e o motivo e entrega a prd ao Publicador; Etapa já decidida dá 409. */
+  usarAtalho(entregaId: string, fluxoId: string, ordem: OrdemDoAtalho): Promise<AtalhoDecidido> {
+    const alvo = achar(entregaId, fluxoId, 'qa');
+    if ('erro' in alvo) return Promise.reject(alvo.erro);
+    const { entrega: e, fluxo: f } = alvo;
+    const alvos = ['qa', 'hml'].map((n) => f.etapas.find((x) => x.etapa === n)!);
+    if (alvos.some((x) => !['nao-iniciado', 'executando', 'aguardando-aprovacao', 'bloqueada', 'falhou'].includes(x.estado))) {
+      return Promise.reject(new HttpErrorResponse({ status: 409, error: { errors: [{ code: 'atalho.etapa-ja-decidida', message: 'Uma Etapa deste Fluxo já foi decidida; o Atalho não vale mais.', type: 'Conflict' }] } }));
+    }
+    const agora = new Date().toISOString();
+    for (const x of alvos) {
+      x.estado = 'pulada';
+      x.pulada = { por: ordem.ordenadoPor, motivo: ordem.motivo };
+      x.atualizadaEm = agora;
+    }
+    const prd = f.etapas.find((x) => x.etapa === 'prd')!;
+    prd.estado = 'aguardando-aprovacao';
+    prd.atualizadaEm = agora;
+    f.permissoes = { ...(f.permissoes ?? perm({})), podeUsarAtalho: false, podeConfirmarProducao: true };
+    const todas = e.fluxos.flatMap((x) => x.etapas);
+    e.estado = todas.some((x) => ['falhou', 'bloqueada', 'reprovada'].includes(x.estado)) ? 'bloqueada-ou-falha' : 'aguardando-aprovacao';
+    return Promise.resolve({ etapas: [...alvos, prd].map(decidida), excecoesCriadas: 0 });
   }
 
   /** Grava a confirmação e não muda o estado da `prd` (quem a leva a `executando` é o bot, E4). */

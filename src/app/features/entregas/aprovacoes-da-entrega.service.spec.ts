@@ -15,6 +15,7 @@ describe('[E3] AprovacoesDaEntregaService', () => {
     aprovar: vi.fn<(...a: unknown[]) => Promise<typeof decidida>>(async () => decidida),
     reprovar: vi.fn<(...a: unknown[]) => Promise<typeof decidida>>(async () => ({ ...decidida, estado: 'reprovada' })),
     confirmar: vi.fn<(...a: unknown[]) => Promise<typeof decidida>>(async () => decidida),
+    usarAtalho: vi.fn<(...a: unknown[]) => Promise<{ etapas: unknown[]; excecoesCriadas: number }>>(async () => ({ etapas: [], excecoesCriadas: 0 })),
   };
   const entregas = { recarregar: vi.fn(async () => undefined) };
   const servico = () => TestBed.inject(AprovacoesDaEntregaService);
@@ -93,6 +94,35 @@ describe('[E3] AprovacoesDaEntregaService', () => {
     s.fecharReprovar();
     expect(s.reprovarAberto()).toBe(false);
     expect(s.erro()).toBeNull();
+  });
+
+  it('Atalho: abre no alvo, envia a ordem, fecha e recarrega', async () => {
+    const s = servico();
+    const ordem = { ordenadoPor: 'Carla', motivo: 'falha urgente em produção', aceitarBloqueantes: false };
+    s.abrirAtalho('e1', 'f1');
+    expect(s.atalhoAberto()).toBe(true);
+    expect(await s.usarAtalho(ordem)).toBe(true);
+    expect(api.usarAtalho).toHaveBeenCalledWith('e1', 'f1', ordem);
+    expect(s.atalhoAberto()).toBe(false);
+    expect(entregas.recarregar).toHaveBeenCalledTimes(1);
+  });
+
+  it('Atalho com erro mantém a gaveta aberta com a mensagem; 409 recarrega a Entrega', async () => {
+    const s = servico();
+    s.abrirAtalho('e1', 'f1');
+    api.usarAtalho.mockRejectedValueOnce(erroDaApi(409, 'atalho.etapa-ja-decidida', 'Uma Etapa já foi decidida.'));
+    expect(await s.usarAtalho({ ordenadoPor: 'Carla', motivo: 'falha urgente em produção', aceitarBloqueantes: false })).toBe(false);
+    expect(s.atalhoAberto()).toBe(true);
+    expect(s.erro()).toBe('Uma Etapa já foi decidida.');
+    expect(entregas.recarregar).toHaveBeenCalledTimes(1);
+    s.fecharAtalho();
+    expect(s.atalhoAberto()).toBe(false);
+    expect(s.erro()).toBeNull();
+  });
+
+  it('Atalho sem gaveta aberta não chama a API', async () => {
+    expect(await servico().usarAtalho({ ordenadoPor: 'C', motivo: 'xxxxxxxxxx', aceitarBloqueantes: false })).toBe(false);
+    expect(api.usarAtalho).not.toHaveBeenCalled();
   });
 
   it('não envia duas decisões ao mesmo tempo', async () => {

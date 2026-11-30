@@ -79,3 +79,10 @@ export function motivoDoBotaoDesativado(etapa: string): string {
   const papel = etapa === 'prd' ? 'Publicador' : 'Aprovador técnico';
   return `Requer o papel ${papel}; quem abriu a Entrega não decide (exceto o MOR).`;
 }
+
+export const MOTIVO_MINIMO_DO_ATALHO = 10;
+export const MOTIVO_MAXIMO_DO_ATALHO = 1000;
+export const NOME_MAXIMO_DO_ATALHO = 200;
+/** Prazo máximo da Exceção em lote feita junto com o Atalho. */
+export const PRAZO_MAXIMO_DO_ATALHO = 90;
+export const MOTIVO_DO_ATALHO_DESATIVADO = 'Requer o papel Publicador (ou MOR) na Aplicação.';

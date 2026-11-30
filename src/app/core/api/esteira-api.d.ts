@@ -5002,6 +5002,18 @@ export interface components {
         MotivoRequest: {
             motivo?: null | string;
         };
+        AtalhoRequest: {
+            ordenadoPor: string;
+            motivo: string;
+            aceitarBloqueantes: boolean;
+            /** Format: date */
+            validaAte?: null | string;
+        };
+        AtalhoDecididoDto: {
+            etapas: components["schemas"]["EtapaDecididaDto"][];
+            /** Format: int32 */
+            excecoesCriadas: number;
+        };
         PermissoesDoFluxoDto: {
             podeAprovar: boolean;
             podeReprovar: boolean;
