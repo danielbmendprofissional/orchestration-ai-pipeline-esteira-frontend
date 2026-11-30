@@ -4978,6 +4978,36 @@ export interface components {
             pipelineUrl: null | string;
             /** Format: date-time */
             atualizadaEm: string;
+            decididaPor?: null | string;
+            /** Format: date-time */
+            decididaEm?: null | string;
+            motivoDaDecisao?: null | string;
+            autoaprovacao?: boolean;
+            /** Format: date-time */
+            confirmadaEm?: null | string;
+        };
+        EtapaDecididaDto: {
+            etapa: string;
+            estado: string;
+            decididaPor: null | string;
+            /** Format: date-time */
+            decididaEm: null | string;
+            motivoDaDecisao: null | string;
+            autoaprovacao: boolean;
+            /** Format: date-time */
+            confirmadaEm: null | string;
+            /** Format: date-time */
+            atualizadaEm: string;
+        };
+        MotivoRequest: {
+            motivo?: null | string;
+        };
+        PermissoesDoFluxoDto: {
+            podeAprovar: boolean;
+            podeReprovar: boolean;
+            podeConfirmarProducao: boolean;
+            podeUsarAtalho: boolean;
+            seraAutoaprovacao: boolean;
         };
         ExcecaoDetalheDto: {
             ondeAparece?: components["schemas"]["OcorrenciaDoAchadoDto"][];
@@ -5093,6 +5123,7 @@ export interface components {
             sha: null | string;
             fatias: components["schemas"]["FatiaDaEntregaDto"][];
             etapas: components["schemas"]["EtapaDto"][];
+            permissoes?: components["schemas"]["PermissoesDoFluxoDto"];
         };
         GavetaDto: {
             /** Format: uuid */
