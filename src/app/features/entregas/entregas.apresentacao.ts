@@ -23,6 +23,7 @@ const ETAPA: Record<string, RotuloDeEstado> = {
   pulada: { texto: 'Pulada', icone: 'lucideSkipForward', tom: 'neutro' },
   falhou: { texto: 'Falhou', icone: 'lucideCircleX', tom: 'vermelho' },
   bloqueada: { texto: 'Bloqueada', icone: 'lucideLock', tom: 'vermelho' },
+  reprovada: { texto: 'Reprovada', icone: 'lucideBan', tom: 'vermelho' },
 };
 const ENTREGA: Record<string, RotuloDeEstado> = {
   'bloqueada-ou-falha': { texto: 'Bloqueada ou com falha', icone: 'lucideCircleX', tom: 'vermelho' },
@@ -69,3 +70,19 @@ export function rotuloDoTempoReal(estado: EstadoTempoReal | null): string | null
 
 /** Só http(s) vira link: o endereço vem da pipeline e nunca vai a `javascript:`. */
 export const urlSegura = (url: string | null): url is string => !!url && /^https?:\/\//i.test(url);
+
+export const MOTIVO_MINIMO_DA_APROVACAO = 10;
+export const MOTIVO_MAXIMO_DA_APROVACAO = 2000;
+
+/** Papel que a ação exige (ADR-0023), para dizer no `title` do botão desativado; quem decide se pode é só a API (`permissoes`). */
+export function motivoDoBotaoDesativado(etapa: string): string {
+  const papel = etapa === 'prd' ? 'Publicador' : 'Aprovador técnico';
+  return `Requer o papel ${papel}; quem abriu a Entrega não decide (exceto o MOR).`;
+}
+
+export const MOTIVO_MINIMO_DO_ATALHO = 10;
+export const MOTIVO_MAXIMO_DO_ATALHO = 1000;
+export const NOME_MAXIMO_DO_ATALHO = 200;
+/** Prazo máximo da Exceção em lote feita junto com o Atalho. */
+export const PRAZO_MAXIMO_DO_ATALHO = 90;
+export const MOTIVO_DO_ATALHO_DESATIVADO = 'Requer o papel Publicador (ou MOR) na Aplicação.';

@@ -1,11 +1,11 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideExternalLink, lucideFlag, lucideShieldCheck, lucideX } from '@ng-icons/lucide';
+import { lucideBan, lucideCircleCheck, lucideExternalLink, lucideFlag, lucideRocket, lucideShieldCheck, lucideUserCheck, lucideX } from '@ng-icons/lucide';
 import { HlmTabsImports } from '@spartan-ng/helm/tabs';
 import { SEVERIDADES, textoDoGate } from '../analises.apresentacao';
 import type { DecisaoDaEtapa, EstadoDasAnalises, PedidoDoAchado, SeveridadeDoAchado } from '../analises.tipos';
-import { falhaTraduzida, nomeDaEtapa, rotuloDaEtapa, urlSegura, type TomDoEstado } from '../entregas.apresentacao';
+import { MOTIVO_MINIMO_DA_APROVACAO, falhaTraduzida, motivoDoBotaoDesativado, nomeDaEtapa, rotuloDaEtapa, urlSegura, type TomDoEstado } from '../entregas.apresentacao';
 import type { EntregaEtapa, EntregaFluxo } from '../entregas.tipos';
 import { AnalisesAbaComponent } from './analises-aba.component';
 import { EstadoPillComponent } from './estado-pill.component';
@@ -15,13 +15,13 @@ const TEXTO_DO_TOM: Record<TomDoEstado, string> = { neutro: 'text-fg-2', azul: '
 /**
  * Painel da Etapa aberta: estado, link da pipeline, falha traduzida, quem pulou e por quê, Fatias do Fluxo e, com
  * `Features:E2` (input `analises` preenchido), as abas Visão geral (contadores e gate) e Análises.
- * Leitura apenas: Aprovar, Reprovar, Atalho e Exceção são de outras fatias. Todo texto entra por interpolação (escapado), nunca innerHTML.
+ * E3: Aprovar, Reprovar e Confirmar produção, só o que `permissoes` do Fluxo autoriza (o resto fica desativado com o motivo no `title`). Todo texto entra por interpolação (escapado), nunca innerHTML.
  */
 @Component({
   selector: 'est-etapa-painel',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DatePipe, NgIcon, NgTemplateOutlet, HlmTabsImports, EstadoPillComponent, AnalisesAbaComponent],
-  providers: [provideIcons({ lucideExternalLink, lucideFlag, lucideShieldCheck, lucideX })],
+  providers: [provideIcons({ lucideBan, lucideCircleCheck, lucideExternalLink, lucideFlag, lucideRocket, lucideShieldCheck, lucideUserCheck, lucideX })],
   template: `
     <section class="mt-3 rounded-xl border border-line bg-surface-1 p-5 shadow-edge" [attr.aria-label]="'Etapa ' + nome()" data-testid="etapa-painel">
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -38,6 +38,67 @@ const TEXTO_DO_TOM: Record<TomDoEstado, string> = { neutro: 'text-fg-2', azul: '
           <ng-icon name="lucideX" size="16" aria-hidden="true" />
         </button>
       </div>
+
+      @if (acoesHabilitadas() && decisao(); as d) {
+        <div data-testid="acoes-da-decisao" class="mt-3 rounded-lg border border-line bg-surface-2 p-3 shadow-edge">
+          @if (autoaprovacao()) {
+            <p class="flex flex-wrap items-center gap-2 text-sm text-fg-2">
+              <span data-testid="pill-autoaprovacao" class="inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-full border border-run-line bg-run-soft px-2.5 py-0.5 text-2xs font-semibold text-run-fg">
+                <ng-icon name="lucideUserCheck" size="14" aria-hidden="true" />autoaprovação
+              </span>
+              Você abriu esta Entrega: a decisão fica marcada como autoaprovação e pede um motivo.
+            </p>
+            <label for="motivo-da-decisao" class="mt-3 block text-sm font-semibold text-fg">Motivo da autoaprovação</label>
+            <textarea
+              id="motivo-da-decisao"
+              data-testid="motivo-da-decisao"
+              rows="3"
+              maxlength="2000"
+              class="mt-1.5 w-full rounded-lg border border-line-strong bg-surface-1 px-3 py-2 text-sm text-fg shadow-edge focus-visible:border-brand-hover focus-visible:shadow-focus focus-visible:outline-none"
+              [value]="motivoDaDecisao()"
+              (input)="motivoDaDecisao.set($any($event.target).value)"
+            ></textarea>
+          }
+          <div class="flex flex-wrap items-center gap-2" [class.mt-3]="autoaprovacao()">
+            @if (d === 'aprovar-reprovar') {
+              <button
+                type="button"
+                data-testid="aprovar"
+                class="inline-flex h-8 items-center gap-1.5 rounded-md bg-brand px-3 text-2xs font-semibold text-brand-ink shadow-edge hover:bg-brand-hover focus-visible:shadow-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                [disabled]="!podeDecidir(podeAprovar())"
+                [attr.title]="tituloDe(podeAprovar())"
+                (click)="aprovar.emit(motivoEmitido())"
+              >
+                <ng-icon name="lucideCircleCheck" size="14" aria-hidden="true" />Aprovar {{ nome() }}
+              </button>
+              <button
+                type="button"
+                data-testid="reprovar"
+                class="inline-flex h-8 items-center gap-1.5 rounded-md border border-bad-line bg-bad-soft px-3 text-2xs font-semibold text-bad-fg shadow-edge hover:bg-surface-3 focus-visible:shadow-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                [disabled]="!podeReprovar() || decidindo()"
+                [attr.title]="podeReprovar() ? null : papelExigido()"
+                (click)="abrirReprovar.emit()"
+              >
+                <ng-icon name="lucideBan" size="14" aria-hidden="true" />Reprovar
+              </button>
+            } @else {
+              <button
+                type="button"
+                data-testid="confirmar-producao"
+                class="inline-flex h-8 items-center gap-1.5 rounded-md bg-brand px-3 text-2xs font-semibold text-brand-ink shadow-edge hover:bg-brand-hover focus-visible:shadow-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                [disabled]="!podeDecidir(podeConfirmar())"
+                [attr.title]="tituloDe(podeConfirmar())"
+                (click)="confirmar.emit(motivoEmitido())"
+              >
+                <ng-icon name="lucideRocket" size="14" aria-hidden="true" />Confirmar produção
+              </button>
+            }
+          </div>
+          @if (erroDaDecisao(); as mensagem) {
+            <p data-testid="erro-da-decisao" role="alert" class="mt-3 rounded-lg border border-bad-line bg-bad-soft px-3.5 py-2.5 text-sm text-fg-2">{{ mensagem }}</p>
+          }
+        </div>
+      }
 
       @if (etapa().estado === 'bloqueada' && podeAceitarEmLote()) {
         <div class="mt-3">
@@ -105,6 +166,28 @@ const TEXTO_DO_TOM: Record<TomDoEstado, string> = { neutro: 'text-fg-2', azul: '
           <dt class="text-fg-muted">Falha</dt>
           <dd data-testid="falha" class="text-bad-fg">{{ falha(codigo) }}</dd>
         }
+        @if (etapa().estado === 'reprovada') {
+          <dt class="text-fg-muted">Decisão</dt>
+          <dd data-testid="reprovada" class="text-bad-fg [overflow-wrap:anywhere]">
+            Reprovada por {{ etapa().decididaPor ?? 'não informado' }}
+            @if (etapa().decididaEm; as quando) { em <time [attr.datetime]="quando">{{ quando | date: 'dd/MM/yyyy HH:mm' }}</time> }
+            — {{ etapa().motivoDaDecisao ?? 'sem motivo informado' }}
+          </dd>
+        } @else if (etapa().decididaPor; as quem) {
+          <dt class="text-fg-muted">Decisão</dt>
+          <dd data-testid="decisao" class="flex flex-wrap items-center gap-x-2 text-fg-2 [overflow-wrap:anywhere]">
+            <span>Decidida por {{ quem }}@if (etapa().motivoDaDecisao; as motivo) { — {{ motivo }} }</span>
+            @if (etapa().autoaprovacao) {
+              <span data-testid="pill-autoaprovacao-feita" class="inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-full border border-run-line bg-run-soft px-2.5 py-0.5 text-2xs font-semibold text-run-fg">
+                <ng-icon name="lucideUserCheck" size="14" aria-hidden="true" />autoaprovação
+              </span>
+            }
+          </dd>
+        }
+        @if (etapa().confirmadaEm; as confirmada) {
+          <dt class="text-fg-muted">Produção</dt>
+          <dd data-testid="confirmada" class="text-fg-2">Produção confirmada em <time [attr.datetime]="confirmada">{{ confirmada | date: 'dd/MM/yyyy HH:mm' }}</time>; aguardando o deploy.</dd>
+        }
         @if (etapa().pulada; as pulada) {
           <dt class="text-fg-muted">Atalho</dt>
           <dd data-testid="pulada" class="text-fg-2">Pulada por {{ pulada.por ?? 'não informado' }} — {{ pulada.motivo ?? 'sem motivo informado' }}</dd>
@@ -151,6 +234,15 @@ export class EtapaPainelComponent {
   /** `Features:E2b` ligada e a pessoa pode pedir Exceção / aceitar o lote nesta Aplicação. */
   readonly podePedirExcecao = input(false);
   readonly podeAceitarEmLote = input(false);
+  /** `Features:E3` ligada: sem ela nenhum botão de decisão aparece. */
+  readonly acoesHabilitadas = input(false);
+  readonly decidindo = input(false);
+  /** Mensagem da API do último erro de decisão. */
+  readonly erroDaDecisao = input<string | null>(null);
+  /** Motivo aparado na autoaprovação; `null` quando a decisão não o exige. */
+  readonly aprovar = output<string | null>();
+  readonly confirmar = output<string | null>();
+  readonly abrirReprovar = output<void>();
   readonly pedirExcecao = output<PedidoDoAchado>();
   readonly aceitarTodos = output<void>();
   readonly fechar = output<void>();
@@ -162,6 +254,25 @@ export class EtapaPainelComponent {
   readonly tentarAchadosDeNovo = output<void>();
 
   protected readonly aba = signal('geral');
+  protected readonly motivoDaDecisao = signal('');
+  private readonly permissoes = computed(() => this.fluxo().permissoes ?? null);
+  protected readonly autoaprovacao = computed(() => !!this.permissoes()?.seraAutoaprovacao);
+  protected readonly podeAprovar = computed(() => !!this.permissoes()?.podeAprovar);
+  protected readonly podeReprovar = computed(() => !!this.permissoes()?.podeReprovar);
+  protected readonly podeConfirmar = computed(() => !!this.permissoes()?.podeConfirmarProducao);
+  /** Qual decisão a Etapa aceita agora; `null` quando não há (se a pessoa pode é outra pergunta, só da API). */
+  protected readonly decisao = computed<'aprovar-reprovar' | 'confirmar' | null>(() => {
+    const e = this.etapa();
+    if (e.estado !== 'aguardando-aprovacao') return null;
+    if (e.etapa === 'qa' || e.etapa === 'hml') return 'aprovar-reprovar';
+    return e.etapa === 'prd' && !e.confirmadaEm ? 'confirmar' : null;
+  });
+  private readonly motivoOk = computed(() => !this.autoaprovacao() || this.motivoDaDecisao().trim().length >= MOTIVO_MINIMO_DA_APROVACAO);
+  protected readonly motivoEmitido = computed(() => (this.autoaprovacao() ? this.motivoDaDecisao().trim() : null));
+  protected readonly papelExigido = computed(() => motivoDoBotaoDesativado(this.etapa().etapa));
+  protected podeDecidir = (autorizado: boolean): boolean => autorizado && this.motivoOk() && !this.decidindo();
+  protected tituloDe = (autorizado: boolean): string | null =>
+    !autorizado ? this.papelExigido() : !this.motivoOk() ? `Falta o motivo da autoaprovação (mínimo de ${MOTIVO_MINIMO_DA_APROVACAO} caracteres).` : null;
   protected readonly severidades = SEVERIDADES;
   protected readonly textoDoGate = textoDoGate;
   protected readonly nome = computed(() => nomeDaEtapa(this.etapa().etapa));

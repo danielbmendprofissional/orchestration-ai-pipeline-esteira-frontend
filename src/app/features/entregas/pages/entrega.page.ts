@@ -13,14 +13,17 @@ import { AnalisesService } from '../analises.service';
 import type { EstadoDasAnalises } from '../analises.tipos';
 import { EntregasService } from '../entregas.service';
 import { ExcecaoLoteDialogComponent } from '../components/excecao-lote-dialog.component';
+import { AprovacoesDaEntregaService } from '../aprovacoes-da-entrega.service';
+import { ReprovarEtapaGavetaComponent } from '../components/reprovar-etapa-gaveta.component';
+import { AtalhoGavetaComponent } from '../components/atalho-gaveta.component';
 import { ExcecoesDaEntregaService } from '../excecoes-da-entrega.service';
 import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-excecao-gaveta.component';
 
-/** Tela da Entrega (E1b): estado no topo, uma faixa por Fluxo, painel da Etapa. Só leitura: as ações são da E3. */
+/** Tela da Entrega (E1b): estado no topo, uma faixa por Fluxo, painel da Etapa. Com `Features:E3`, as decisões da Etapa (aprovar, reprovar, confirmar produção). */
 @Component({
   selector: 'est-entrega-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, NgIcon, RouterLink, EstadoPillComponent, FluxoFaixaComponent, EtapaPainelComponent, EntregaTempoRealDevComponent, PedirExcecaoGavetaComponent, ExcecaoLoteDialogComponent],
+  imports: [DatePipe, NgIcon, RouterLink, EstadoPillComponent, FluxoFaixaComponent, EtapaPainelComponent, EntregaTempoRealDevComponent, PedirExcecaoGavetaComponent, ExcecaoLoteDialogComponent, ReprovarEtapaGavetaComponent, AtalhoGavetaComponent],
   providers: [provideIcons({ lucideHistory, lucideTriangleAlert })],
   template: `
     <section data-testid="entrega-page">
@@ -80,7 +83,7 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
         <div class="mt-6 flex flex-col gap-4">
           @for (f of e.fluxos; track f.id) {
             <article [attr.data-testid]="'fluxo-' + f.id" class="rounded-xl border border-line bg-surface-1 p-5 shadow-edge">
-              <est-fluxo-faixa [fluxo]="f" [aberta]="abertaDe(f.id)" (abrir)="entregas.abrirEtapa(f.id, $event)" />
+              <est-fluxo-faixa [fluxo]="f" [aberta]="abertaDe(f.id)" [atalhoHabilitado]="aprovacoes.habilitado()" (abrir)="entregas.abrirEtapa(f.id, $event)" (usarAtalho)="aprovacoes.abrirAtalho(e.id, f.id)" />
               @if (entregas.etapaAberta(); as aberta) {
                 @if (abertaDe(f.id)) {
                   <est-etapa-painel
@@ -89,6 +92,12 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
                     [analises]="estadoDasAnalises()"
                     [podePedirExcecao]="excecoes.habilitado() && excecoes.podePedir()"
                     [podeAceitarEmLote]="excecoes.habilitado() && excecoes.podeLote()"
+                    [acoesHabilitadas]="aprovacoes.habilitado()"
+                    [decidindo]="aprovacoes.decidindo()"
+                    [erroDaDecisao]="aprovacoes.reprovarAberto() || aprovacoes.atalhoAberto() ? null : aprovacoes.erro()"
+                    (aprovar)="aprovacoes.aprovar(e.id, f.id, aberta.etapa, $event)"
+                    (confirmar)="aprovacoes.confirmar(e.id, f.id, $event)"
+                    (abrirReprovar)="aprovacoes.abrirReprovar(e.id, f.id, aberta.etapa)"
                     (pedirExcecao)="excecoes.abrirPedido({ aplicacao: e.aplicacao, entregaId: e.id, fluxoId: f.id }, $event)"
                     (aceitarTodos)="excecoes.abrirLote(e.id, f.id, aberta.etapa)"
                     (fechar)="entregas.fecharEtapa()"
@@ -124,6 +133,23 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
             (cancelar)="excecoes.fecharLote()"
           />
         }
+        @if (aprovacoes.habilitado()) {
+          <est-reprovar-etapa-gaveta
+            [aberta]="aprovacoes.reprovarAberto()"
+            [etapa]="aprovacoes.etapaDaReprovacao()"
+            [enviando]="aprovacoes.decidindo()"
+            [erro]="aprovacoes.erro()"
+            (enviar)="aprovacoes.reprovar($event)"
+            (cancelar)="aprovacoes.fecharReprovar()"
+          />
+          <est-atalho-gaveta
+            [aberta]="aprovacoes.atalhoAberto()"
+            [enviando]="aprovacoes.decidindo()"
+            [erro]="aprovacoes.atalhoAberto() ? aprovacoes.erro() : null"
+            (enviar)="aprovacoes.usarAtalho($event)"
+            (cancelar)="aprovacoes.fecharAtalho()"
+          />
+        }
         <est-entrega-tempo-real-dev [entregaId]="e.id" />
       } @else if (entregas.carregando()) {
         <p data-testid="carregando" role="status" class="text-fg-muted">Carregando a Entrega…</p>
@@ -142,6 +168,7 @@ export class EntregaPage implements OnDestroy {
 
   protected readonly analises = inject(AnalisesService);
   protected readonly excecoes = inject(ExcecoesDaEntregaService);
+  protected readonly aprovacoes = inject(AprovacoesDaEntregaService);
 
   /** Chave da Etapa que tem Análises em tela (Abertura não tem); string, então a recarga da Entrega não a reabre. */
   private readonly alvoDasAnalises = computed(() => {
@@ -188,6 +215,8 @@ export class EntregaPage implements OnDestroy {
     this.analises.fechar();
     this.excecoes.fecharPedido();
     this.excecoes.fecharLote();
+    this.aprovacoes.fecharReprovar();
+    this.aprovacoes.fecharAtalho();
   }
 
   /** Etapa aberta deste Fluxo (a Etapa aberta é um objeto da Entrega atual, então a busca por referência acha o Fluxo dono). */

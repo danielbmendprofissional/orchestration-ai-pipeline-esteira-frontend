@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import type { Entrega, EntregaEtapa, EntregaFluxo } from './entregas.tipos';
+import type { AtalhoDecidido, Entrega, EntregaEtapa, EntregaFluxo, EtapaDecidida, OrdemDoAtalho, PermissoesDoFluxo } from './entregas.tipos';
 
 /**
  * Dados falsos do build `preview` (`docs/agents/padrao-frontend.md`, "Preview da Fatia"): o angular.json troca
@@ -19,13 +19,25 @@ export const ENTREGAS_DO_PREVIEW = [
   '019a0000-0000-7000-8000-0000000000e3',
   '019a0000-0000-7000-8000-0000000000e4',
   '019a0000-0000-7000-8000-0000000000e5',
+  '019a0000-0000-7000-8000-0000000000e6',
+  '019a0000-0000-7000-8000-0000000000e7',
+  '019a0000-0000-7000-8000-0000000000e8',
+  '019a0000-0000-7000-8000-0000000000e9',
+  '019a0000-0000-7000-8000-0000000000ea',
+  '019a0000-0000-7000-8000-0000000000eb',
 ] as const;
+// E3, na ordem: QA aguardando o Técnico · PRD aguardando o Publicador · HML reprovada · QA sem permissão (quem abriu) · QA com autoaprovação (MOR).
+// E3 (Atalho): Fluxo com o Publicador, qa executando, pode usar o Atalho (o cenário "qa e hml puladas pelo Atalho" é a quarta Entrega acima).
+
+const perm = (extra: Partial<PermissoesDoFluxo>): PermissoesDoFluxo => ({
+  podeAprovar: false, podeReprovar: false, podeConfirmarProducao: false, podeUsarAtalho: false, seraAutoaprovacao: false, ...extra,
+});
 
 const etapa = (nome: string, estado: string, extra: Partial<EntregaEtapa> = {}): EntregaEtapa => ({
   etapa: nome, estado, codigoFalha: null, pulada: null, pipelineUrl: null, atualizadaEm: ABERTA_EM, ...extra,
 });
-const fluxo = (id: string, projeto: string, etapas: EntregaEtapa[], fatias = [{ codigo: 'E1b', comFlag: true }, { codigo: 'E1a', comFlag: false }]): EntregaFluxo => ({
-  id, projeto: { id: 'p-' + id, nome: projeto }, tipoMudanca: 'feature', sha: '3f9c2ab71d', fatias, etapas,
+const fluxo = (id: string, projeto: string, etapas: EntregaEtapa[], fatias = [{ codigo: 'E1b', comFlag: true }, { codigo: 'E1a', comFlag: false }], permissoes?: PermissoesDoFluxo): EntregaFluxo => ({
+  id, projeto: { id: 'p-' + id, nome: projeto }, tipoMudanca: 'feature', sha: '3f9c2ab71d', fatias, etapas, ...(permissoes ? { permissoes } : {}),
 });
 const entrega = (n: number, estado: string, fluxos: EntregaFluxo[], vezDe: string | null = null): Entrega => ({
   id: ENTREGAS_DO_PREVIEW[n], aplicacao: APLICACAO, abertaPor: { nome: 'Pessoa de Preview' }, abertaEm: ABERTA_EM, estado, vezDe, fluxos,
@@ -52,6 +64,34 @@ const estaticas = (): Entrega[] => [
   ]),
   entrega(4, 'bloqueada-ou-falha', [
     fluxo('f-e5-api', 'valuto-api', [etapa('abertura', 'concluido'), etapa('qa', 'concluido', { pipelineUrl: `${GITLAB}/2850` }), etapa('hml', 'bloqueada', { pipelineUrl: `${GITLAB}/2861` }), etapa('prd', 'nao-iniciado')], [{ codigo: 'E2', comFlag: true }]),
+  ]),
+  // E3: QA aguardando o Aprovador técnico (a pessoa pode aprovar e reprovar).
+  entrega(5, 'aguardando-aprovacao', [
+    fluxo('f-e6-api', 'valuto-api', [etapa('abertura', 'concluido'), etapa('qa', 'aguardando-aprovacao', { pipelineUrl: `${GITLAB}/2870` }), etapa('hml', 'nao-iniciado'), etapa('prd', 'nao-iniciado')], [{ codigo: 'E3', comFlag: true }], perm({ podeAprovar: true, podeReprovar: true })),
+  ], 'Aprovador técnico'),
+  // E3: PRD aguardando o Publicador.
+  entrega(6, 'aguardando-aprovacao', [
+    fluxo('f-e7-api', 'valuto-api', [etapa('abertura', 'concluido'), etapa('qa', 'concluido'), etapa('hml', 'concluido'), etapa('prd', 'aguardando-aprovacao')], [{ codigo: 'E3', comFlag: true }], perm({ podeConfirmarProducao: true })),
+  ], 'Publicador'),
+  // E3: HML reprovada por uma pessoa, com o motivo.
+  entrega(7, 'bloqueada-ou-falha', [
+    fluxo('f-e8-api', 'valuto-api', [
+      etapa('abertura', 'concluido'), etapa('qa', 'concluido'),
+      etapa('hml', 'reprovada', { decididaPor: 'Bia Souza', decididaEm: '2026-11-28T14:30:00Z', motivoDaDecisao: 'O extrato de contas encerradas volta vazio no ambiente de homologação.' }),
+      etapa('prd', 'nao-iniciado'),
+    ], [{ codigo: 'E3', comFlag: true }], perm({})),
+  ]),
+  // E3: quem abriu a Entrega não decide: botões desativados com o motivo no title.
+  entrega(8, 'aguardando-aprovacao', [
+    fluxo('f-e9-api', 'valuto-api', [etapa('abertura', 'concluido'), etapa('qa', 'aguardando-aprovacao'), etapa('hml', 'nao-iniciado'), etapa('prd', 'nao-iniciado')], [{ codigo: 'E3', comFlag: true }], perm({})),
+  ], 'Aprovador técnico'),
+  // E3: o MOR abriu a Entrega e decide: autoaprovação, com motivo obrigatório.
+  entrega(9, 'aguardando-aprovacao', [
+    fluxo('f-ea-api', 'valuto-api', [etapa('abertura', 'concluido'), etapa('qa', 'aguardando-aprovacao'), etapa('hml', 'nao-iniciado'), etapa('prd', 'nao-iniciado')], [{ codigo: 'E3', comFlag: true }], perm({ podeAprovar: true, podeReprovar: true, seraAutoaprovacao: true })),
+  ], 'Aprovador técnico'),
+  // E3: Fluxo com o Publicador (qa executando): o botão Usar o Atalho abre a gaveta.
+  entrega(10, 'em-andamento', [
+    fluxo('f-eb-api', 'valuto-api', [etapa('abertura', 'concluido'), etapa('qa', 'executando', { pipelineUrl: `${GITLAB}/2880` }), etapa('hml', 'nao-iniciado'), etapa('prd', 'nao-iniciado')], [], perm({ podeUsarAtalho: true })),
   ]),
 ];
 
@@ -89,6 +129,88 @@ export class EntregasApiService {
     }
     return Promise.resolve(structuredClone(achada));
   }
+
+  aprovar(entregaId: string, fluxoId: string, etapa: string, motivo: string | null): Promise<EtapaDecidida> {
+    return decidirNoPreview(entregaId, fluxoId, etapa, 'concluido', motivo);
+  }
+
+  reprovar(entregaId: string, fluxoId: string, etapa: string, motivo: string): Promise<EtapaDecidida> {
+    return decidirNoPreview(entregaId, fluxoId, etapa, 'reprovada', motivo);
+  }
+
+  /** Pula qa e hml com quem ordenou e o motivo e entrega a prd ao Publicador; Etapa já decidida dá 409. */
+  usarAtalho(entregaId: string, fluxoId: string, ordem: OrdemDoAtalho): Promise<AtalhoDecidido> {
+    const alvo = achar(entregaId, fluxoId, 'qa');
+    if ('erro' in alvo) return Promise.reject(alvo.erro);
+    const { entrega: e, fluxo: f } = alvo;
+    const alvos = ['qa', 'hml'].map((n) => f.etapas.find((x) => x.etapa === n)!);
+    if (alvos.some((x) => !['nao-iniciado', 'executando', 'aguardando-aprovacao', 'bloqueada', 'falhou'].includes(x.estado))) {
+      return Promise.reject(new HttpErrorResponse({ status: 409, error: { errors: [{ code: 'atalho.etapa-ja-decidida', message: 'Uma Etapa deste Fluxo já foi decidida; o Atalho não vale mais.', type: 'Conflict' }] } }));
+    }
+    const agora = new Date().toISOString();
+    for (const x of alvos) {
+      x.estado = 'pulada';
+      x.pulada = { por: ordem.ordenadoPor, motivo: ordem.motivo };
+      x.atualizadaEm = agora;
+    }
+    const prd = f.etapas.find((x) => x.etapa === 'prd')!;
+    prd.estado = 'aguardando-aprovacao';
+    prd.atualizadaEm = agora;
+    f.permissoes = { ...(f.permissoes ?? perm({})), podeUsarAtalho: false, podeConfirmarProducao: true };
+    const todas = e.fluxos.flatMap((x) => x.etapas);
+    e.estado = todas.some((x) => ['falhou', 'bloqueada', 'reprovada'].includes(x.estado)) ? 'bloqueada-ou-falha' : 'aguardando-aprovacao';
+    return Promise.resolve({ etapas: [...alvos, prd].map(decidida), excecoesCriadas: 0 });
+  }
+
+  /** Grava a confirmação e não muda o estado da `prd` (quem a leva a `executando` é o bot, E4). */
+  confirmar(entregaId: string, fluxoId: string, motivo: string | null): Promise<EtapaDecidida> {
+    const alvo = achar(entregaId, fluxoId, 'prd');
+    if ('erro' in alvo) return Promise.reject(alvo.erro);
+    const { entrega: e, fluxo: f, etapa: prd } = alvo;
+    prd.confirmadaEm = new Date().toISOString();
+    prd.decididaPor = 'Pessoa de Preview';
+    prd.motivoDaDecisao = motivo;
+    prd.atualizadaEm = prd.confirmadaEm;
+    f.permissoes = { ...(f.permissoes ?? perm({})), podeConfirmarProducao: false };
+    e.estado = 'em-andamento';
+    return Promise.resolve(decidida(prd));
+  }
+}
+
+function achar(entregaId: string, fluxoId: string, nomeDaEtapa: string) {
+  const entrega = memoria.find((e) => e.id === entregaId);
+  const fluxo = entrega?.fluxos.find((f) => f.id === fluxoId);
+  const etapa = fluxo?.etapas.find((x) => x.etapa === nomeDaEtapa);
+  if (!entrega || !fluxo || !etapa) {
+    return { erro: new HttpErrorResponse({ status: 404, error: { errors: [{ code: 'entrega.nao-encontrada', message: 'Entrega não encontrada.', type: 'NotFound' }] } }) };
+  }
+  return { entrega, fluxo, etapa };
+}
+
+const decidida = (e: EntregaEtapa): EtapaDecidida => ({
+  etapa: e.etapa, estado: e.estado, decididaPor: e.decididaPor ?? null, decididaEm: e.decididaEm ?? null, motivoDaDecisao: e.motivoDaDecisao ?? null,
+  autoaprovacao: e.autoaprovacao ?? false, confirmadaEm: e.confirmadaEm ?? null, atualizadaEm: e.atualizadaEm,
+});
+
+function decidirNoPreview(entregaId: string, fluxoId: string, nomeDaEtapa: string, estado: 'concluido' | 'reprovada', motivo: string | null): Promise<EtapaDecidida> {
+  const alvo = achar(entregaId, fluxoId, nomeDaEtapa);
+  if ('erro' in alvo) return Promise.reject(alvo.erro);
+  const { entrega: e, fluxo: f, etapa } = alvo;
+  if (etapa.estado !== 'aguardando-aprovacao') {
+    return Promise.reject(new HttpErrorResponse({ status: 409, error: { errors: [{ code: 'aprovacao.estado-invalido', message: 'A Etapa mudou de estado; recarregue e tente de novo.', type: 'Conflict' }] } }));
+  }
+  etapa.estado = estado;
+  etapa.decididaPor = 'Pessoa de Preview';
+  etapa.decididaEm = new Date().toISOString();
+  etapa.motivoDaDecisao = motivo;
+  etapa.autoaprovacao = !!f.permissoes?.seraAutoaprovacao;
+  etapa.atualizadaEm = etapa.decididaEm;
+  f.permissoes = { ...(f.permissoes ?? perm({})), podeAprovar: false, podeReprovar: false };
+  const prd = f.etapas.find((x) => x.etapa === 'prd');
+  if (estado === 'concluido' && nomeDaEtapa === 'hml' && prd?.estado === 'nao-iniciado') prd.estado = 'aguardando-aprovacao';
+  const todas = e.fluxos.flatMap((x) => x.etapas);
+  e.estado = todas.some((x) => ['falhou', 'bloqueada', 'reprovada'].includes(x.estado)) ? 'bloqueada-ou-falha' : todas.some((x) => x.estado === 'aguardando-aprovacao') ? 'aguardando-aprovacao' : 'em-andamento';
+  return Promise.resolve(decidida(etapa));
 }
 
 /** Para os testes: volta os exemplos ao começo. */
