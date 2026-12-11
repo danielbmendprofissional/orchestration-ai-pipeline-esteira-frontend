@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideClock, lucideLoaderCircle, lucideLock, lucideSkipForward, lucideBan, lucideFastForward } from '@ng-icons/lucide';
-import { CLASSES_DO_TOM, ETAPAS_DO_FLUXO, MOTIVO_DO_ATALHO_DESATIVADO, nomeDaEtapa, rotuloDaEtapa } from '../entregas.apresentacao';
+import { lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideClock, lucideLoaderCircle, lucideLock, lucideSkipForward, lucideBan, lucideFastForward, lucideReplace } from '@ng-icons/lucide';
+import { ambienteDaFila, CLASSES_DO_TOM, ETAPAS_DO_FLUXO, MOTIVO_DO_ATALHO_DESATIVADO, MOTIVO_DO_SUBSTITUIR_DESATIVADO, nomeDaEtapa, rotuloDaEtapa } from '../entregas.apresentacao';
 import type { EntregaEtapa, EntregaFluxo } from '../entregas.tipos';
 
 /** Quem decidiu (reprovada) ou ordenou (pulada), e o motivo, na faixa: o texto vem de pessoa, entra só por interpolação. */
@@ -21,13 +21,36 @@ const PULAVEIS = ['nao-iniciado', 'executando', 'aguardando-aprovacao', 'bloquea
   selector: 'est-fluxo-faixa',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgIcon],
-  providers: [provideIcons({ lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideClock, lucideLoaderCircle, lucideLock, lucideSkipForward, lucideBan, lucideFastForward })],
+  providers: [provideIcons({ lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideClock, lucideLoaderCircle, lucideLock, lucideSkipForward, lucideBan, lucideFastForward, lucideReplace })],
   template: `
     <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
       <h2 class="text-lg font-semibold text-fg">{{ fluxo().projeto.nome }}</h2>
       <span class="rounded-sm border border-line-strong px-1.5 text-2xs text-fg-2">{{ fluxo().tipoMudanca }}</span>
       @if (fluxo().sha; as sha) {
         <span class="font-mono text-2xs text-fg-muted" title="SHA do Artefato">{{ sha.slice(0, 7) }}</span>
+      }
+      @if (naFila(); as fila) {
+        <span
+          data-testid="estado-do-fluxo"
+          aria-live="polite"
+          class="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-run-line bg-run-soft px-2.5 py-0.5 text-2xs font-semibold text-run-fg shadow-edge"
+        >
+          <ng-icon name="lucideClock" size="14" aria-hidden="true" />
+          <span>{{ fila.titulo }} · posição {{ fila.posicao }}@if (fila.ocupadoPor) { · ocupado por {{ fila.ocupadoPor }} }</span>
+        </span>
+      }
+      @if (mostraSubstituir()) {
+        <button
+          type="button"
+          data-testid="substituir"
+          class="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-strong bg-surface-2 px-3 text-2xs font-semibold text-fg shadow-edge hover:bg-surface-3 focus-visible:border-brand-hover focus-visible:shadow-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+          [class.ml-auto]="!mostraAtalho()"
+          [disabled]="!podeSubstituir()"
+          [attr.title]="podeSubstituir() ? null : motivoDoSubstituir"
+          (click)="substituir.emit()"
+        >
+          <ng-icon name="lucideReplace" size="14" aria-hidden="true" />Substituir
+        </button>
       }
       @if (mostraAtalho()) {
         <button
@@ -79,6 +102,22 @@ export class FluxoFaixaComponent {
   /** `Features:E3` ligada: sem ela o botão do Atalho não existe. */
   readonly atalhoHabilitado = input(false);
   readonly usarAtalho = output<void>();
+  /** `Features:E4c` ligada: sem ela a faixa é a da E3 (sem fila nem Substituir). */
+  readonly orquestracaoHabilitada = input(false);
+  readonly substituir = output<void>();
+
+  protected readonly motivoDoSubstituir = MOTIVO_DO_SUBSTITUIR_DESATIVADO;
+  protected readonly podeSubstituir = computed(() => !!this.fluxo().permissoes?.podeSubstituir);
+  private readonly emFila = computed(() => this.orquestracaoHabilitada() && this.fluxo().estado === 'em-fila');
+  private readonly ambiente = computed(() => (this.emFila() ? ambienteDaFila(this.fluxo().etapas) : null));
+  protected readonly naFila = computed(() => {
+    if (!this.emFila()) return null;
+    const ambiente = this.ambiente();
+    const f = this.fluxo();
+    return { titulo: ambiente ? 'Em fila no ' + nomeDaEtapa(ambiente) : 'Em fila', posicao: f.posicaoNaFila ?? '?', ocupadoPor: f.ocupadoPor ?? null };
+  });
+  /** Substituir só existe na fila do `hml`; na produção não há. */
+  protected readonly mostraSubstituir = computed(() => this.ambiente() === 'hml');
 
   protected readonly motivoDoAtalho = MOTIVO_DO_ATALHO_DESATIVADO;
   protected readonly podeAtalho = computed(() => !!this.fluxo().permissoes?.podeUsarAtalho);

@@ -86,3 +86,17 @@ export const NOME_MAXIMO_DO_ATALHO = 200;
 /** Prazo máximo da Exceção em lote feita junto com o Atalho. */
 export const PRAZO_MAXIMO_DO_ATALHO = 90;
 export const MOTIVO_DO_ATALHO_DESATIVADO = 'Requer o papel Publicador (ou MOR) na Aplicação.';
+
+export const MOTIVO_MAXIMO_DO_SUBSTITUIR = 1000;
+export const MOTIVO_DO_SUBSTITUIR_DESATIVADO = 'Requer o papel Publicador (ou MOR) na Aplicação.';
+
+/**
+ * E4c: Ambiente em que um Fluxo `em-fila` espera, derivado na tela (a API não o devolve): a primeira Etapa `hml`/`prd` ainda
+ * `nao-iniciado` cuja anterior está `concluido` (para o `hml`, o `qa` concluído). `null` se nenhuma bate.
+ */
+export function ambienteDaFila(etapas: readonly { etapa: string; estado: string }[]): 'hml' | 'prd' | null {
+  const estado = (n: string) => etapas.find((e) => e.etapa === n)?.estado;
+  if (estado('hml') === 'nao-iniciado' && estado('qa') === 'concluido') return 'hml';
+  if (estado('prd') === 'nao-iniciado' && estado('hml') === 'concluido') return 'prd';
+  return null;
+}
