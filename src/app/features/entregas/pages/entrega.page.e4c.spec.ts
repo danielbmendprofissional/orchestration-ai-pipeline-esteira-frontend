@@ -91,6 +91,31 @@ describe('[E4c] EntregaPage (Substituir)', () => {
     expect(q('substituir-erro')!.textContent).toContain('O Fluxo não está mais na fila.');
   });
 
+  it('erro do Substituir fica na gaveta e não aparece no painel de uma Etapa que falhou', async () => {
+    const e = entrega();
+    const falhada = { ...etapa('hml', 'falhou'), podeReexecutar: true };
+    e.fluxos.push({
+      ...e.fluxos[0], id: 'f2', estado: 'em-andamento', posicaoNaFila: null, ocupadoPor: null,
+      etapas: [etapa('abertura', 'concluido'), etapa('qa', 'concluido'), falhada, etapa('prd', 'nao-iniciado')],
+      permissoes: { ...PERM, podeSubstituir: false, podeReexecutar: true },
+    } as never);
+    servico.entrega.set(e);
+    servico.etapaAberta.set(falhada as never);
+    orq.substituir.mockImplementation(async () => { erro.set('O Fluxo não está mais na fila.'); return false; });
+    const fx = await montar();
+    q('substituir')!.click();
+    await atualizar(fx);
+    const campo = q<HTMLTextAreaElement>('substituir-motivo')!;
+    campo.value = 'urgência da folha';
+    campo.dispatchEvent(new Event('input'));
+    await atualizar(fx);
+    q('substituir-confirmar')!.click();
+    await atualizar(fx);
+    expect(q('substituir-erro')!.textContent).toContain('O Fluxo não está mais na fila.');
+    expect(q('erro-da-reexecucao')).toBeNull();
+    servico.etapaAberta.set(null);
+  });
+
   it('flag E4c desligada: sem estado de fila nem Substituir (tela da E3)', async () => {
     ligada.set(false);
     const fx = await montar();

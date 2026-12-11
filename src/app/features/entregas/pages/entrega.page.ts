@@ -102,7 +102,7 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
                     [decidindo]="aprovacoes.decidindo()"
                     [orquestracaoHabilitada]="orquestracao.habilitado()"
                     [reexecutando]="orquestracao.enviando()"
-                    [erroDaReexecucao]="alvoDaReexecucao() ? null : orquestracao.erro()"
+                    [erroDaReexecucao]="alvoDaReexecucao() || fluxoASubstituir() ? null : orquestracao.erro()"
                     (abrirReexecutar)="abrirReexecutar(f.id, aberta.etapa)"
                     [erroDaDecisao]="aprovacoes.reprovarAberto() || aprovacoes.atalhoAberto() ? null : aprovacoes.erro()"
                     (aprovar)="aprovacoes.aprovar(e.id, f.id, aberta.etapa, $event)"
