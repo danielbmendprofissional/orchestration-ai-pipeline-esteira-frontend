@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideClock, lucideLoaderCircle, lucideLock, lucideSkipForward, lucideBan, lucideFastForward, lucideReplace } from '@ng-icons/lucide';
-import { ambienteDaFila, CLASSES_DO_TOM, ETAPAS_DO_FLUXO, MOTIVO_DO_ATALHO_DESATIVADO, MOTIVO_DO_SUBSTITUIR_DESATIVADO, nomeDaEtapa, rotuloDaEtapa } from '../entregas.apresentacao';
+import { lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideClock, lucideLoaderCircle, lucideLock, lucideSkipForward, lucideBan, lucideFastForward, lucideReplace, lucideFlag } from '@ng-icons/lucide';
+import { ambienteDaFila, CLASSES_DO_TOM, ETAPAS_DO_FLUXO, ETAPAS_PENDENTES, MOTIVO_DO_ATALHO_DESATIVADO, MOTIVO_DO_SUBSTITUIR_DESATIVADO, nomeDaEtapa, rotuloDaEtapa } from '../entregas.apresentacao';
 import type { EntregaEtapa, EntregaFluxo } from '../entregas.tipos';
 
 /** Quem decidiu (reprovada) ou ordenou (pulada), e o motivo, na faixa: o texto vem de pessoa, entra só por interpolação. */
@@ -21,7 +21,7 @@ const PULAVEIS = ['nao-iniciado', 'executando', 'aguardando-aprovacao', 'bloquea
   selector: 'est-fluxo-faixa',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgIcon],
-  providers: [provideIcons({ lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideClock, lucideLoaderCircle, lucideLock, lucideSkipForward, lucideBan, lucideFastForward, lucideReplace })],
+  providers: [provideIcons({ lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideClock, lucideLoaderCircle, lucideLock, lucideSkipForward, lucideBan, lucideFastForward, lucideReplace, lucideFlag })],
   template: `
     <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
       <h2 class="text-lg font-semibold text-fg">{{ fluxo().projeto.nome }}</h2>
@@ -37,6 +37,15 @@ const PULAVEIS = ['nao-iniciado', 'executando', 'aguardando-aprovacao', 'bloquea
         >
           <ng-icon name="lucideClock" size="14" aria-hidden="true" />
           <span>{{ fila.titulo }} · posição {{ fila.posicao }}@if (fila.ocupadoPor) { · ocupado por {{ fila.ocupadoPor }} }</span>
+        </span>
+      }
+      @if (superadoPor(); as por) {
+        <span
+          data-testid="estado-do-fluxo"
+          class="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-line-strong bg-surface-2 px-2.5 py-0.5 text-2xs font-semibold text-fg-2 shadow-edge"
+        >
+          <ng-icon name="lucideBan" size="14" aria-hidden="true" />
+          <span class="[overflow-wrap:anywhere]">Superado por {{ por }}</span>
         </span>
       }
       @if (mostraSubstituir()) {
@@ -92,6 +101,11 @@ const PULAVEIS = ['nao-iniciado', 'executando', 'aguardando-aprovacao', 'bloquea
         </li>
       }
     </ol>
+    @for (a of avisosDeFlag(); track a) {
+      <p data-testid="aviso-flag-no-qa" class="mt-2 inline-flex items-center gap-1.5 text-2xs text-fg-2">
+        <ng-icon name="lucideFlag" size="12" aria-hidden="true" /><span><span class="font-mono">{{ a }}</span>: flag ainda ligado no qa até o próximo deploy</span>
+      </p>
+    }
   `,
 })
 export class FluxoFaixaComponent {
@@ -105,6 +119,11 @@ export class FluxoFaixaComponent {
   /** `Features:E4c` ligada: sem ela a faixa é a da E3 (sem fila nem Substituir). */
   readonly orquestracaoHabilitada = input(false);
   readonly substituir = output<void>();
+
+  /** Superado (só com `Features:E4c`): quem o superou, ou `null`. */
+  private readonly superado = computed(() => this.orquestracaoHabilitada() && this.fluxo().estado === 'superado');
+  protected readonly superadoPor = computed(() => (this.superado() ? (this.fluxo().superadoPor ?? 'um Fluxo mais novo') : null));
+  protected readonly avisosDeFlag = computed(() => (this.superado() ? this.fluxo().fatias.filter((f) => f.flagLigadoNoQaAteOProximoDeploy).map((f) => f.codigo) : []));
 
   protected readonly motivoDoSubstituir = MOTIVO_DO_SUBSTITUIR_DESATIVADO;
   protected readonly podeSubstituir = computed(() => !!this.fluxo().permissoes?.podeSubstituir);
@@ -123,7 +142,7 @@ export class FluxoFaixaComponent {
   protected readonly podeAtalho = computed(() => !!this.fluxo().permissoes?.podeUsarAtalho);
   /** O Atalho pula `qa` e `hml`: só faz sentido enquanto as duas ainda podem ser puladas (não decididas nem reprovadas). */
   protected readonly mostraAtalho = computed(() => {
-    if (!this.atalhoHabilitado()) return false;
+    if (!this.atalhoHabilitado() || this.superado()) return false;
     return ['qa', 'hml'].every((n) => {
       const estado = this.fluxo().etapas.find((x) => x.etapa === n)?.estado;
       return !!estado && PULAVEIS.includes(estado);
@@ -133,7 +152,8 @@ export class FluxoFaixaComponent {
   protected readonly etapas = computed(() =>
     ETAPAS_DO_FLUXO.map((nome) => {
       const dados = this.fluxo().etapas.find((x) => x.etapa === nome);
-      const rotulo = rotuloDaEtapa(dados?.estado ?? 'nao-iniciado');
+      const estado = dados?.estado ?? 'nao-iniciado';
+      const rotulo = rotuloDaEtapa(this.superado() && ETAPAS_PENDENTES.includes(estado) ? 'cancelada' : estado);
       return { etapa: nome, nome: nomeDaEtapa(nome), rotulo, classes: CLASSES_DO_TOM[rotulo.tom], detalhe: detalheDaEtapa(dados) };
     }),
   );

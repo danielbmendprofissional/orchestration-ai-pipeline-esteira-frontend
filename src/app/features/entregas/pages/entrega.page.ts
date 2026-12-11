@@ -8,7 +8,7 @@ import { EntregaTempoRealDevComponent } from '../components/tempo-real-dev.compo
 import { EstadoPillComponent } from '../components/estado-pill.component';
 import { EtapaPainelComponent } from '../components/etapa-painel.component';
 import { FluxoFaixaComponent } from '../components/fluxo-faixa.component';
-import { rotuloDaEntrega, rotuloDoTempoReal } from '../entregas.apresentacao';
+import { TEXTO_DA_ENTREGA_SUPERADA, rotuloDaEntrega, rotuloDoTempoReal } from '../entregas.apresentacao';
 import { AnalisesService } from '../analises.service';
 import type { EstadoDasAnalises } from '../analises.tipos';
 import { EntregasService } from '../entregas.service';
@@ -64,6 +64,9 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
                 <span data-testid="vez-de" class="text-2xs text-fg-muted">na vez de {{ vez }}</span>
               }
             </div>
+            @if (orquestracao.habilitado() && e.estado === 'superada') {
+              <p data-testid="entrega-superada" class="max-w-md text-2xs text-fg-muted md:text-right">{{ textoDaSuperada }}</p>
+            }
             @if (rotuloTempoReal(); as rotulo) {
               <span data-testid="tempo-real" aria-live="polite" class="inline-flex items-center gap-1.5 text-2xs text-fg-muted">
                 <span aria-hidden="true" class="size-1.5 rounded-full" [class]="entregas.estadoTempoReal() === 'ao-vivo' ? 'bg-ok-fg' : 'bg-fg-dim'"></span>{{ rotulo }}
@@ -176,6 +179,7 @@ export class EntregaPage implements OnDestroy {
   protected readonly comAuditoria = inject(FeatureFlagsService).isEnabled('X1');
 
   protected readonly rotulo = computed(() => rotuloDaEntrega(this.entregas.entrega()?.estado ?? ''));
+  protected readonly textoDaSuperada = TEXTO_DA_ENTREGA_SUPERADA;
   protected readonly rotuloTempoReal = computed(() => rotuloDoTempoReal(this.entregas.estadoTempoReal()));
 
   protected readonly analises = inject(AnalisesService);

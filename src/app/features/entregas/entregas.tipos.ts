@@ -21,7 +21,7 @@ export type Entrega = Omit<Esquemas['EntregaDto'], 'fluxos'> & { fluxos: Entrega
 
 /** Valores que a API devolve em `etapa` e `estado` (string solta no OpenAPI): ADR-0023. */
 export type NomeDaEtapa = 'abertura' | 'qa' | 'hml' | 'prd';
-export type EstadoDaEtapa = 'nao-iniciado' | 'executando' | 'aguardando-aprovacao' | 'concluido' | 'pulada' | 'falhou' | 'bloqueada' | 'reprovada';
+export type EstadoDaEtapa = 'nao-iniciado' | 'executando' | 'aguardando-aprovacao' | 'concluido' | 'pulada' | 'falhou' | 'bloqueada' | 'reprovada' | 'cancelada';
 export type EstadoDaEntrega = 'bloqueada-ou-falha' | 'aguardando-aprovacao' | 'em-andamento' | 'superada';
 /** E4: ordem da ADR-0023 (o mais urgente primeiro): `superado` e `em-fila` ficam acima do que as Etapas derivam. */
 export type EstadoDoFluxo = 'superado' | 'em-fila' | 'bloqueada-ou-falha' | 'aguardando-aprovacao' | 'em-andamento';

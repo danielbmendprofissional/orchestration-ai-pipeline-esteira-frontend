@@ -24,12 +24,20 @@ const ETAPA: Record<string, RotuloDeEstado> = {
   falhou: { texto: 'Falhou', icone: 'lucideCircleX', tom: 'vermelho' },
   bloqueada: { texto: 'Bloqueada', icone: 'lucideLock', tom: 'vermelho' },
   reprovada: { texto: 'Reprovada', icone: 'lucideBan', tom: 'vermelho' },
+  /** Etapa pendente de um Fluxo Superado (E4c). */
+  cancelada: { texto: 'Cancelada', icone: 'lucideBan', tom: 'neutro' },
 };
 const ENTREGA: Record<string, RotuloDeEstado> = {
   'bloqueada-ou-falha': { texto: 'Bloqueada ou com falha', icone: 'lucideCircleX', tom: 'vermelho' },
   'aguardando-aprovacao': { texto: 'Aguardando aprovação', icone: 'lucideClock', tom: 'ambar' },
   'em-andamento': { texto: 'Em andamento', icone: 'lucideLoaderCircle', tom: 'azul', gira: true },
+  superada: { texto: 'Superada', icone: 'lucideSkipForward', tom: 'neutro' },
 };
+
+/** Texto sob o estado da Entrega `superada` (ADR-0025): a API só devolve esse estado com `Features:E4`. */
+export const TEXTO_DA_ENTREGA_SUPERADA = 'Entrega superada: um Artefato mais novo tomou o QA; as Fatias voltaram a Prontas para Entrega.';
+/** Etapas que um Fluxo Superado ainda não concluiu: aparecem como canceladas. */
+export const ETAPAS_PENDENTES = ['nao-iniciado', 'executando', 'aguardando-aprovacao', 'bloqueada'];
 const DESCONHECIDO = (texto: string): RotuloDeEstado => ({ texto, icone: 'lucideCircleHelp', tom: 'neutro' });
 
 export const rotuloDaEtapa = (estado: string): RotuloDeEstado => ETAPA[estado] ?? DESCONHECIDO(estado);
