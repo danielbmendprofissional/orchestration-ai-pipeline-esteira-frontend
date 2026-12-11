@@ -24,12 +24,20 @@ const ETAPA: Record<string, RotuloDeEstado> = {
   falhou: { texto: 'Falhou', icone: 'lucideCircleX', tom: 'vermelho' },
   bloqueada: { texto: 'Bloqueada', icone: 'lucideLock', tom: 'vermelho' },
   reprovada: { texto: 'Reprovada', icone: 'lucideBan', tom: 'vermelho' },
+  /** Etapa pendente de um Fluxo Superado (E4c). */
+  cancelada: { texto: 'Cancelada', icone: 'lucideBan', tom: 'neutro' },
 };
 const ENTREGA: Record<string, RotuloDeEstado> = {
   'bloqueada-ou-falha': { texto: 'Bloqueada ou com falha', icone: 'lucideCircleX', tom: 'vermelho' },
   'aguardando-aprovacao': { texto: 'Aguardando aprovação', icone: 'lucideClock', tom: 'ambar' },
   'em-andamento': { texto: 'Em andamento', icone: 'lucideLoaderCircle', tom: 'azul', gira: true },
+  superada: { texto: 'Superada', icone: 'lucideSkipForward', tom: 'neutro' },
 };
+
+/** Texto sob o estado da Entrega `superada` (ADR-0025): a API só devolve esse estado com `Features:E4`. */
+export const TEXTO_DA_ENTREGA_SUPERADA = 'Entrega superada: um Artefato mais novo tomou o QA; as Fatias voltaram a Prontas para Entrega.';
+/** Etapas que um Fluxo Superado ainda não concluiu: aparecem como canceladas. */
+export const ETAPAS_PENDENTES = ['nao-iniciado', 'executando', 'aguardando-aprovacao', 'bloqueada'];
 const DESCONHECIDO = (texto: string): RotuloDeEstado => ({ texto, icone: 'lucideCircleHelp', tom: 'neutro' });
 
 export const rotuloDaEtapa = (estado: string): RotuloDeEstado => ETAPA[estado] ?? DESCONHECIDO(estado);
@@ -86,3 +94,29 @@ export const NOME_MAXIMO_DO_ATALHO = 200;
 /** Prazo máximo da Exceção em lote feita junto com o Atalho. */
 export const PRAZO_MAXIMO_DO_ATALHO = 90;
 export const MOTIVO_DO_ATALHO_DESATIVADO = 'Requer o papel Publicador (ou MOR) na Aplicação.';
+
+export const MOTIVO_MAXIMO_DO_SUBSTITUIR = 1000;
+export const MOTIVO_DO_SUBSTITUIR_DESATIVADO = 'Requer o papel Publicador (ou MOR) na Aplicação.';
+
+/**
+ * E4c: Ambiente em que um Fluxo `em-fila` espera, derivado na tela (a API não o devolve): a primeira Etapa `hml`/`prd` ainda
+ * `nao-iniciado` cuja anterior está `concluido` (para o `hml`, o `qa` concluído). `null` se nenhuma bate.
+ */
+export function ambienteDaFila(etapas: readonly { etapa: string; estado: string }[]): 'hml' | 'prd' | null {
+  const estado = (n: string) => etapas.find((e) => e.etapa === n)?.estado;
+  if (estado('hml') === 'nao-iniciado' && estado('qa') === 'concluido') return 'hml';
+  if (estado('prd') === 'nao-iniciado' && estado('hml') === 'concluido') return 'prd';
+  return null;
+}
+
+/** E4c: Reexecutar a Etapa que falhou; a opção de reconstruir a imagem não tem permissão própria no contrato (a API recusa com 403). */
+export const MOTIVO_DO_REEXECUTAR_DESATIVADO = 'Requer o papel Publicador (ou MOR) na Aplicação.';
+
+const DEPLOY: Record<string, RotuloDeEstado> = {
+  executando: { texto: 'Executando', icone: 'lucideLoaderCircle', tom: 'azul', gira: true },
+  concluido: { texto: 'Concluído', icone: 'lucideCircleCheck', tom: 'verde' },
+  falhou: { texto: 'Falhou', icone: 'lucideCircleX', tom: 'vermelho' },
+  cancelado: { texto: 'Cancelado', icone: 'lucideBan', tom: 'neutro' },
+};
+/** Estado do Deploy de um Destino (E4c): ícone + texto + tom. */
+export const rotuloDoDeploy = (estado: string): RotuloDeEstado => DEPLOY[estado] ?? DESCONHECIDO(estado);

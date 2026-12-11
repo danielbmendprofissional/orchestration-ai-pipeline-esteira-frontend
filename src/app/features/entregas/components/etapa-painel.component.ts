@@ -1,11 +1,11 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideBan, lucideCircleCheck, lucideExternalLink, lucideFlag, lucideRocket, lucideShieldCheck, lucideUserCheck, lucideX } from '@ng-icons/lucide';
+import { lucideBan, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideExternalLink, lucideFlag, lucideLoaderCircle, lucideRocket, lucideRotateCcw, lucideShieldCheck, lucideUserCheck, lucideX } from '@ng-icons/lucide';
 import { HlmTabsImports } from '@spartan-ng/helm/tabs';
 import { SEVERIDADES, textoDoGate } from '../analises.apresentacao';
 import type { DecisaoDaEtapa, EstadoDasAnalises, PedidoDoAchado, SeveridadeDoAchado } from '../analises.tipos';
-import { MOTIVO_MINIMO_DA_APROVACAO, falhaTraduzida, motivoDoBotaoDesativado, nomeDaEtapa, rotuloDaEtapa, urlSegura, type TomDoEstado } from '../entregas.apresentacao';
+import { CLASSES_DO_TOM, MOTIVO_DO_REEXECUTAR_DESATIVADO, MOTIVO_MINIMO_DA_APROVACAO, falhaTraduzida, motivoDoBotaoDesativado, nomeDaEtapa, rotuloDaEtapa, rotuloDoDeploy, urlSegura, type TomDoEstado } from '../entregas.apresentacao';
 import type { EntregaEtapa, EntregaFluxo } from '../entregas.tipos';
 import { AnalisesAbaComponent } from './analises-aba.component';
 import { EstadoPillComponent } from './estado-pill.component';
@@ -21,7 +21,7 @@ const TEXTO_DO_TOM: Record<TomDoEstado, string> = { neutro: 'text-fg-2', azul: '
   selector: 'est-etapa-painel',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DatePipe, NgIcon, NgTemplateOutlet, HlmTabsImports, EstadoPillComponent, AnalisesAbaComponent],
-  providers: [provideIcons({ lucideBan, lucideCircleCheck, lucideExternalLink, lucideFlag, lucideRocket, lucideShieldCheck, lucideUserCheck, lucideX })],
+  providers: [provideIcons({ lucideBan, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideExternalLink, lucideFlag, lucideLoaderCircle, lucideRocket, lucideRotateCcw, lucideShieldCheck, lucideUserCheck, lucideX })],
   template: `
     <section class="mt-3 rounded-xl border border-line bg-surface-1 p-5 shadow-edge" [attr.aria-label]="'Etapa ' + nome()" data-testid="etapa-painel">
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -96,6 +96,24 @@ const TEXTO_DO_TOM: Record<TomDoEstado, string> = { neutro: 'text-fg-2', azul: '
           </div>
           @if (erroDaDecisao(); as mensagem) {
             <p data-testid="erro-da-decisao" role="alert" class="mt-3 rounded-lg border border-bad-line bg-bad-soft px-3.5 py-2.5 text-sm text-fg-2">{{ mensagem }}</p>
+          }
+        </div>
+      }
+
+      @if (orquestracaoHabilitada() && etapa().estado === 'falhou') {
+        <div data-testid="acoes-da-reexecucao" class="mt-3 rounded-lg border border-line bg-surface-2 p-3 shadow-edge">
+          <button
+            type="button"
+            data-testid="reexecutar"
+            class="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-strong bg-surface-1 px-3 text-2xs font-semibold text-fg shadow-edge hover:bg-surface-3 focus-visible:border-brand-hover focus-visible:shadow-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+            [disabled]="!podeReexecutar() || reexecutando()"
+            [attr.title]="podeReexecutar() ? null : motivoDoReexecutar"
+            (click)="abrirReexecutar.emit()"
+          >
+            <ng-icon name="lucideRotateCcw" size="14" aria-hidden="true" />Reexecutar
+          </button>
+          @if (erroDaReexecucao(); as mensagem) {
+            <p data-testid="erro-da-reexecucao" role="alert" class="mt-3 rounded-lg border border-bad-line bg-bad-soft px-3.5 py-2.5 text-sm text-fg-2">{{ mensagem }}</p>
           }
         </div>
       }
@@ -208,6 +226,20 @@ const TEXTO_DO_TOM: Record<TomDoEstado, string> = { neutro: 'text-fg-2', azul: '
         }
       </dl>
 
+      @if (orquestracaoHabilitada() && deploys().length) {
+        <h4 class="mt-4 text-2xs font-semibold uppercase tracking-wide text-fg-muted">Deploys por Destino</h4>
+        <ul data-testid="deploys" class="mt-2 flex flex-col gap-1.5">
+          @for (d of deploys(); track d.destino) {
+            <li data-testid="deploy" class="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-surface-2 px-3 py-1.5 text-sm text-fg-2">
+              <span class="[overflow-wrap:anywhere]">{{ d.destino }}</span>
+              <span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-2xs font-semibold" [class]="classeDoDeploy(d.estado)">
+                <ng-icon [name]="rotuloDoDeploy(d.estado).icone" size="14" aria-hidden="true" [class.motion-safe:animate-spin]="rotuloDoDeploy(d.estado).gira" />{{ rotuloDoDeploy(d.estado).texto }}
+              </span>
+            </li>
+          }
+        </ul>
+      }
+
       <h4 class="mt-4 text-2xs font-semibold uppercase tracking-wide text-fg-muted">Fatias do Fluxo</h4>
       @if (fluxo().fatias.length) {
         <ul class="mt-2 flex flex-wrap gap-2">
@@ -237,12 +269,18 @@ export class EtapaPainelComponent {
   /** `Features:E3` ligada: sem ela nenhum botão de decisão aparece. */
   readonly acoesHabilitadas = input(false);
   readonly decidindo = input(false);
+  /** `Features:E4c` ligada: Reexecutar (Etapa que falhou) e Deploys por Destino; desligada = painel da E3. */
+  readonly orquestracaoHabilitada = input(false);
+  readonly reexecutando = input(false);
+  /** Mensagem da API do último erro de Reexecutar (fora da gaveta). */
+  readonly erroDaReexecucao = input<string | null>(null);
   /** Mensagem da API do último erro de decisão. */
   readonly erroDaDecisao = input<string | null>(null);
   /** Motivo aparado na autoaprovação; `null` quando a decisão não o exige. */
   readonly aprovar = output<string | null>();
   readonly confirmar = output<string | null>();
   readonly abrirReprovar = output<void>();
+  readonly abrirReexecutar = output<void>();
   readonly pedirExcecao = output<PedidoDoAchado>();
   readonly aceitarTodos = output<void>();
   readonly fechar = output<void>();
@@ -259,6 +297,11 @@ export class EtapaPainelComponent {
   protected readonly autoaprovacao = computed(() => !!this.permissoes()?.seraAutoaprovacao);
   protected readonly podeAprovar = computed(() => !!this.permissoes()?.podeAprovar);
   protected readonly podeReprovar = computed(() => !!this.permissoes()?.podeReprovar);
+  protected readonly podeReexecutar = computed(() => !!this.permissoes()?.podeReexecutar && this.etapa().podeReexecutar !== false);
+  protected readonly motivoDoReexecutar = MOTIVO_DO_REEXECUTAR_DESATIVADO;
+  protected readonly deploys = computed(() => this.etapa().deploys ?? []);
+  protected readonly rotuloDoDeploy = rotuloDoDeploy;
+  protected classeDoDeploy = (estado: string): string => CLASSES_DO_TOM[rotuloDoDeploy(estado).tom];
   protected readonly podeConfirmar = computed(() => !!this.permissoes()?.podeConfirmarProducao);
   /** Qual decisão a Etapa aceita agora; `null` quando não há (se a pessoa pode é outra pergunta, só da API). */
   protected readonly decisao = computed<'aprovar-reprovar' | 'confirmar' | null>(() => {

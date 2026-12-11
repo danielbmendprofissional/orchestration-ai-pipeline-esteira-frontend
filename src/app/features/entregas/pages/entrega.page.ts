@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnDestroy, computed, effect, inject, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideHistory, lucideTriangleAlert } from '@ng-icons/lucide';
@@ -8,7 +8,7 @@ import { EntregaTempoRealDevComponent } from '../components/tempo-real-dev.compo
 import { EstadoPillComponent } from '../components/estado-pill.component';
 import { EtapaPainelComponent } from '../components/etapa-painel.component';
 import { FluxoFaixaComponent } from '../components/fluxo-faixa.component';
-import { rotuloDaEntrega, rotuloDoTempoReal } from '../entregas.apresentacao';
+import { TEXTO_DA_ENTREGA_SUPERADA, rotuloDaEntrega, rotuloDoTempoReal } from '../entregas.apresentacao';
 import { AnalisesService } from '../analises.service';
 import type { EstadoDasAnalises } from '../analises.tipos';
 import { EntregasService } from '../entregas.service';
@@ -16,6 +16,9 @@ import { ExcecaoLoteDialogComponent } from '../components/excecao-lote-dialog.co
 import { AprovacoesDaEntregaService } from '../aprovacoes-da-entrega.service';
 import { ReprovarEtapaGavetaComponent } from '../components/reprovar-etapa-gaveta.component';
 import { AtalhoGavetaComponent } from '../components/atalho-gaveta.component';
+import { SubstituirGavetaComponent } from '../components/substituir-gaveta.component';
+import { ReexecutarGavetaComponent } from '../components/reexecutar-gaveta.component';
+import { OrquestracaoDaEntregaService } from '../orquestracao-da-entrega.service';
 import { ExcecoesDaEntregaService } from '../excecoes-da-entrega.service';
 import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-excecao-gaveta.component';
 
@@ -23,7 +26,7 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
 @Component({
   selector: 'est-entrega-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, NgIcon, RouterLink, EstadoPillComponent, FluxoFaixaComponent, EtapaPainelComponent, EntregaTempoRealDevComponent, PedirExcecaoGavetaComponent, ExcecaoLoteDialogComponent, ReprovarEtapaGavetaComponent, AtalhoGavetaComponent],
+  imports: [DatePipe, NgIcon, RouterLink, EstadoPillComponent, FluxoFaixaComponent, EtapaPainelComponent, EntregaTempoRealDevComponent, PedirExcecaoGavetaComponent, ExcecaoLoteDialogComponent, ReprovarEtapaGavetaComponent, AtalhoGavetaComponent, SubstituirGavetaComponent, ReexecutarGavetaComponent],
   providers: [provideIcons({ lucideHistory, lucideTriangleAlert })],
   template: `
     <section data-testid="entrega-page">
@@ -62,6 +65,9 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
                 <span data-testid="vez-de" class="text-2xs text-fg-muted">na vez de {{ vez }}</span>
               }
             </div>
+            @if (orquestracao.habilitado() && e.estado === 'superada') {
+              <p data-testid="entrega-superada" class="max-w-md text-2xs text-fg-muted md:text-right">{{ textoDaSuperada }}</p>
+            }
             @if (rotuloTempoReal(); as rotulo) {
               <span data-testid="tempo-real" aria-live="polite" class="inline-flex items-center gap-1.5 text-2xs text-fg-muted">
                 <span aria-hidden="true" class="size-1.5 rounded-full" [class]="entregas.estadoTempoReal() === 'ao-vivo' ? 'bg-ok-fg' : 'bg-fg-dim'"></span>{{ rotulo }}
@@ -83,7 +89,7 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
         <div class="mt-6 flex flex-col gap-4">
           @for (f of e.fluxos; track f.id) {
             <article [attr.data-testid]="'fluxo-' + f.id" class="rounded-xl border border-line bg-surface-1 p-5 shadow-edge">
-              <est-fluxo-faixa [fluxo]="f" [aberta]="abertaDe(f.id)" [atalhoHabilitado]="aprovacoes.habilitado()" (abrir)="entregas.abrirEtapa(f.id, $event)" (usarAtalho)="aprovacoes.abrirAtalho(e.id, f.id)" />
+              <est-fluxo-faixa [fluxo]="f" [aberta]="abertaDe(f.id)" [atalhoHabilitado]="aprovacoes.habilitado()" (abrir)="entregas.abrirEtapa(f.id, $event)" (usarAtalho)="aprovacoes.abrirAtalho(e.id, f.id)" [orquestracaoHabilitada]="orquestracao.habilitado()" (substituir)="abrirSubstituir(f.id)" />
               @if (entregas.etapaAberta(); as aberta) {
                 @if (abertaDe(f.id)) {
                   <est-etapa-painel
@@ -94,6 +100,10 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
                     [podeAceitarEmLote]="excecoes.habilitado() && excecoes.podeLote()"
                     [acoesHabilitadas]="aprovacoes.habilitado()"
                     [decidindo]="aprovacoes.decidindo()"
+                    [orquestracaoHabilitada]="orquestracao.habilitado()"
+                    [reexecutando]="orquestracao.enviando()"
+                    [erroDaReexecucao]="alvoDaReexecucao() || fluxoASubstituir() ? null : orquestracao.erro()"
+                    (abrirReexecutar)="abrirReexecutar(f.id, aberta.etapa)"
                     [erroDaDecisao]="aprovacoes.reprovarAberto() || aprovacoes.atalhoAberto() ? null : aprovacoes.erro()"
                     (aprovar)="aprovacoes.aprovar(e.id, f.id, aberta.etapa, $event)"
                     (confirmar)="aprovacoes.confirmar(e.id, f.id, $event)"
@@ -150,6 +160,26 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
             (cancelar)="aprovacoes.fecharAtalho()"
           />
         }
+        @if (orquestracao.habilitado()) {
+          <est-substituir-gaveta
+            [aberta]="!!fluxoASubstituir()"
+            [ocupadoPor]="ocupanteDoSubstituir()"
+            [enviando]="orquestracao.enviando()"
+            [erro]="fluxoASubstituir() ? orquestracao.erro() : null"
+            (enviar)="substituir(e.id, $event)"
+            (cancelar)="fecharSubstituir()"
+          />
+        }
+        @if (orquestracao.habilitado()) {
+          <est-reexecutar-gaveta
+            [aberta]="!!alvoDaReexecucao()"
+            [etapa]="alvoDaReexecucao()?.etapa ?? null"
+            [enviando]="orquestracao.enviando()"
+            [erro]="alvoDaReexecucao() ? orquestracao.erro() : null"
+            (enviar)="reexecutar(e.id, $event)"
+            (cancelar)="fecharReexecutar()"
+          />
+        }
         <est-entrega-tempo-real-dev [entregaId]="e.id" />
       } @else if (entregas.carregando()) {
         <p data-testid="carregando" role="status" class="text-fg-muted">Carregando a Entrega…</p>
@@ -164,11 +194,17 @@ export class EntregaPage implements OnDestroy {
   protected readonly comAuditoria = inject(FeatureFlagsService).isEnabled('X1');
 
   protected readonly rotulo = computed(() => rotuloDaEntrega(this.entregas.entrega()?.estado ?? ''));
+  protected readonly textoDaSuperada = TEXTO_DA_ENTREGA_SUPERADA;
   protected readonly rotuloTempoReal = computed(() => rotuloDoTempoReal(this.entregas.estadoTempoReal()));
 
   protected readonly analises = inject(AnalisesService);
   protected readonly excecoes = inject(ExcecoesDaEntregaService);
   protected readonly aprovacoes = inject(AprovacoesDaEntregaService);
+  protected readonly orquestracao = inject(OrquestracaoDaEntregaService);
+
+  /** Fluxo em fila cuja gaveta de Substituir está aberta. */
+  protected readonly fluxoASubstituir = signal<string | null>(null);
+  protected readonly ocupanteDoSubstituir = computed(() => this.entregas.entrega()?.fluxos.find((f) => f.id === this.fluxoASubstituir())?.ocupadoPor ?? null);
 
   /** Chave da Etapa que tem Análises em tela (Abertura não tem); string, então a recarga da Entrega não a reabre. */
   private readonly alvoDasAnalises = computed(() => {
@@ -210,6 +246,41 @@ export class EntregaPage implements OnDestroy {
     });
   }
 
+  protected abrirSubstituir(fluxoId: string): void {
+    this.orquestracao.limparErro();
+    this.fluxoASubstituir.set(fluxoId);
+  }
+
+  protected fecharSubstituir(): void {
+    this.fluxoASubstituir.set(null);
+    this.orquestracao.limparErro();
+  }
+
+  /** Etapa que falhou cuja confirmação de Reexecutar está aberta. */
+  protected readonly alvoDaReexecucao = signal<{ fluxoId: string; etapa: string } | null>(null);
+
+  protected abrirReexecutar(fluxoId: string, etapa: string): void {
+    this.orquestracao.limparErro();
+    this.alvoDaReexecucao.set({ fluxoId, etapa });
+  }
+
+  protected fecharReexecutar(): void {
+    this.alvoDaReexecucao.set(null);
+    this.orquestracao.limparErro();
+  }
+
+  protected async reexecutar(entregaId: string, reconstruir: boolean): Promise<void> {
+    const alvo = this.alvoDaReexecucao();
+    if (!alvo) return;
+    if (await this.orquestracao.reexecutar(entregaId, alvo.fluxoId, alvo.etapa, reconstruir)) this.fecharReexecutar();
+  }
+
+  protected async substituir(entregaId: string, motivo: string): Promise<void> {
+    const fluxoId = this.fluxoASubstituir();
+    if (!fluxoId) return;
+    if (await this.orquestracao.substituir(entregaId, fluxoId, motivo)) this.fecharSubstituir();
+  }
+
   ngOnDestroy(): void {
     this.entregas.parar();
     this.analises.fechar();
@@ -217,6 +288,8 @@ export class EntregaPage implements OnDestroy {
     this.excecoes.fecharLote();
     this.aprovacoes.fecharReprovar();
     this.aprovacoes.fecharAtalho();
+    this.fecharSubstituir();
+    this.fecharReexecutar();
   }
 
   /** Etapa aberta deste Fluxo (a Etapa aberta é um objeto da Entrega atual, então a busca por referência acha o Fluxo dono). */

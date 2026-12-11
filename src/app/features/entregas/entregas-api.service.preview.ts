@@ -25,23 +25,79 @@ export const ENTREGAS_DO_PREVIEW = [
   '019a0000-0000-7000-8000-0000000000e9',
   '019a0000-0000-7000-8000-0000000000ea',
   '019a0000-0000-7000-8000-0000000000eb',
+  '019a0000-0000-7000-8000-0000000000ec',
+  '019a0000-0000-7000-8000-0000000000ed',
+  '019a0000-0000-7000-8000-0000000000ee',
+  '019a0000-0000-7000-8000-0000000000ef',
+  '019a0000-0000-7000-8000-0000000000f0',
+  '019a0000-0000-7000-8000-0000000000f1',
 ] as const;
+/**
+ * E4c (orquestração do Fluxo): Ids de exemplo de `/entregas/<id>`. Precisam de `Features:E4c` ligada (o preview serve o
+ * `public/features.json` como está; para ver estes cenários, ligue a flag no `features.json` local ou na rota do E2E).
+ * - `filaNoHml`: Fluxo Em fila no hml (posição 2, ocupado por outro Fluxo), com Substituir (`podeSubstituir`).
+ * - `filaNaProducao`: Em fila na produção; sem Substituir.
+ * - `superado`: um Fluxo Superado (`superadoPor`, Fatia com flag ainda ligado no qa) ao lado do Fluxo que o superou.
+ * - `entregaSuperada`: Entrega `superada`, todos os Fluxos Superados.
+ * - `falhouComDeploys`: Etapa hml `falhou` com Deploys por Destino (um falhou) e `podeReexecutar`.
+ * - `falhouSemPermissao`: o mesmo, sem permissão (botão desativado com o motivo no title).
+ */
+export const CENARIOS_E4C = {
+  filaNoHml: ENTREGAS_DO_PREVIEW[11],
+  filaNaProducao: ENTREGAS_DO_PREVIEW[12],
+  superado: ENTREGAS_DO_PREVIEW[13],
+  entregaSuperada: ENTREGAS_DO_PREVIEW[14],
+  falhouComDeploys: ENTREGAS_DO_PREVIEW[15],
+  falhouSemPermissao: ENTREGAS_DO_PREVIEW[16],
+} as const;
 // E3, na ordem: QA aguardando o Técnico · PRD aguardando o Publicador · HML reprovada · QA sem permissão (quem abriu) · QA com autoaprovação (MOR).
 // E3 (Atalho): Fluxo com o Publicador, qa executando, pode usar o Atalho (o cenário "qa e hml puladas pelo Atalho" é a quarta Entrega acima).
 
 const perm = (extra: Partial<PermissoesDoFluxo>): PermissoesDoFluxo => ({
-  podeAprovar: false, podeReprovar: false, podeConfirmarProducao: false, podeUsarAtalho: false, seraAutoaprovacao: false, ...extra,
+  podeAprovar: false, podeReprovar: false, podeConfirmarProducao: false, podeUsarAtalho: false, seraAutoaprovacao: false, podeSubstituir: false, podeReexecutar: false, ...extra,
 });
 
 const etapa = (nome: string, estado: string, extra: Partial<EntregaEtapa> = {}): EntregaEtapa => ({
-  etapa: nome, estado, codigoFalha: null, pulada: null, pipelineUrl: null, atualizadaEm: ABERTA_EM, ...extra,
+  etapa: nome, estado, codigoFalha: null, pulada: null, pipelineUrl: null, atualizadaEm: ABERTA_EM, decididaPor: null, decididaEm: null, motivoDaDecisao: null, autoaprovacao: false, confirmadaEm: null, tentativas: 0, deploys: [], podeReexecutar: false, ...extra,
 });
-const fluxo = (id: string, projeto: string, etapas: EntregaEtapa[], fatias = [{ codigo: 'E1b', comFlag: true }, { codigo: 'E1a', comFlag: false }], permissoes?: PermissoesDoFluxo): EntregaFluxo => ({
-  id, projeto: { id: 'p-' + id, nome: projeto }, tipoMudanca: 'feature', sha: '3f9c2ab71d', fatias, etapas, ...(permissoes ? { permissoes } : {}),
+const fluxo = (id: string, projeto: string, etapas: EntregaEtapa[], fatias: { codigo: string; comFlag: boolean }[] = [{ codigo: 'E1b', comFlag: true }, { codigo: 'E1a', comFlag: false }], permissoes?: PermissoesDoFluxo, orquestracao: Partial<EntregaFluxo> = {}): EntregaFluxo => ({
+  id, projeto: { id: 'p-' + id, nome: projeto }, tipoMudanca: 'feature', sha: '3f9c2ab71d', fatias: fatias.map((x) => ({ ...x, flagLigadoNoQaAteOProximoDeploy: false })), etapas,
+  permissoes: permissoes ?? perm({}), estado: 'em-andamento', posicaoNaFila: null, ocupadoPor: null, superadoPor: null, ...orquestracao,
 });
 const entrega = (n: number, estado: string, fluxos: EntregaFluxo[], vezDe: string | null = null): Entrega => ({
   id: ENTREGAS_DO_PREVIEW[n], aplicacao: APLICACAO, abertaPor: { nome: 'Pessoa de Preview' }, abertaEm: ABERTA_EM, estado, vezDe, fluxos,
 });
+
+/** E4c: seis Entregas de exemplo da orquestração (ver `CENARIOS_E4C`). */
+function cenariosE4c(): Entrega[] {
+  const ate = (...estados: string[]) => ['abertura', 'qa', 'hml', 'prd'].map((n, i) => etapa(n, estados[i] ?? 'nao-iniciado'));
+  const falhou = (podeReexecutar: boolean) => entrega(podeReexecutar ? 15 : 16, 'bloqueada-ou-falha', [
+    fluxo(podeReexecutar ? 'f-f0-api' : 'f-f1-api', 'valuto-api', [
+      etapa('abertura', 'concluido'), etapa('qa', 'concluido'),
+      etapa('hml', 'falhou', { codigoFalha: 'pipeline.falhou', pipelineUrl: `${GITLAB}/2950`, tentativas: 1, podeReexecutar, deploys: [{ destino: 'hml-cluster-a', estado: 'concluido' }, { destino: 'hml-cluster-b', estado: 'falhou' }] }),
+      etapa('prd', 'nao-iniciado'),
+    ], [{ codigo: 'E4c', comFlag: true }], perm({ podeReexecutar })),
+  ]);
+  const fatiaNoQa = { codigo: 'E4c', comFlag: true, flagLigadoNoQaAteOProximoDeploy: true };
+  return [
+    entrega(11, 'em-andamento', [
+      fluxo('f-ec-api', 'valuto-api', ate('concluido', 'concluido'), [{ codigo: 'E4c', comFlag: true }], perm({ podeSubstituir: true }), { estado: 'em-fila', posicaoNaFila: 2, ocupadoPor: 'valuto-api (Entrega 41)' }),
+    ]),
+    entrega(12, 'em-andamento', [
+      fluxo('f-ed-api', 'valuto-api', ate('concluido', 'concluido', 'concluido'), [{ codigo: 'E4c', comFlag: true }], perm({}), { estado: 'em-fila', posicaoNaFila: 1, ocupadoPor: 'valuto-api (Entrega 40)' }),
+    ]),
+    entrega(13, 'em-andamento', [
+      { ...fluxo('f-ee-api', 'valuto-api', ate('concluido', 'concluido'), [], perm({}), { estado: 'superado', superadoPor: 'valuto-frontend (Entrega 43)' }), fatias: [fatiaNoQa, { codigo: 'E4b', comFlag: false, flagLigadoNoQaAteOProximoDeploy: false }] },
+      fluxo('f-ee-web', 'valuto-frontend', ate('concluido', 'concluido', 'executando'), [{ codigo: 'E4c', comFlag: true }], perm({})),
+    ]),
+    entrega(14, 'superada', [
+      fluxo('f-ef-api', 'valuto-api', ate('concluido', 'concluido'), [{ codigo: 'E4c', comFlag: true }], perm({}), { estado: 'superado', superadoPor: 'valuto-api (Entrega 44)' }),
+      fluxo('f-ef-web', 'valuto-frontend', ate('concluido', 'concluido'), [{ codigo: 'E4b', comFlag: false }], perm({}), { estado: 'superado', superadoPor: 'valuto-api (Entrega 44)' }),
+    ]),
+    falhou(true),
+    falhou(false),
+  ];
+}
 
 const estaticas = (): Entrega[] => [
   entrega(0, 'em-andamento', [
@@ -93,6 +149,7 @@ const estaticas = (): Entrega[] => [
   entrega(10, 'em-andamento', [
     fluxo('f-eb-api', 'valuto-api', [etapa('abertura', 'concluido'), etapa('qa', 'executando', { pipelineUrl: `${GITLAB}/2880` }), etapa('hml', 'nao-iniciado'), etapa('prd', 'nao-iniciado')], [], perm({ podeUsarAtalho: true })),
   ]),
+  ...cenariosE4c(),
 ];
 
 let memoria = estaticas();
@@ -162,6 +219,45 @@ export class EntregasApiService {
     return Promise.resolve({ etapas: [...alvos, prd].map(decidida), excecoesCriadas: 0 });
   }
 
+  /** E4c: o Fluxo em fila toma o hml e o ocupante vira Superado; fora da fila dá 409. */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- mesma assinatura do serviço real; o preview não guarda o motivo
+  substituir(entregaId: string, fluxoId: string, _motivo: string): Promise<void> {
+    const alvo = achar(entregaId, fluxoId, 'hml');
+    if ('erro' in alvo) return Promise.reject(alvo.erro);
+    const { entrega: e, fluxo: f } = alvo;
+    if (f.estado !== 'em-fila') return Promise.reject(conflito('fluxo.nao-esta-na-fila', 'O Fluxo não está mais na fila; recarregue e tente de novo.'));
+    const ocupante = e.fluxos.find((x) => x.id === f.ocupadoPor);
+    if (ocupante) {
+      ocupante.estado = 'superado';
+      ocupante.superadoPor = f.id;
+      ocupante.permissoes = { ...(ocupante.permissoes ?? perm({})), podeSubstituir: false, podeReexecutar: false };
+    }
+    f.estado = 'em-andamento';
+    f.posicaoNaFila = null;
+    f.ocupadoPor = null;
+    f.permissoes = { ...(f.permissoes ?? perm({})), podeSubstituir: false };
+    return Promise.resolve();
+  }
+
+  /** E4c: a Etapa `falhou` volta a `executando` (uma tentativa a mais); em outro estado dá 409. */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- mesma assinatura do serviço real; a API decide reaproveitar ou reconstruir
+  reexecutar(entregaId: string, fluxoId: string, nomeDaEtapa: string, _reconstruir: boolean): Promise<void> {
+    const alvo = achar(entregaId, fluxoId, nomeDaEtapa);
+    if ('erro' in alvo) return Promise.reject(alvo.erro);
+    const { entrega: e, fluxo: f, etapa } = alvo;
+    if (etapa.estado !== 'falhou') return Promise.reject(conflito('etapa.reexecucao-invalida', 'A Etapa não está em falha; recarregue e tente de novo.'));
+    etapa.estado = 'executando';
+    etapa.codigoFalha = null;
+    etapa.tentativas = Number(etapa.tentativas) + 1;
+    etapa.podeReexecutar = false;
+    etapa.atualizadaEm = new Date().toISOString();
+    f.estado = 'em-andamento';
+    f.permissoes = { ...(f.permissoes ?? perm({})), podeReexecutar: false };
+    const todas = e.fluxos.flatMap((x) => x.etapas);
+    e.estado = todas.some((x) => ['falhou', 'bloqueada', 'reprovada'].includes(x.estado)) ? 'bloqueada-ou-falha' : todas.some((x) => x.estado === 'aguardando-aprovacao') ? 'aguardando-aprovacao' : 'em-andamento';
+    return Promise.resolve();
+  }
+
   /** Grava a confirmação e não muda o estado da `prd` (quem a leva a `executando` é o bot, E4). */
   confirmar(entregaId: string, fluxoId: string, motivo: string | null): Promise<EtapaDecidida> {
     const alvo = achar(entregaId, fluxoId, 'prd');
@@ -176,6 +272,8 @@ export class EntregasApiService {
     return Promise.resolve(decidida(prd));
   }
 }
+
+const conflito = (code: string, message: string) => new HttpErrorResponse({ status: 409, error: { errors: [{ code, message, type: 'Conflict' }] } });
 
 function achar(entregaId: string, fluxoId: string, nomeDaEtapa: string) {
   const entrega = memoria.find((e) => e.id === entregaId);

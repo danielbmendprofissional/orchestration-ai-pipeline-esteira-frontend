@@ -3,19 +3,33 @@ import type { components } from '../../core/api/esteira-api';
 /** Tipos da feature: aliases do contrato gerado (nunca interface própria de payload). */
 type Esquemas = components['schemas'];
 
-export type Entrega = Esquemas['EntregaDto'];
-export type EntregaFluxo = Esquemas['FluxoDaEntregaDto'];
-export type EntregaEtapa = Esquemas['EtapaDto'];
-export type EntregaFatia = Esquemas['FatiaDaEntregaDto'];
+/**
+ * O gerador marca todo campo da API como obrigatório, mas ela omite o nulo/ausente (e a API sem `Features:E4` omite os
+ * campos da E4): estes ficam opcionais no tipo da feature e `EntregasApiService.obter` os normaliza para o default.
+ */
+type Opcional<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>;
+
+export type PermissoesDoFluxo = Opcional<Esquemas['PermissoesDoFluxoDto'], 'podeSubstituir' | 'podeReexecutar'>;
+export type EntregaFatia = Opcional<Esquemas['FatiaDaEntregaDto'], 'flagLigadoNoQaAteOProximoDeploy'>;
+export type EntregaEtapa = Opcional<Esquemas['EtapaDto'], 'decididaPor' | 'decididaEm' | 'motivoDaDecisao' | 'autoaprovacao' | 'confirmadaEm' | 'tentativas' | 'deploys' | 'podeReexecutar'>;
+export type EntregaFluxo = Opcional<Omit<Esquemas['FluxoDaEntregaDto'], 'fatias' | 'etapas' | 'permissoes'>, 'estado' | 'posicaoNaFila' | 'ocupadoPor' | 'superadoPor'> & {
+  fatias: EntregaFatia[];
+  etapas: EntregaEtapa[];
+  permissoes?: PermissoesDoFluxo;
+};
+export type Entrega = Omit<Esquemas['EntregaDto'], 'fluxos'> & { fluxos: EntregaFluxo[] };
 
 /** Valores que a API devolve em `etapa` e `estado` (string solta no OpenAPI): ADR-0023. */
 export type NomeDaEtapa = 'abertura' | 'qa' | 'hml' | 'prd';
-export type EstadoDaEtapa = 'nao-iniciado' | 'executando' | 'aguardando-aprovacao' | 'concluido' | 'pulada' | 'falhou' | 'bloqueada' | 'reprovada';
-export type EstadoDaEntrega = 'bloqueada-ou-falha' | 'aguardando-aprovacao' | 'em-andamento';
+export type EstadoDaEtapa = 'nao-iniciado' | 'executando' | 'aguardando-aprovacao' | 'concluido' | 'pulada' | 'falhou' | 'bloqueada' | 'reprovada' | 'cancelada';
+export type EstadoDaEntrega = 'bloqueada-ou-falha' | 'aguardando-aprovacao' | 'em-andamento' | 'superada';
+/** E4: ordem da ADR-0023 (o mais urgente primeiro): `superado` e `em-fila` ficam acima do que as Etapas derivam. */
+export type EstadoDoFluxo = 'superado' | 'em-fila' | 'bloqueada-ou-falha' | 'aguardando-aprovacao' | 'em-andamento';
+export type EstadoDoDeploy = 'executando' | 'concluido' | 'falhou' | 'cancelado';
+export type DeployDaEtapa = Esquemas['DeployDto'];
 
 export type ErroDaEntrega = 'nao-encontrada' | 'falha';
 
 export type EtapaDecidida = Esquemas['EtapaDecididaDto'];
-export type PermissoesDoFluxo = Esquemas['PermissoesDoFluxoDto'];
-export type OrdemDoAtalho = Esquemas['AtalhoRequest'];
-export type AtalhoDecidido = Esquemas['AtalhoDecididoDto'];
+export type OrdemDoAtalho = Opcional<Esquemas['AtalhoRequest'], 'validaAte'>;
+export type AtalhoDecidido = Esquemas['AtalhoDto'];

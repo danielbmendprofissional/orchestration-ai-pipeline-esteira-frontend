@@ -18,7 +18,13 @@ export class EntregasApiService {
       vezDe: corpo.vezDe ?? null,
       fluxos: (corpo.fluxos ?? []).map((f) => ({
         ...f,
-        permissoes: f.permissoes ?? SEM_PERMISSAO,
+        // E4: a API sem `Features:E4` omite os campos novos; ausente vira o default da E3.
+        estado: f.estado ?? 'em-andamento',
+        posicaoNaFila: f.posicaoNaFila ?? null,
+        ocupadoPor: f.ocupadoPor ?? null,
+        superadoPor: f.superadoPor ?? null,
+        permissoes: f.permissoes ? { podeSubstituir: false, podeReexecutar: false, ...f.permissoes } : SEM_PERMISSAO,
+        fatias: (f.fatias ?? []).map((x) => ({ ...x, flagLigadoNoQaAteOProximoDeploy: x.flagLigadoNoQaAteOProximoDeploy ?? false })),
         etapas: (f.etapas ?? []).map(
           (e): EntregaEtapa => ({
             ...e,
@@ -30,6 +36,9 @@ export class EntregasApiService {
             motivoDaDecisao: e.motivoDaDecisao ?? null,
             autoaprovacao: e.autoaprovacao ?? false,
             confirmadaEm: e.confirmadaEm ?? null,
+            tentativas: e.tentativas ?? 0,
+            deploys: e.deploys ?? [],
+            podeReexecutar: e.podeReexecutar ?? false,
           }),
         ),
       })),
@@ -56,6 +65,16 @@ export class EntregasApiService {
     return firstValueFrom(this.http.post<AtalhoDecidido>(`${ENTREGAS}/${encodeURIComponent(entregaId)}/fluxos/${encodeURIComponent(fluxoId)}/atalho`, ordem));
   }
 
+  /** E4c: o Fluxo da fila toma o `hml` e o ocupante vira Superado (204). Motivo obrigatório. */
+  async substituir(entregaId: string, fluxoId: string, motivo: string): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${ENTREGAS}/${encodeURIComponent(entregaId)}/fluxos/${encodeURIComponent(fluxoId)}/substituir`, { motivo }));
+  }
+
+  /** E4c: reexecuta a Etapa `falhou` (por Etapa, nunca por Destino). `reconstruir: true` só vai quando marcado: sem ele a API decide. */
+  async reexecutar(entregaId: string, fluxoId: string, etapa: string, reconstruir: boolean): Promise<void> {
+    const url = `${ENTREGAS}/${encodeURIComponent(entregaId)}/fluxos/${encodeURIComponent(fluxoId)}/etapas/${encodeURIComponent(etapa)}/reexecutar`;
+    await firstValueFrom(this.http.post<void>(url, reconstruir ? { reconstruir: true } : {}));
+  }
 }
 
 function enviar(http: HttpClient, entregaId: string, fluxoId: string, etapa: string, acao: string, corpo: { motivo?: string }): Promise<EtapaDecidida> {
