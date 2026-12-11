@@ -108,3 +108,15 @@ export function ambienteDaFila(etapas: readonly { etapa: string; estado: string 
   if (estado('prd') === 'nao-iniciado' && estado('hml') === 'concluido') return 'prd';
   return null;
 }
+
+/** E4c: Reexecutar a Etapa que falhou; a opção de reconstruir a imagem não tem permissão própria no contrato (a API recusa com 403). */
+export const MOTIVO_DO_REEXECUTAR_DESATIVADO = 'Requer o papel Publicador (ou MOR) na Aplicação.';
+
+const DEPLOY: Record<string, RotuloDeEstado> = {
+  executando: { texto: 'Executando', icone: 'lucideLoaderCircle', tom: 'azul', gira: true },
+  concluido: { texto: 'Concluído', icone: 'lucideCircleCheck', tom: 'verde' },
+  falhou: { texto: 'Falhou', icone: 'lucideCircleX', tom: 'vermelho' },
+  cancelado: { texto: 'Cancelado', icone: 'lucideBan', tom: 'neutro' },
+};
+/** Estado do Deploy de um Destino (E4c): ícone + texto + tom. */
+export const rotuloDoDeploy = (estado: string): RotuloDeEstado => DEPLOY[estado] ?? DESCONHECIDO(estado);

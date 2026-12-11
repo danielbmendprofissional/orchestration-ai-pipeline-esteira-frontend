@@ -17,6 +17,7 @@ import { AprovacoesDaEntregaService } from '../aprovacoes-da-entrega.service';
 import { ReprovarEtapaGavetaComponent } from '../components/reprovar-etapa-gaveta.component';
 import { AtalhoGavetaComponent } from '../components/atalho-gaveta.component';
 import { SubstituirGavetaComponent } from '../components/substituir-gaveta.component';
+import { ReexecutarGavetaComponent } from '../components/reexecutar-gaveta.component';
 import { OrquestracaoDaEntregaService } from '../orquestracao-da-entrega.service';
 import { ExcecoesDaEntregaService } from '../excecoes-da-entrega.service';
 import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-excecao-gaveta.component';
@@ -25,7 +26,7 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
 @Component({
   selector: 'est-entrega-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, NgIcon, RouterLink, EstadoPillComponent, FluxoFaixaComponent, EtapaPainelComponent, EntregaTempoRealDevComponent, PedirExcecaoGavetaComponent, ExcecaoLoteDialogComponent, ReprovarEtapaGavetaComponent, AtalhoGavetaComponent, SubstituirGavetaComponent],
+  imports: [DatePipe, NgIcon, RouterLink, EstadoPillComponent, FluxoFaixaComponent, EtapaPainelComponent, EntregaTempoRealDevComponent, PedirExcecaoGavetaComponent, ExcecaoLoteDialogComponent, ReprovarEtapaGavetaComponent, AtalhoGavetaComponent, SubstituirGavetaComponent, ReexecutarGavetaComponent],
   providers: [provideIcons({ lucideHistory, lucideTriangleAlert })],
   template: `
     <section data-testid="entrega-page">
@@ -99,6 +100,10 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
                     [podeAceitarEmLote]="excecoes.habilitado() && excecoes.podeLote()"
                     [acoesHabilitadas]="aprovacoes.habilitado()"
                     [decidindo]="aprovacoes.decidindo()"
+                    [orquestracaoHabilitada]="orquestracao.habilitado()"
+                    [reexecutando]="orquestracao.enviando()"
+                    [erroDaReexecucao]="alvoDaReexecucao() ? null : orquestracao.erro()"
+                    (abrirReexecutar)="abrirReexecutar(f.id, aberta.etapa)"
                     [erroDaDecisao]="aprovacoes.reprovarAberto() || aprovacoes.atalhoAberto() ? null : aprovacoes.erro()"
                     (aprovar)="aprovacoes.aprovar(e.id, f.id, aberta.etapa, $event)"
                     (confirmar)="aprovacoes.confirmar(e.id, f.id, $event)"
@@ -163,6 +168,16 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
             [erro]="fluxoASubstituir() ? orquestracao.erro() : null"
             (enviar)="substituir(e.id, $event)"
             (cancelar)="fecharSubstituir()"
+          />
+        }
+        @if (orquestracao.habilitado()) {
+          <est-reexecutar-gaveta
+            [aberta]="!!alvoDaReexecucao()"
+            [etapa]="alvoDaReexecucao()?.etapa ?? null"
+            [enviando]="orquestracao.enviando()"
+            [erro]="alvoDaReexecucao() ? orquestracao.erro() : null"
+            (enviar)="reexecutar(e.id, $event)"
+            (cancelar)="fecharReexecutar()"
           />
         }
         <est-entrega-tempo-real-dev [entregaId]="e.id" />
@@ -241,6 +256,25 @@ export class EntregaPage implements OnDestroy {
     this.orquestracao.limparErro();
   }
 
+  /** Etapa que falhou cuja confirmação de Reexecutar está aberta. */
+  protected readonly alvoDaReexecucao = signal<{ fluxoId: string; etapa: string } | null>(null);
+
+  protected abrirReexecutar(fluxoId: string, etapa: string): void {
+    this.orquestracao.limparErro();
+    this.alvoDaReexecucao.set({ fluxoId, etapa });
+  }
+
+  protected fecharReexecutar(): void {
+    this.alvoDaReexecucao.set(null);
+    this.orquestracao.limparErro();
+  }
+
+  protected async reexecutar(entregaId: string, reconstruir: boolean): Promise<void> {
+    const alvo = this.alvoDaReexecucao();
+    if (!alvo) return;
+    if (await this.orquestracao.reexecutar(entregaId, alvo.fluxoId, alvo.etapa, reconstruir)) this.fecharReexecutar();
+  }
+
   protected async substituir(entregaId: string, motivo: string): Promise<void> {
     const fluxoId = this.fluxoASubstituir();
     if (!fluxoId) return;
@@ -255,6 +289,7 @@ export class EntregaPage implements OnDestroy {
     this.aprovacoes.fecharReprovar();
     this.aprovacoes.fecharAtalho();
     this.fecharSubstituir();
+    this.fecharReexecutar();
   }
 
   /** Etapa aberta deste Fluxo (a Etapa aberta é um objeto da Entrega atual, então a busca por referência acha o Fluxo dono). */
