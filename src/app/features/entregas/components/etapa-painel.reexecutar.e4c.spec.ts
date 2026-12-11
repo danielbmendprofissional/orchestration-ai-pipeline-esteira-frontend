@@ -38,6 +38,11 @@ describe('[E4c] EtapaPainelComponent (Reexecutar e Deploys)', () => {
     expect(btn(fx, 'reexecutar')!.getAttribute('title')).toMatch(/papel/i);
   });
 
+  it('Fluxo permite mas a Etapa não (etapa.podeReexecutar=false): Reexecutar desativado', () => {
+    const fx = montar(etapa('hml', 'falhou', { podeReexecutar: false }), { ...PERM, podeReexecutar: true });
+    expect(btn(fx, 'reexecutar')!.disabled).toBe(true);
+  });
+
   it('Etapa em outro estado: o botão não existe', () => {
     for (const estado of ['executando', 'concluido', 'nao-iniciado', 'bloqueada']) {
       expect(q(montar(etapa('hml', estado), { ...PERM, podeReexecutar: true }), 'reexecutar')).toBeNull();

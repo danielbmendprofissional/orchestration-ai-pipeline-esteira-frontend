@@ -297,7 +297,7 @@ export class EtapaPainelComponent {
   protected readonly autoaprovacao = computed(() => !!this.permissoes()?.seraAutoaprovacao);
   protected readonly podeAprovar = computed(() => !!this.permissoes()?.podeAprovar);
   protected readonly podeReprovar = computed(() => !!this.permissoes()?.podeReprovar);
-  protected readonly podeReexecutar = computed(() => !!this.permissoes()?.podeReexecutar);
+  protected readonly podeReexecutar = computed(() => !!this.permissoes()?.podeReexecutar && this.etapa().podeReexecutar !== false);
   protected readonly motivoDoReexecutar = MOTIVO_DO_REEXECUTAR_DESATIVADO;
   protected readonly deploys = computed(() => this.etapa().deploys ?? []);
   protected readonly rotuloDoDeploy = rotuloDoDeploy;
