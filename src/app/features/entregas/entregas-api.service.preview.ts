@@ -25,7 +25,31 @@ export const ENTREGAS_DO_PREVIEW = [
   '019a0000-0000-7000-8000-0000000000e9',
   '019a0000-0000-7000-8000-0000000000ea',
   '019a0000-0000-7000-8000-0000000000eb',
+  '019a0000-0000-7000-8000-0000000000ec',
+  '019a0000-0000-7000-8000-0000000000ed',
+  '019a0000-0000-7000-8000-0000000000ee',
+  '019a0000-0000-7000-8000-0000000000ef',
+  '019a0000-0000-7000-8000-0000000000f0',
+  '019a0000-0000-7000-8000-0000000000f1',
 ] as const;
+/**
+ * E4c (orquestração do Fluxo): Ids de exemplo de `/entregas/<id>`. Precisam de `Features:E4c` ligada (o preview serve o
+ * `public/features.json` como está; para ver estes cenários, ligue a flag no `features.json` local ou na rota do E2E).
+ * - `filaNoHml`: Fluxo Em fila no hml (posição 2, ocupado por outro Fluxo), com Substituir (`podeSubstituir`).
+ * - `filaNaProducao`: Em fila na produção; sem Substituir.
+ * - `superado`: um Fluxo Superado (`superadoPor`, Fatia com flag ainda ligado no qa) ao lado do Fluxo que o superou.
+ * - `entregaSuperada`: Entrega `superada`, todos os Fluxos Superados.
+ * - `falhouComDeploys`: Etapa hml `falhou` com Deploys por Destino (um falhou) e `podeReexecutar`.
+ * - `falhouSemPermissao`: o mesmo, sem permissão (botão desativado com o motivo no title).
+ */
+export const CENARIOS_E4C = {
+  filaNoHml: ENTREGAS_DO_PREVIEW[11],
+  filaNaProducao: ENTREGAS_DO_PREVIEW[12],
+  superado: ENTREGAS_DO_PREVIEW[13],
+  entregaSuperada: ENTREGAS_DO_PREVIEW[14],
+  falhouComDeploys: ENTREGAS_DO_PREVIEW[15],
+  falhouSemPermissao: ENTREGAS_DO_PREVIEW[16],
+} as const;
 // E3, na ordem: QA aguardando o Técnico · PRD aguardando o Publicador · HML reprovada · QA sem permissão (quem abriu) · QA com autoaprovação (MOR).
 // E3 (Atalho): Fluxo com o Publicador, qa executando, pode usar o Atalho (o cenário "qa e hml puladas pelo Atalho" é a quarta Entrega acima).
 
@@ -43,6 +67,37 @@ const fluxo = (id: string, projeto: string, etapas: EntregaEtapa[], fatias: { co
 const entrega = (n: number, estado: string, fluxos: EntregaFluxo[], vezDe: string | null = null): Entrega => ({
   id: ENTREGAS_DO_PREVIEW[n], aplicacao: APLICACAO, abertaPor: { nome: 'Pessoa de Preview' }, abertaEm: ABERTA_EM, estado, vezDe, fluxos,
 });
+
+/** E4c: seis Entregas de exemplo da orquestração (ver `CENARIOS_E4C`). */
+function cenariosE4c(): Entrega[] {
+  const ate = (...estados: string[]) => ['abertura', 'qa', 'hml', 'prd'].map((n, i) => etapa(n, estados[i] ?? 'nao-iniciado'));
+  const falhou = (podeReexecutar: boolean) => entrega(podeReexecutar ? 15 : 16, 'bloqueada-ou-falha', [
+    fluxo(podeReexecutar ? 'f-f0-api' : 'f-f1-api', 'valuto-api', [
+      etapa('abertura', 'concluido'), etapa('qa', 'concluido'),
+      etapa('hml', 'falhou', { codigoFalha: 'pipeline.falhou', pipelineUrl: `${GITLAB}/2950`, tentativas: 1, podeReexecutar, deploys: [{ destino: 'hml-cluster-a', estado: 'concluido' }, { destino: 'hml-cluster-b', estado: 'falhou' }] }),
+      etapa('prd', 'nao-iniciado'),
+    ], [{ codigo: 'E4c', comFlag: true }], perm({ podeReexecutar })),
+  ]);
+  const fatiaNoQa = { codigo: 'E4c', comFlag: true, flagLigadoNoQaAteOProximoDeploy: true };
+  return [
+    entrega(11, 'em-andamento', [
+      fluxo('f-ec-api', 'valuto-api', ate('concluido', 'concluido'), [{ codigo: 'E4c', comFlag: true }], perm({ podeSubstituir: true }), { estado: 'em-fila', posicaoNaFila: 2, ocupadoPor: 'valuto-api (Entrega 41)' }),
+    ]),
+    entrega(12, 'em-andamento', [
+      fluxo('f-ed-api', 'valuto-api', ate('concluido', 'concluido', 'concluido'), [{ codigo: 'E4c', comFlag: true }], perm({}), { estado: 'em-fila', posicaoNaFila: 1, ocupadoPor: 'valuto-api (Entrega 40)' }),
+    ]),
+    entrega(13, 'em-andamento', [
+      { ...fluxo('f-ee-api', 'valuto-api', ate('concluido', 'concluido'), [], perm({}), { estado: 'superado', superadoPor: 'valuto-frontend (Entrega 43)' }), fatias: [fatiaNoQa, { codigo: 'E4b', comFlag: false, flagLigadoNoQaAteOProximoDeploy: false }] },
+      fluxo('f-ee-web', 'valuto-frontend', ate('concluido', 'concluido', 'executando'), [{ codigo: 'E4c', comFlag: true }], perm({})),
+    ]),
+    entrega(14, 'superada', [
+      fluxo('f-ef-api', 'valuto-api', ate('concluido', 'concluido'), [{ codigo: 'E4c', comFlag: true }], perm({}), { estado: 'superado', superadoPor: 'valuto-api (Entrega 44)' }),
+      fluxo('f-ef-web', 'valuto-frontend', ate('concluido', 'concluido'), [{ codigo: 'E4b', comFlag: false }], perm({}), { estado: 'superado', superadoPor: 'valuto-api (Entrega 44)' }),
+    ]),
+    falhou(true),
+    falhou(false),
+  ];
+}
 
 const estaticas = (): Entrega[] => [
   entrega(0, 'em-andamento', [
@@ -94,6 +149,7 @@ const estaticas = (): Entrega[] => [
   entrega(10, 'em-andamento', [
     fluxo('f-eb-api', 'valuto-api', [etapa('abertura', 'concluido'), etapa('qa', 'executando', { pipelineUrl: `${GITLAB}/2880` }), etapa('hml', 'nao-iniciado'), etapa('prd', 'nao-iniciado')], [], perm({ podeUsarAtalho: true })),
   ]),
+  ...cenariosE4c(),
 ];
 
 let memoria = estaticas();
