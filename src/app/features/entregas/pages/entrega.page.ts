@@ -20,13 +20,15 @@ import { SubstituirGavetaComponent } from '../components/substituir-gaveta.compo
 import { ReexecutarGavetaComponent } from '../components/reexecutar-gaveta.component';
 import { OrquestracaoDaEntregaService } from '../orquestracao-da-entrega.service';
 import { ExcecoesDaEntregaService } from '../excecoes-da-entrega.service';
+import { NotasDoFluxoService } from '../notas.service';
+import { NotasDeEntregaComponent } from '../components/notas-de-entrega.component';
 import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-excecao-gaveta.component';
 
 /** Tela da Entrega (E1b): estado no topo, uma faixa por Fluxo, painel da Etapa. Com `Features:E3`, as decisões da Etapa (aprovar, reprovar, confirmar produção). */
 @Component({
   selector: 'est-entrega-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, NgIcon, RouterLink, EstadoPillComponent, FluxoFaixaComponent, EtapaPainelComponent, EntregaTempoRealDevComponent, PedirExcecaoGavetaComponent, ExcecaoLoteDialogComponent, ReprovarEtapaGavetaComponent, AtalhoGavetaComponent, SubstituirGavetaComponent, ReexecutarGavetaComponent],
+  imports: [DatePipe, NgIcon, RouterLink, EstadoPillComponent, FluxoFaixaComponent, EtapaPainelComponent, EntregaTempoRealDevComponent, PedirExcecaoGavetaComponent, ExcecaoLoteDialogComponent, ReprovarEtapaGavetaComponent, AtalhoGavetaComponent, SubstituirGavetaComponent, ReexecutarGavetaComponent, NotasDeEntregaComponent],
   providers: [provideIcons({ lucideHistory, lucideTriangleAlert })],
   template: `
     <section data-testid="entrega-page">
@@ -118,6 +120,15 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
                     (tentarDeNovo)="analises.tentarDeNovo()"
                     (tentarAchadosDeNovo)="analises.tentarAchadosDeNovo()"
                   />
+                  @if (notas.habilitado() && aberta.etapa === 'hml') {
+                    <est-notas-de-entrega
+                      [visao]="notas.visao()"
+                      (salvar)="notas.editar($event.codigoFatia, $event.texto, $event.versao)"
+                      (regenerar)="notas.regenerar($event)"
+                      (gerar)="notas.gerar()"
+                      (tentarDeNovo)="notas.tentarDeNovo()"
+                    />
+                  }
                 }
               }
             </article>
@@ -201,6 +212,7 @@ export class EntregaPage implements OnDestroy {
   protected readonly excecoes = inject(ExcecoesDaEntregaService);
   protected readonly aprovacoes = inject(AprovacoesDaEntregaService);
   protected readonly orquestracao = inject(OrquestracaoDaEntregaService);
+  protected readonly notas = inject(NotasDoFluxoService);
 
   /** Fluxo em fila cuja gaveta de Substituir está aberta. */
   protected readonly fluxoASubstituir = signal<string | null>(null);
@@ -212,6 +224,14 @@ export class EntregaPage implements OnDestroy {
     const aberta = this.entregas.etapaAberta();
     const fluxo = e?.fluxos.find((f) => aberta && f.etapas.includes(aberta));
     return e && aberta && fluxo && aberta.etapa !== 'abertura' ? `${e.id}|${fluxo.id}|${aberta.etapa}` : null;
+  });
+
+  /** Fluxo com a Etapa hml aberta (E5, Notas de entrega); string, então a recarga da Entrega não reabre. */
+  private readonly alvoDasNotas = computed(() => {
+    const e = this.entregas.entrega();
+    const aberta = this.entregas.etapaAberta();
+    const fluxo = e?.fluxos.find((f) => aberta && f.etapas.includes(aberta));
+    return this.notas.habilitado() && e && fluxo && aberta?.etapa === 'hml' ? `${e.id}|${fluxo.id}` : null;
   });
 
   /** `null` com `Features:E2` desligada ou numa Etapa sem Análise: o painel não mostra abas. */
@@ -245,6 +265,16 @@ export class EntregaPage implements OnDestroy {
       });
     });
   }
+
+  // (effect das Notas, E5)
+  private readonly efeitoDasNotas = effect(() => {
+    const alvo = this.alvoDasNotas();
+    untracked(() => {
+      if (!alvo) return this.notas.fechar();
+      const [entregaId, fluxoId] = alvo.split('|');
+      void this.notas.abrir(entregaId, fluxoId);
+    });
+  });
 
   protected abrirSubstituir(fluxoId: string): void {
     this.orquestracao.limparErro();
@@ -284,6 +314,7 @@ export class EntregaPage implements OnDestroy {
   ngOnDestroy(): void {
     this.entregas.parar();
     this.analises.fechar();
+    this.notas.fechar();
     this.excecoes.fecharPedido();
     this.excecoes.fecharLote();
     this.aprovacoes.fecharReprovar();
