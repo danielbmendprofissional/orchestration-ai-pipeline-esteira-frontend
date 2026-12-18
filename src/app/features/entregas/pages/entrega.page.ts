@@ -147,12 +147,13 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
             [notas]="notasDaSecao()"
             [selecao]="liberacao.selecao()"
             [enviando]="liberacao.enviando()"
+            [erro]="liberarAberta() || fatiaADesligar() ? null : liberacao.erro()"
             (alternar)="liberacao.alternar($event)"
             (selecionarTodas)="liberacao.selecionarTodas(e)"
             (liberar)="abrirLiberar()"
             (desligar)="abrirDesligar($event)"
-            (reexecutar)="liberacao.reexecutar(e.id, $event)"
-            (reaplicar)="liberacao.reaplicar(e.aplicacao.id, $event)"
+            (reexecutar)="liberacao.limparErro(); liberacao.reexecutar(e.id, $event)"
+            (reaplicar)="liberacao.limparErro(); liberacao.reaplicar(e.aplicacao.id, $event)"
           />
           <est-liberar-gaveta
             [aberta]="liberarAberta()"

@@ -188,6 +188,18 @@ describe('[E7c] EntregaPage · Liberação', () => {
     expect(flagApi.reaplicarFlag).toHaveBeenCalledWith('a1', 'E7d');
   });
 
+  it('[E7c] Reaplicar rejeitado pela API mostra a mensagem da API na seção (sem gaveta)', async () => {
+    const liberada = { estado: 'liberada', semFlag: false, decididaPor: 'Rita', autoaprovacao: false };
+    const f = fluxo({ fatias: [{ codigo: 'E7d', comFlag: true, flagLigadoNoQaAteOProximoDeploy: false, liberacao: liberada }], flagsDeProducao: [{ fatia: 'E7d', ligado: true, estado: 'aplicado', divergente: true }] });
+    const fx = await montar(entrega({ estado: 'concluida' }, f));
+    flagApi.reaplicarFlag.mockRejectedValueOnce(new HttpErrorResponse({ status: 409, error: { errors: [{ code: 'flag.em-aplicacao', message: 'O flag já está em aplicação.' }] } }));
+    q('reaplicar-fatia')!.click();
+    await ciclo(fx);
+    q('confirmar-acao-ok')!.click();
+    await ciclo(fx);
+    expect(q('liberacao-secao')!.querySelector('[role="alert"]')!.textContent).toContain('O flag já está em aplicação.');
+  });
+
   it('entrega.atualizada: o fim da Liberação chega sem fechar a gaveta aberta nem perder o motivo digitado', async () => {
     const fx = await montar(entrega({}, fluxo({ permissoes: { ...PERM, seraAutoaprovacao: true } })));
     await marcar(fx, 'E7c');

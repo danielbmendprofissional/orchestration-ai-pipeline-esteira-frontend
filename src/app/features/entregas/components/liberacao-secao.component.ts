@@ -109,9 +109,9 @@ const BOTAO_PRIMARIO = 'inline-flex h-8 items-center gap-1.5 rounded-md bg-brand
                   <span>O flag de produção desta Fatia diverge do que a Esteira registrou, ou a última aplicação falhou. Reaplicar só repete a aplicação; não corrige mais nada.</span>
                 </p>
               }
-              @if (f.liberacao; as l) {
+              @if (f.liberacao || f.flagComProblema) {
                 <div class="flex basis-full flex-wrap justify-end gap-2">
-                  @if (l.estado === 'falha-ao-liberar') {
+                  @if (f.liberacao?.estado === 'falha-ao-liberar') {
                     <button type="button" data-testid="reexecutar-fatia" [class]="botao" [disabled]="enviando() || !f.podeLiberar" [attr.title]="f.podeLiberar ? null : motivoReexecutar" [attr.aria-describedby]="f.podeLiberar ? null : 'motivo-reexecutar-' + f.codigo" (click)="pedir('reexecutar', f.codigo)">
                       <ng-icon name="lucideRotateCcw" size="14" aria-hidden="true" />Reexecutar
                     </button>
@@ -123,7 +123,7 @@ const BOTAO_PRIMARIO = 'inline-flex h-8 items-center gap-1.5 rounded-md bg-brand
                     </button>
                     @if (!f.podeReaplicar) { <span [id]="'motivo-reaplicar-' + f.codigo" class="sr-only">{{ motivoReaplicar }}</span> }
                   }
-                  @if (l.estado === 'liberada' || l.estado === 'falha-ao-liberar') {
+                  @if (f.liberacao?.estado === 'liberada' || f.liberacao?.estado === 'falha-ao-liberar') {
                     <button type="button" data-testid="desligar-fatia" [class]="botao" [disabled]="enviando() || !f.podeDesligar" [attr.title]="f.podeDesligar ? null : motivoDesligar" [attr.aria-describedby]="f.podeDesligar ? null : 'motivo-desligar-' + f.codigo" (click)="desligar.emit(f.codigo)">
                       <ng-icon name="lucidePower" size="14" aria-hidden="true" />Desligar
                     </button>
@@ -144,6 +144,12 @@ const BOTAO_PRIMARIO = 'inline-flex h-8 items-center gap-1.5 rounded-md bg-brand
           </li>
         }
       </ul>
+
+      @if (erro(); as msg) {
+        <p data-testid="liberacao-erro" role="alert" class="mt-3 flex items-start gap-2 rounded-lg border border-bad-line bg-bad-soft px-3 py-2 text-sm text-bad-fg">
+          <ng-icon name="lucideTriangleAlert" size="14" class="mt-0.5 shrink-0" aria-hidden="true" /><span class="[overflow-wrap:anywhere]">{{ msg }}</span>
+        </p>
+      }
 
       <div class="mt-4 flex flex-wrap justify-end gap-2">
         <button type="button" data-testid="excluir-liberacao" [class]="botao" disabled [attr.title]="motivoExcluir" aria-describedby="motivo-excluir">
@@ -196,6 +202,8 @@ export class LiberacaoSecaoComponent {
 
   /** Uma chamada em andamento (serviço da tela): as ações ficam desativadas. */
   readonly enviando = input(false);
+  /** Mensagem da API de Reexecutar/Reaplicar (a page só passa quando nenhuma gaveta está aberta). */
+  readonly erro = input<string | null>(null);
 
   readonly alternar = output<string>();
   readonly selecionarTodas = output<void>();

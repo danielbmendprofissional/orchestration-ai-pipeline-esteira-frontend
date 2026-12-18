@@ -144,6 +144,21 @@ describe('[E7c] LiberacaoSecaoComponent: estado da Liberação e do flag', () =>
     expect(q(el, 'desligar-fatia')).toBeNull();
   });
 
+  describe('[E7c] erro das ações da Fatia e Reaplicar sem liberacao', () => {
+    it('mostra o erro recebido num role=alert e nada sem erro', () => {
+      const e = so(lib('falha-ao-liberar'));
+      expect(montar(e).el.querySelector('[role="alert"]')).toBeNull();
+      const { el } = montar(e, { erro: 'A Fatia já está em aplicação.' });
+      expect(el.querySelector('[role="alert"]')!.textContent).toContain('A Fatia já está em aplicação.');
+    });
+
+    it('Fatia com flag com problema e liberacao null mostra aviso e Reaplicar', () => {
+      const { el } = montar(entrega(fluxo([fatia('E7', null)], { flagsDeProducao: [flagPrd({ divergente: true })] } as Partial<EntregaFluxo>)));
+      expect(q(el, 'aviso-divergencia')).not.toBeNull();
+      expect(q<HTMLButtonElement>(el, 'reaplicar-fatia')!.disabled).toBe(false);
+    });
+  });
+
   it('sem violações de acessibilidade (axe), com confirmação aberta', async () => {
     const { fx, el } = montar(so(lib('falha-ao-liberar', { decididaPor: 'Ana', autoaprovacao: true }), { flagsDeProducao: [flagPrd({ divergente: true })] } as Partial<EntregaFluxo>));
     q<HTMLButtonElement>(el, 'reaplicar-fatia')!.click();
