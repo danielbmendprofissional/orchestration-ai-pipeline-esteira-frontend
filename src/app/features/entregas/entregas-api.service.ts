@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import type { AtalhoDecidido, Entrega, EntregaEtapa, EtapaDecidida, OrdemDoAtalho, PermissoesDoFluxo } from './entregas.tipos';
+import type { AtalhoDecidido, Entrega, EntregaEtapa, EtapaDecidida, LiberacaoDecidida, OrdemDoAtalho, PermissoesDoFluxo } from './entregas.tipos';
 
 const ENTREGAS = '/api/v1/entregas';
 const SEM_PERMISSAO: PermissoesDoFluxo = { podeAprovar: false, podeReprovar: false, podeConfirmarProducao: false, podeUsarAtalho: false, seraAutoaprovacao: false };
@@ -23,8 +23,10 @@ export class EntregasApiService {
         posicaoNaFila: f.posicaoNaFila ?? null,
         ocupadoPor: f.ocupadoPor ?? null,
         superadoPor: f.superadoPor ?? null,
-        permissoes: f.permissoes ? { podeSubstituir: false, podeReexecutar: false, ...f.permissoes } : SEM_PERMISSAO,
-        fatias: (f.fatias ?? []).map((x) => ({ ...x, flagLigadoNoQaAteOProximoDeploy: x.flagLigadoNoQaAteOProximoDeploy ?? false })),
+        // E7: a API sem `Features:E7` omite `liberacao` e `flagsDeProducao`.
+        flagsDeProducao: f.flagsDeProducao ?? [],
+        permissoes: f.permissoes ? { podeSubstituir: false, podeReexecutar: false, podeLiberar: false, podeDesligar: false, podeReaplicar: false, ...f.permissoes } : SEM_PERMISSAO,
+        fatias: (f.fatias ?? []).map((x) => ({ ...x, flagLigadoNoQaAteOProximoDeploy: x.flagLigadoNoQaAteOProximoDeploy ?? false, liberacao: x.liberacao ?? null })),
         etapas: (f.etapas ?? []).map(
           (e): EntregaEtapa => ({
             ...e,
@@ -74,6 +76,16 @@ export class EntregasApiService {
   async reexecutar(entregaId: string, fluxoId: string, etapa: string, reconstruir: boolean): Promise<void> {
     const url = `${ENTREGAS}/${encodeURIComponent(entregaId)}/fluxos/${encodeURIComponent(fluxoId)}/etapas/${encodeURIComponent(etapa)}/reexecutar`;
     await firstValueFrom(this.http.post<void>(url, reconstruir ? { reconstruir: true } : {}));
+  }
+
+  /** E7c: libera as Fatias marcadas (lista vazia é permitida: conclui sem liberar nada). Motivo só na autoaprovação. 202. */
+  liberar(entregaId: string, fatias: string[], motivo?: string | null): Promise<LiberacaoDecidida> {
+    return firstValueFrom(this.http.post<LiberacaoDecidida>(`${ENTREGAS}/${encodeURIComponent(entregaId)}/liberacao`, motivo ? { fatias, motivo } : { fatias }));
+  }
+
+  /** E7c: reexecuta a Liberação da Fatia em `falha-ao-liberar`. 202. */
+  reexecutarLiberacao(entregaId: string, codigoFatia: string): Promise<LiberacaoDecidida> {
+    return firstValueFrom(this.http.post<LiberacaoDecidida>(`${ENTREGAS}/${encodeURIComponent(entregaId)}/fatias/${encodeURIComponent(codigoFatia)}/liberacao/reexecutar`, null));
   }
 }
 

@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import type { AtalhoDecidido, Entrega, EntregaEtapa, EntregaFluxo, EtapaDecidida, OrdemDoAtalho, PermissoesDoFluxo } from './entregas.tipos';
+import type { AtalhoDecidido, Entrega, EntregaEtapa, EntregaFluxo, EtapaDecidida, LiberacaoDecidida, OrdemDoAtalho, PermissoesDoFluxo } from './entregas.tipos';
 
 /**
  * Dados falsos do build `preview` (`docs/agents/padrao-frontend.md`, "Preview da Fatia"): o angular.json troca
@@ -31,6 +31,7 @@ export const ENTREGAS_DO_PREVIEW = [
   '019a0000-0000-7000-8000-0000000000ef',
   '019a0000-0000-7000-8000-0000000000f0',
   '019a0000-0000-7000-8000-0000000000f1',
+  '019a0000-0000-7000-8000-0000000000f2',
 ] as const;
 /**
  * E4c (orquestração do Fluxo): Ids de exemplo de `/entregas/<id>`. Precisam de `Features:E4c` ligada (o preview serve o
@@ -50,6 +51,12 @@ export const CENARIOS_E4C = {
   falhouComDeploys: ENTREGAS_DO_PREVIEW[15],
   falhouSemPermissao: ENTREGAS_DO_PREVIEW[16],
 } as const;
+/**
+ * E7c (tela da Liberação): precisa de `Features:E7c` ligada (o preview serve o `public/features.json` como está).
+ * - `aguardandoLiberacao`: "Publicada, aguardando Liberação", vez do Aprovador de negócio, com 2 Fatias marcáveis, 1 sem flag
+ *   e 1 `api + frontend` com um dos Fluxos ainda fora de produção.
+ */
+export const CENARIOS_E7C = { aguardandoLiberacao: ENTREGAS_DO_PREVIEW[17] } as const;
 // E3, na ordem: QA aguardando o Técnico · PRD aguardando o Publicador · HML reprovada · QA sem permissão (quem abriu) · QA com autoaprovação (MOR).
 // E3 (Atalho): Fluxo com o Publicador, qa executando, pode usar o Atalho (o cenário "qa e hml puladas pelo Atalho" é a quarta Entrega acima).
 
@@ -67,6 +74,20 @@ const fluxo = (id: string, projeto: string, etapas: EntregaEtapa[], fatias: { co
 const entrega = (n: number, estado: string, fluxos: EntregaFluxo[], vezDe: string | null = null): Entrega => ({
   id: ENTREGAS_DO_PREVIEW[n], aplicacao: APLICACAO, abertaPor: { nome: 'Pessoa de Preview' }, abertaEm: ABERTA_EM, estado, vezDe, fluxos,
 });
+
+/** E7c: a Entrega publicada que espera a Liberação (ver `CENARIOS_E7C`). */
+function cenariosE7c(): Entrega[] {
+  const aguardando = { estado: 'aguardando', semFlag: false, decididaPor: null, autoaprovacao: false };
+  const semFlag = { estado: 'liberada', semFlag: true, decididaPor: null, autoaprovacao: false };
+  const concluidas = [etapa('abertura', 'concluido'), etapa('qa', 'concluido'), etapa('hml', 'concluido'), etapa('prd', 'concluido', { pipelineUrl: `${GITLAB}/2900` })];
+  const fatias = (...f: [string, boolean, typeof aguardando][]) => f.map(([codigo, comFlag, liberacao]) => ({ codigo, comFlag, flagLigadoNoQaAteOProximoDeploy: false, liberacao }));
+  return [
+    entrega(17, 'publicada-aguardando-liberacao', [
+      { ...fluxo('f-ef2-api', 'valuto-api', concluidas, [], perm({ podeLiberar: true, podeDesligar: true, podeReaplicar: true })), fatias: fatias(['E7c', true, aguardando], ['E7d', true, aguardando], ['E7a', false, semFlag], ['E7x', true, aguardando]) },
+      { ...fluxo('f-ef2-web', 'valuto-frontend', [...concluidas.slice(0, 3), etapa('prd', 'executando')], [], perm({ podeLiberar: true })), fatias: fatias(['E7x', true, aguardando]) },
+    ], 'aprovador-de-negocio'),
+  ];
+}
 
 /** E4c: seis Entregas de exemplo da orquestração (ver `CENARIOS_E4C`). */
 function cenariosE4c(): Entrega[] {
@@ -150,6 +171,7 @@ const estaticas = (): Entrega[] => [
     fluxo('f-eb-api', 'valuto-api', [etapa('abertura', 'concluido'), etapa('qa', 'executando', { pipelineUrl: `${GITLAB}/2880` }), etapa('hml', 'nao-iniciado'), etapa('prd', 'nao-iniciado')], [], perm({ podeUsarAtalho: true })),
   ]),
   ...cenariosE4c(),
+  ...cenariosE7c(),
 ];
 
 let memoria = estaticas();
@@ -256,6 +278,25 @@ export class EntregasApiService {
     const todas = e.fluxos.flatMap((x) => x.etapas);
     e.estado = todas.some((x) => ['falhou', 'bloqueada', 'reprovada'].includes(x.estado)) ? 'bloqueada-ou-falha' : todas.some((x) => x.estado === 'aguardando-aprovacao') ? 'aguardando-aprovacao' : 'em-andamento';
     return Promise.resolve();
+  }
+
+  /** E7c: marca as Fatias como `liberando`; lista vazia conclui a Entrega sem liberar nada; Entrega fora do estado dá 409. */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- mesma assinatura do serviço real; o preview não guarda o motivo
+  liberar(entregaId: string, fatias: string[], _motivo?: string | null): Promise<LiberacaoDecidida> {
+    const e = memoria.find((x) => x.id === entregaId);
+    if (!e) return Promise.reject(new HttpErrorResponse({ status: 404, error: { errors: [{ code: 'entrega.nao-encontrada', message: 'Entrega não encontrada.', type: 'NotFound' }] } }));
+    if (e.estado !== 'publicada-aguardando-liberacao') return Promise.reject(conflito('liberacao.entrega-nao-publicada', 'A Entrega não está aguardando a Liberação; recarregue e tente de novo.'));
+    for (const f of e.fluxos.flatMap((x) => x.fatias)) if (fatias.includes(f.codigo) && f.liberacao) f.liberacao = { ...f.liberacao, estado: 'liberando' };
+    if (fatias.length === 0) e.estado = 'concluida';
+    return Promise.resolve({ entregaId, estado: fatias.length === 0 ? 'concluida' : 'liberando', fatias });
+  }
+
+  /** E7c: a Fatia em `falha-ao-liberar` volta a `liberando`; em outro estado dá 409. */
+  reexecutarLiberacao(entregaId: string, codigoFatia: string): Promise<LiberacaoDecidida> {
+    const fatia = memoria.find((x) => x.id === entregaId)?.fluxos.flatMap((x) => x.fatias).find((f) => f.codigo === codigoFatia);
+    if (!fatia?.liberacao || fatia.liberacao.estado !== 'falha-ao-liberar') return Promise.reject(conflito('liberacao.reexecucao-invalida', 'A Fatia não está em falha ao liberar; recarregue e tente de novo.'));
+    fatia.liberacao = { ...fatia.liberacao, estado: 'liberando' };
+    return Promise.resolve({ entregaId, estado: 'liberando', fatias: [codigoFatia] });
   }
 
   /** Grava a confirmação e não muda o estado da `prd` (quem a leva a `executando` é o bot, E4). */
