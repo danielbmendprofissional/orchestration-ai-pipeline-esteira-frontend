@@ -272,7 +272,7 @@ export class EntregaPage implements OnDestroy {
   protected readonly fatiasParaLiberar = computed(() => {
     const e = this.entregas.entrega();
     const marcadas = this.liberacao.selecao();
-    return e ? fatiasDaLiberacao(e).map((f) => f.codigo).filter((c) => marcadas.includes(c)) : [];
+    return e ? fatiasDaLiberacao(e).filter((f) => f.situacao === 'marcavel' && marcadas.includes(f.codigo)).map((f) => f.codigo) : [];
   });
 
   /** Notas de cada Fluxo vivo, em leitura (com E5 ligada); a chave é string para a recarga da Entrega não refazer a leitura. */

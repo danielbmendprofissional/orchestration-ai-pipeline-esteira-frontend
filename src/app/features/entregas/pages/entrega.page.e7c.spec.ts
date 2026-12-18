@@ -206,6 +206,26 @@ describe('[E7c] EntregaPage · Liberação', () => {
     expect(q<HTMLTextAreaElement>('liberar-motivo')!.value).toBe('urgência');
   });
 
+  describe('[E7c] seleção desatualizada após recarga', () => {
+    it('Fatia marcada que deixou de ser marcável não entra na gaveta nem no envio', async () => {
+      const fx = await montar(entrega());
+      await marcar(fx, 'E7c');
+      await marcar(fx, 'E7d');
+      const liberada = { estado: 'liberada', semFlag: false, decididaPor: 'Rita', autoaprovacao: false };
+      api.obter.mockResolvedValue(entrega({}, fluxo({ fatias: [{ codigo: 'E7c', comFlag: true, flagLigadoNoQaAteOProximoDeploy: false, liberacao: liberada }, { codigo: 'E7d', comFlag: true, flagLigadoNoQaAteOProximoDeploy: false, liberacao: aguardando }] })));
+      eventos.next({ tipo: 'entrega.atualizada', aplicacaoId: 'a1', entregaId: 'e1', fluxoId: 'f1', etapa: 'prd', estado: 'concluido' });
+      await vi.advanceTimersByTimeAsync(1500);
+      await ciclo(fx);
+
+      q('liberar-selecionadas')!.click();
+      await ciclo(fx);
+      expect(qa('liberar-item').map((i) => i.textContent)).toEqual([expect.stringContaining('E7d')]);
+      q('liberar-confirmar')!.click();
+      await ciclo(fx);
+      expect(api.liberar).toHaveBeenCalledWith('e1', ['E7d'], null);
+    });
+  });
+
   it('escapa decididaPor, nome de Fatia e de Projeto (texto puro, sem criar elementos)', async () => {
     const liberada = { estado: 'liberada', semFlag: false, decididaPor: '<img src=x onerror=alert(1)>', autoaprovacao: false };
     await montar(entrega({ estado: 'concluida' }, fluxo({ projeto: { id: 'p1', nome: '<b>api</b>' }, fatias: [{ codigo: '<i>E7</i>', comFlag: true, flagLigadoNoQaAteOProximoDeploy: false, liberacao: liberada }] })));
