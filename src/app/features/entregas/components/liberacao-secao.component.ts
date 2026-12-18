@@ -1,7 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideArrowRight, lucideCircleCheck, lucideLayers, lucideLock, lucideMinus, lucideRocket } from '@ng-icons/lucide';
-import { MOTIVO_DA_FATIA_EM_DOIS_FLUXOS, MOTIVO_DO_LIBERAR_DESATIVADO, fatiasDaLiberacao, podeLiberar } from '../liberacao-secao.apresentacao';
+import {
+  lucideArrowRight, lucideCircleCheck, lucideCircleHelp, lucideCircleX, lucideClock, lucideLayers, lucideLoaderCircle, lucideLock, lucideMinus,
+  lucidePower, lucideRocket, lucideRotateCcw, lucideToggleLeft, lucideToggleRight, lucideTrash2, lucideTriangleAlert,
+} from '@ng-icons/lucide';
+import { CLASSES_DO_TOM } from '../entregas.apresentacao';
+import {
+  MOTIVO_DA_FATIA_EM_DOIS_FLUXOS, MOTIVO_DE_DESLIGAR_DESATIVADO, MOTIVO_DE_REAPLICAR_DESATIVADO, MOTIVO_DE_REEXECUTAR_DESATIVADO,
+  MOTIVO_DO_EXCLUIR_DESATIVADO, MOTIVO_DO_LIBERAR_DESATIVADO, fatiasDaLiberacao, podeLiberar, rotuloDaLiberacao,
+} from '../liberacao-secao.apresentacao';
 import type { Entrega } from '../entregas.tipos';
 import type { VisaoDasNotas } from '../notas.tipos';
 import { NotasDeEntregaComponent } from './notas-de-entrega.component';
@@ -24,7 +31,12 @@ const BOTAO_PRIMARIO = 'inline-flex h-8 items-center gap-1.5 rounded-md bg-brand
   selector: 'est-liberacao-secao',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgIcon, NotasDeEntregaComponent],
-  providers: [provideIcons({ lucideArrowRight, lucideCircleCheck, lucideLayers, lucideLock, lucideMinus, lucideRocket })],
+  providers: [
+    provideIcons({
+      lucideArrowRight, lucideCircleCheck, lucideCircleHelp, lucideCircleX, lucideClock, lucideLayers, lucideLoaderCircle, lucideLock, lucideMinus,
+      lucidePower, lucideRocket, lucideRotateCcw, lucideToggleLeft, lucideToggleRight, lucideTrash2, lucideTriangleAlert,
+    }),
+  ],
   template: `
     <section class="mt-6 rounded-lg border border-line bg-surface-1 p-4 shadow-edge" aria-labelledby="titulo-liberacao" data-testid="liberacao-secao">
       <h3 id="titulo-liberacao" class="flex items-center gap-2 text-sm font-semibold text-fg">
@@ -72,9 +84,73 @@ const BOTAO_PRIMARIO = 'inline-flex h-8 items-center gap-1.5 rounded-md bg-brand
             } @else if (f.situacao === 'espera-fluxos') {
               <span [id]="'espera-' + f.codigo" data-testid="fatia-espera" class="inline-flex items-center gap-1.5 text-2xs text-run-fg"><ng-icon name="lucideLock" size="14" aria-hidden="true" />espera os dois Fluxos em produção</span>
             }
+            @if (f.situacao !== 'sem-flag') {
+              @if (f.liberacao; as l) {
+                <span data-testid="estado-liberacao" class="inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-2xs font-semibold shadow-edge" [class]="classes(rotulo(l.estado).tom)">
+                  <ng-icon [name]="rotulo(l.estado).icone" size="14" aria-hidden="true" [class.motion-safe:animate-spin]="rotulo(l.estado).gira" />{{ rotulo(l.estado).texto }}
+                </span>
+                @if (l.decididaPor) {
+                  <span data-testid="liberacao-decidida" class="text-2xs text-fg-muted [overflow-wrap:anywhere]">
+                    por {{ l.decididaPor }}@if (l.autoaprovacao) { · <strong class="text-run-fg">autoaprovação</strong> }
+                  </span>
+                }
+              }
+              <ul class="flex basis-full flex-wrap gap-x-4 gap-y-1" [attr.aria-label]="'Flag de ' + f.codigo + ' por Ambiente'">
+                @for (a of f.ambientes; track a.ambiente) {
+                  <li data-testid="flag-ambiente" class="inline-flex items-center gap-1.5 text-2xs text-fg-2">
+                    <span class="font-mono font-semibold uppercase">{{ a.ambiente }}</span>{{ " " }}
+                    <ng-icon [name]="a.icone" size="14" aria-hidden="true" [class.motion-safe:animate-spin]="a.gira" />{{ a.texto }}
+                  </li>
+                }
+              </ul>
+              @if (f.flagComProblema) {
+                <p data-testid="aviso-divergencia" class="flex basis-full items-start gap-2 rounded-lg border border-run-line bg-run-soft px-3 py-2 text-2xs text-fg-2">
+                  <ng-icon name="lucideTriangleAlert" size="14" class="mt-0.5 shrink-0" aria-hidden="true" />
+                  <span>O flag de produção desta Fatia diverge do que a Esteira registrou, ou a última aplicação falhou. Reaplicar só repete a aplicação; não corrige mais nada.</span>
+                </p>
+              }
+              @if (f.liberacao; as l) {
+                <div class="flex basis-full flex-wrap justify-end gap-2">
+                  @if (l.estado === 'falha-ao-liberar') {
+                    <button type="button" data-testid="reexecutar-fatia" [class]="botao" [disabled]="enviando() || !f.podeLiberar" [attr.title]="f.podeLiberar ? null : motivoReexecutar" [attr.aria-describedby]="f.podeLiberar ? null : 'motivo-reexecutar-' + f.codigo" (click)="pedir('reexecutar', f.codigo)">
+                      <ng-icon name="lucideRotateCcw" size="14" aria-hidden="true" />Reexecutar
+                    </button>
+                    @if (!f.podeLiberar) { <span [id]="'motivo-reexecutar-' + f.codigo" class="sr-only">{{ motivoReexecutar }}</span> }
+                  }
+                  @if (f.flagComProblema) {
+                    <button type="button" data-testid="reaplicar-fatia" [class]="botao" [disabled]="enviando() || !f.podeReaplicar" [attr.title]="f.podeReaplicar ? null : motivoReaplicar" [attr.aria-describedby]="f.podeReaplicar ? null : 'motivo-reaplicar-' + f.codigo" (click)="pedir('reaplicar', f.codigo)">
+                      <ng-icon name="lucideRotateCcw" size="14" aria-hidden="true" />Reaplicar
+                    </button>
+                    @if (!f.podeReaplicar) { <span [id]="'motivo-reaplicar-' + f.codigo" class="sr-only">{{ motivoReaplicar }}</span> }
+                  }
+                  @if (l.estado === 'liberada' || l.estado === 'falha-ao-liberar') {
+                    <button type="button" data-testid="desligar-fatia" [class]="botao" [disabled]="enviando() || !f.podeDesligar" [attr.title]="f.podeDesligar ? null : motivoDesligar" [attr.aria-describedby]="f.podeDesligar ? null : 'motivo-desligar-' + f.codigo" (click)="desligar.emit(f.codigo)">
+                      <ng-icon name="lucidePower" size="14" aria-hidden="true" />Desligar
+                    </button>
+                    @if (!f.podeDesligar) { <span [id]="'motivo-desligar-' + f.codigo" class="sr-only">{{ motivoDesligar }}</span> }
+                  }
+                </div>
+              }
+              @if (confirmando(); as c) {
+                @if (c.codigo === f.codigo) {
+                  <div data-testid="confirmar-acao" role="group" [attr.aria-label]="'Confirmar ' + c.acao" class="flex basis-full flex-wrap items-center justify-end gap-2 rounded-lg border border-line-strong bg-surface-1 px-3 py-2">
+                    <span class="mr-auto text-sm text-fg-2">{{ c.acao === 'reexecutar' ? 'Reexecutar a Liberação de' : 'Reaplicar o flag de' }} <span class="font-mono">{{ f.codigo }}</span>?</span>
+                    <button type="button" data-testid="confirmar-acao-cancelar" [class]="botao" (click)="confirmando.set(null)">Cancelar</button>
+                    <button type="button" data-testid="confirmar-acao-ok" [class]="botaoPrimario" [disabled]="enviando()" (click)="confirmar(c)">{{ c.acao === 'reexecutar' ? 'Reexecutar' : 'Reaplicar' }}</button>
+                  </div>
+                }
+              }
+            }
           </li>
         }
       </ul>
+
+      <div class="mt-4 flex flex-wrap justify-end gap-2">
+        <button type="button" data-testid="excluir-liberacao" [class]="botao" disabled [attr.title]="motivoExcluir" aria-describedby="motivo-excluir">
+          <ng-icon name="lucideTrash2" size="14" aria-hidden="true" />Excluir
+        </button>
+        <span id="motivo-excluir" class="sr-only">{{ motivoExcluir }}</span>
+      </div>
 
       <h4 class="mt-5 flex items-center gap-2 text-2xs font-semibold uppercase tracking-wide text-fg-muted">
         <ng-icon name="lucideArrowRight" size="14" aria-hidden="true" />Ordem da Liberação
@@ -118,15 +194,41 @@ export class LiberacaoSecaoComponent {
   /** Códigos marcados (o estado vive no serviço da tela). */
   readonly selecao = input<string[]>([]);
 
+  /** Uma chamada em andamento (serviço da tela): as ações ficam desativadas. */
+  readonly enviando = input(false);
+
   readonly alternar = output<string>();
   readonly selecionarTodas = output<void>();
   /** Pede a gaveta de confirmação (lista cheia ou vazia, conforme a seleção). */
   readonly liberar = output<void>();
+  /** Pedem a ação sobre a Fatia (a page abre a gaveta de Desligar e chama o serviço com `entrega.aplicacao.id`). */
+  readonly desligar = output<string>();
+  /** Reexecutar já confirmado na própria seção. */
+  readonly reexecutar = output<string>();
+  /** Reaplicar já confirmado na própria seção. */
+  readonly reaplicar = output<string>();
 
   protected readonly botao = BOTAO;
   protected readonly botaoPrimario = BOTAO_PRIMARIO;
   protected readonly motivoDesativado = MOTIVO_DO_LIBERAR_DESATIVADO;
+  protected readonly motivoDesligar = MOTIVO_DE_DESLIGAR_DESATIVADO;
+  protected readonly motivoReaplicar = MOTIVO_DE_REAPLICAR_DESATIVADO;
+  protected readonly motivoReexecutar = MOTIVO_DE_REEXECUTAR_DESATIVADO;
+  protected readonly motivoExcluir = MOTIVO_DO_EXCLUIR_DESATIVADO;
+  protected readonly rotulo = rotuloDaLiberacao;
+  protected readonly classes = (tom: keyof typeof CLASSES_DO_TOM) => CLASSES_DO_TOM[tom];
+  /** Confirmação simples de Reexecutar/Reaplicar, na própria Fatia. */
+  protected readonly confirmando = signal<{ acao: 'reexecutar' | 'reaplicar'; codigo: string } | null>(null);
   protected readonly motivoDoisFluxos = MOTIVO_DA_FATIA_EM_DOIS_FLUXOS;
+
+  protected pedir(acao: 'reexecutar' | 'reaplicar', codigo: string): void {
+    this.confirmando.set({ acao, codigo });
+  }
+
+  protected confirmar(c: { acao: 'reexecutar' | 'reaplicar'; codigo: string }): void {
+    this.confirmando.set(null);
+    (c.acao === 'reexecutar' ? this.reexecutar : this.reaplicar).emit(c.codigo);
+  }
 
   protected readonly fatias = computed(() => fatiasDaLiberacao(this.entrega()));
   protected readonly temMarcaveis = computed(() => this.fatias().some((f) => f.situacao === 'marcavel'));
