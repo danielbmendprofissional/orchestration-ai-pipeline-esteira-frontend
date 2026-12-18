@@ -125,6 +125,19 @@ describe('[E7c] LiberacaoDaEntregaService', () => {
     expect(s.erro()).toBeNull();
   });
 
+  describe('[E7c] ação aceita e recarga falha', () => {
+    it('devolve true, limpa a seleção e não mostra o erro genérico de ação', async () => {
+      entregas.recarregar.mockRejectedValueOnce(new HttpErrorResponse({ status: 500 }));
+      const s = servico();
+      s.alternar('A');
+      expect(await s.liberar('e1', ['A'], null)).toBe(true);
+      expect(entregasApi.liberar).toHaveBeenCalledTimes(1);
+      expect(s.selecao()).toEqual([]);
+      expect(s.erro()).not.toBe('Não foi possível concluir a ação. Tente de novo.');
+      expect(s.enviando()).toBe(false);
+    });
+  });
+
   it('erro sem corpo da API usa o texto genérico; desligar também devolve a mensagem', async () => {
     flagApi.desligarFlag.mockRejectedValueOnce(new HttpErrorResponse({ status: 500 }));
     const s = servico();

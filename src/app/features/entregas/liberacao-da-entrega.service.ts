@@ -75,16 +75,27 @@ export class LiberacaoDaEntregaService {
     this.enviando$.set(true);
     this.erro$.set(null);
     try {
-      await chamada();
-      await this.injector.get(EntregasService).recarregar();
+      try {
+        await chamada();
+      } catch (erro) {
+        const primeiro = errosDaResposta(erro)[0];
+        this.erro$.set(primeiro?.message || GENERICO);
+        if (primeiro && CODES_DE_ESTADO_VELHO.includes(primeiro.code)) await this.recarregarSemFalhar();
+        return false;
+      }
+      // Ação aceita: falha só na recarga não a desfaz (o usuário não deve reenviar); o tempo real/próxima leitura alcança o estado.
+      await this.recarregarSemFalhar();
       return true;
-    } catch (erro) {
-      const primeiro = errosDaResposta(erro)[0];
-      this.erro$.set(primeiro?.message || GENERICO);
-      if (primeiro && CODES_DE_ESTADO_VELHO.includes(primeiro.code)) await this.injector.get(EntregasService).recarregar();
-      return false;
     } finally {
       this.enviando$.set(false);
+    }
+  }
+
+  private async recarregarSemFalhar(): Promise<void> {
+    try {
+      await this.injector.get(EntregasService).recarregar();
+    } catch {
+      // ignorado de propósito: ver `enviar`
     }
   }
 }
