@@ -120,3 +120,57 @@ const DEPLOY: Record<string, RotuloDeEstado> = {
 };
 /** Estado do Deploy de um Destino (E4c): ícone + texto + tom. */
 export const rotuloDoDeploy = (estado: string): RotuloDeEstado => DEPLOY[estado] ?? DESCONHECIDO(estado);
+
+/** E7c: estado do flag de uma Fatia em um Ambiente: ícone + texto + tom (nunca só cor). */
+export interface EstadoDoFlagNoAmbiente extends RotuloDeEstado {
+  ambiente: 'qa' | 'hml' | 'prd';
+  ligado: boolean;
+}
+interface FluxoComFlags { etapas: readonly { etapa: string; estado: string }[]; flagsDeProducao?: readonly { fatia: string; ligado: boolean; estado: string; divergente: boolean }[] | null }
+
+const LIGADO: RotuloDeEstado = { texto: 'Ligado', icone: 'lucideToggleRight', tom: 'verde' };
+const DESLIGADO: RotuloDeEstado = { texto: 'Desligado', icone: 'lucideToggleLeft', tom: 'neutro' };
+const SEM_FLAG: RotuloDeEstado = { texto: 'Sem flag', icone: 'lucideMinus', tom: 'neutro' };
+
+/**
+ * E7c: `qa` e `hml` são derivados do Fluxo (Fatia selecionada nele + Etapa concluída, sem campo novo); `prd` vem de
+ * `flagsDeProducao` (`ligado`, `estado`, `divergente`). Fatia sem flag aparece "Sem flag" nos três.
+ */
+export function estadoDoFlagPorAmbiente(fluxo: FluxoComFlags, fatia: { codigo: string; comFlag: boolean }): EstadoDoFlagNoAmbiente[] {
+  const ambientes = ['qa', 'hml', 'prd'] as const;
+  if (!fatia.comFlag) return ambientes.map((ambiente) => ({ ambiente, ligado: false, ...SEM_FLAG }));
+  const concluida = (n: string) => fluxo.etapas.find((e) => e.etapa === n)?.estado === 'concluido';
+  const derivado = (ambiente: 'qa' | 'hml'): EstadoDoFlagNoAmbiente => ({ ambiente, ligado: concluida(ambiente), ...(concluida(ambiente) ? LIGADO : DESLIGADO) });
+  const flag = fluxo.flagsDeProducao?.find((f) => f.fatia === fatia.codigo);
+  let prd: RotuloDeEstado = DESLIGADO;
+  if (flag) {
+    if (flag.estado === 'aplicando') prd = { texto: 'Aplicando', icone: 'lucideLoaderCircle', tom: 'azul', gira: true };
+    else if (flag.estado === 'falhou') prd = { texto: 'Falhou', icone: 'lucideCircleX', tom: 'vermelho' };
+    else if (flag.ligado) prd = LIGADO;
+    if (flag.divergente) prd = { texto: `${prd.texto}, divergente`, icone: 'lucideTriangleAlert', tom: 'ambar' };
+  }
+  return [derivado('qa'), derivado('hml'), { ambiente: 'prd', ligado: !!flag?.ligado, ...prd }];
+}
+
+interface FatiaMarcavel { codigo: string; comFlag: boolean; liberacao?: { estado: string; semFlag: boolean } | null }
+interface EntregaMarcavel { fluxos: readonly { estado?: string; fatias: readonly FatiaMarcavel[]; etapas: readonly { etapa: string; estado: string }[] }[] }
+
+/**
+ * E7c: códigos das Fatias que a caixa deixa marcar, na ordem da Entrega: com flag, `liberacao.estado = aguardando` e, se a
+ * Fatia está em mais de um Fluxo vivo (`api + frontend`), todos com o `prd` concluído. Só estado visível; a ordem e as
+ * travas de dependência são da API.
+ */
+export function fatiasMarcaveis(entrega: EntregaMarcavel): string[] {
+  const vivos = entrega.fluxos.filter((f) => f.estado !== 'superado');
+  const prontoEmPrd = (f: { etapas: readonly { etapa: string; estado: string }[] }) => f.etapas.find((e) => e.etapa === 'prd')?.estado === 'concluido';
+  const codigos: string[] = [];
+  for (const fluxo of vivos) {
+    for (const fatia of fluxo.fatias) {
+      if (codigos.includes(fatia.codigo)) continue;
+      if (!fatia.comFlag || fatia.liberacao?.semFlag || fatia.liberacao?.estado !== 'aguardando') continue;
+      const fluxosDaFatia = vivos.filter((f) => f.fatias.some((x) => x.codigo === fatia.codigo));
+      if (fluxosDaFatia.every(prontoEmPrd)) codigos.push(fatia.codigo);
+    }
+  }
+  return codigos;
+}
