@@ -32,7 +32,14 @@ const ENTREGA: Record<string, RotuloDeEstado> = {
   'aguardando-aprovacao': { texto: 'Aguardando aprovação', icone: 'lucideClock', tom: 'ambar' },
   'em-andamento': { texto: 'Em andamento', icone: 'lucideLoaderCircle', tom: 'azul', gira: true },
   superada: { texto: 'Superada', icone: 'lucideSkipForward', tom: 'neutro' },
+  /** E7c: publicada em produção, a Liberação espera o Aprovador de negócio. */
+  'publicada-aguardando-liberacao': { texto: 'Aguardando Liberação', icone: 'lucideClock', tom: 'ambar' },
+  concluida: { texto: 'Concluída', icone: 'lucideCircleCheck', tom: 'verde' },
 };
+
+const VEZ: Record<string, string> = { 'aprovador-de-negocio': 'Aprovador de negócio' };
+/** Quem tem a vez de agir (E7c traz `aprovador-de-negocio`); o que não é conhecido aparece como veio. */
+export const rotuloDaVez = (vez: string): string => VEZ[vez] ?? vez;
 
 /** Texto sob o estado da Entrega `superada` (ADR-0025): a API só devolve esse estado com `Features:E4`. */
 export const TEXTO_DA_ENTREGA_SUPERADA = 'Entrega superada: um Artefato mais novo tomou o QA; as Fatias voltaram a Prontas para Entrega.';

@@ -32,6 +32,11 @@ export const ENTREGAS_DO_PREVIEW = [
   '019a0000-0000-7000-8000-0000000000f0',
   '019a0000-0000-7000-8000-0000000000f1',
   '019a0000-0000-7000-8000-0000000000f2',
+  '019a0000-0000-7000-8000-0000000000f3',
+  '019a0000-0000-7000-8000-0000000000f4',
+  '019a0000-0000-7000-8000-0000000000f5',
+  '019a0000-0000-7000-8000-0000000000f6',
+  '019a0000-0000-7000-8000-0000000000f7',
 ] as const;
 /**
  * E4c (orquestração do Fluxo): Ids de exemplo de `/entregas/<id>`. Precisam de `Features:E4c` ligada (o preview serve o
@@ -55,8 +60,20 @@ export const CENARIOS_E4C = {
  * E7c (tela da Liberação): precisa de `Features:E7c` ligada (o preview serve o `public/features.json` como está).
  * - `aguardandoLiberacao`: "Publicada, aguardando Liberação", vez do Aprovador de negócio, com 2 Fatias marcáveis, 1 sem flag
  *   e 1 `api + frontend` com um dos Fluxos ainda fora de produção.
+ * - `semPermissao`: o mesmo, sem `podeLiberar`/`podeDesligar`/`podeReaplicar` (botões desativados com o motivo no title).
+ * - `liberando`: a Liberação aceita, Fatias em `liberando` (spinner) e uma ainda aguardando.
+ * - `liberadaDivergente`: Fatia liberada com o flag de produção `divergente` (Reaplicar e Desligar).
+ * - `falhaAoLiberar`: Fatia em `falha-ao-liberar` (Reexecutar e Desligar).
+ * - `concluida`: Entrega `concluida`, Fatias liberadas e uma sem flag.
  */
-export const CENARIOS_E7C = { aguardandoLiberacao: ENTREGAS_DO_PREVIEW[17] } as const;
+export const CENARIOS_E7C = {
+  aguardandoLiberacao: ENTREGAS_DO_PREVIEW[17],
+  semPermissao: ENTREGAS_DO_PREVIEW[18],
+  liberando: ENTREGAS_DO_PREVIEW[19],
+  liberadaDivergente: ENTREGAS_DO_PREVIEW[20],
+  falhaAoLiberar: ENTREGAS_DO_PREVIEW[21],
+  concluida: ENTREGAS_DO_PREVIEW[22],
+} as const;
 // E3, na ordem: QA aguardando o Técnico · PRD aguardando o Publicador · HML reprovada · QA sem permissão (quem abriu) · QA com autoaprovação (MOR).
 // E3 (Atalho): Fluxo com o Publicador, qa executando, pode usar o Atalho (o cenário "qa e hml puladas pelo Atalho" é a quarta Entrega acima).
 
@@ -75,17 +92,30 @@ const entrega = (n: number, estado: string, fluxos: EntregaFluxo[], vezDe: strin
   id: ENTREGAS_DO_PREVIEW[n], aplicacao: APLICACAO, abertaPor: { nome: 'Pessoa de Preview' }, abertaEm: ABERTA_EM, estado, vezDe, fluxos,
 });
 
-/** E7c: a Entrega publicada que espera a Liberação (ver `CENARIOS_E7C`). */
+/** E7c: a Entrega publicada que espera a Liberação e as variações por estado (ver `CENARIOS_E7C`). */
 function cenariosE7c(): Entrega[] {
-  const aguardando = { estado: 'aguardando', semFlag: false, decididaPor: null, autoaprovacao: false };
-  const semFlag = { estado: 'liberada', semFlag: true, decididaPor: null, autoaprovacao: false };
+  type Lib = NonNullable<EntregaFluxo['fatias'][number]['liberacao']>;
+  const lib = (estado: string, decididaPor: string | null = null, semFlag = false): Lib => ({ estado, semFlag, decididaPor, autoaprovacao: false });
+  const aguardando = lib('aguardando');
+  const semFlag = lib('liberada', null, true);
   const concluidas = [etapa('abertura', 'concluido'), etapa('qa', 'concluido'), etapa('hml', 'concluido'), etapa('prd', 'concluido', { pipelineUrl: `${GITLAB}/2900` })];
-  const fatias = (...f: [string, boolean, typeof aguardando][]) => f.map(([codigo, comFlag, liberacao]) => ({ codigo, comFlag, flagLigadoNoQaAteOProximoDeploy: false, liberacao }));
+  const fatias = (...f: [string, boolean, Lib][]) => f.map(([codigo, comFlag, liberacao]) => ({ codigo, comFlag, flagLigadoNoQaAteOProximoDeploy: false, liberacao }));
+  const TUDO = { podeLiberar: true, podeDesligar: true, podeReaplicar: true };
+  /** Dois Fluxos: api em produção e frontend (opcionalmente) ainda fora dela. */
+  const cenario = (n: number, estado: string, permissoes: Partial<PermissoesDoFluxo>, api: [string, boolean, Lib][], opcoes: { web?: [string, boolean, Lib][]; webEmProducao?: boolean; flags?: { fatia: string; ligado: boolean; estado: string; divergente: boolean }[]; vez?: string | null } = {}): Entrega => {
+    const web = opcoes.web ?? [];
+    const fluxos: EntregaFluxo[] = [{ ...fluxo(`f-${n}-api`, 'valuto-api', concluidas, [], perm(permissoes)), fatias: fatias(...api), flagsDeProducao: opcoes.flags ?? [] }];
+    if (web.length) fluxos.push({ ...fluxo(`f-${n}-web`, 'valuto-frontend', opcoes.webEmProducao ? concluidas : [...concluidas.slice(0, 3), etapa('prd', 'executando')], [], perm(permissoes)), fatias: fatias(...web) });
+    return entrega(n, estado, fluxos, opcoes.vez === undefined ? 'aprovador-de-negocio' : opcoes.vez);
+  };
+  const quatro: [string, boolean, Lib][] = [['E7c', true, aguardando], ['E7d', true, aguardando], ['E7a', false, semFlag], ['E7x', true, aguardando]];
   return [
-    entrega(17, 'publicada-aguardando-liberacao', [
-      { ...fluxo('f-ef2-api', 'valuto-api', concluidas, [], perm({ podeLiberar: true, podeDesligar: true, podeReaplicar: true })), fatias: fatias(['E7c', true, aguardando], ['E7d', true, aguardando], ['E7a', false, semFlag], ['E7x', true, aguardando]) },
-      { ...fluxo('f-ef2-web', 'valuto-frontend', [...concluidas.slice(0, 3), etapa('prd', 'executando')], [], perm({ podeLiberar: true })), fatias: fatias(['E7x', true, aguardando]) },
-    ], 'aprovador-de-negocio'),
+    cenario(17, 'publicada-aguardando-liberacao', TUDO, quatro, { web: [['E7x', true, aguardando]] }),
+    cenario(18, 'publicada-aguardando-liberacao', {}, quatro, { web: [['E7x', true, aguardando]] }),
+    cenario(19, 'publicada-aguardando-liberacao', TUDO, [['E7c', true, lib('liberando', 'Rita Alves')], ['E7d', true, lib('liberando', 'Rita Alves')], ['E7a', false, semFlag], ['E7x', true, aguardando]], { web: [['E7x', true, aguardando]], webEmProducao: true }),
+    cenario(20, 'publicada-aguardando-liberacao', TUDO, [['E7c', true, lib('liberada', 'Rita Alves')], ['E7d', true, aguardando], ['E7a', false, semFlag]], { flags: [{ fatia: 'E7c', ligado: false, estado: 'aplicado', divergente: true }] }),
+    cenario(21, 'publicada-aguardando-liberacao', TUDO, [['E7c', true, lib('falha-ao-liberar', 'Rita Alves')], ['E7d', true, lib('liberada', 'Rita Alves')], ['E7a', false, semFlag]], { flags: [{ fatia: 'E7d', ligado: true, estado: 'aplicado', divergente: false }] }),
+    cenario(22, 'concluida', TUDO, [['E7c', true, lib('liberada', 'Rita Alves')], ['E7d', true, lib('liberada', 'Rita Alves')], ['E7a', false, semFlag]], { vez: null, flags: [{ fatia: 'E7c', ligado: true, estado: 'aplicado', divergente: false }, { fatia: 'E7d', ligado: true, estado: 'aplicado', divergente: false }] }),
   ];
 }
 
