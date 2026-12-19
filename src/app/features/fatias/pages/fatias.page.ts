@@ -3,7 +3,10 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideCircleAlert, lucideListChecks, lucideMonitor, lucideSearch, lucideServer, lucideX } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { FeatureFlagsService } from '../../../core/config/feature-flags.service';
+import { DesligarGavetaComponent } from '../../entregas/components/desligar-gaveta.component';
 import { AtualizarFatiasComponent } from '../components/atualizar-fatias.component';
+import { ExcluirGavetaComponent } from '../components/excluir-gaveta.component';
+import { LiberarDepoisGavetaComponent } from '../components/liberar-depois-gaveta.component';
 import { FatiaGavetaComponent, type AvisoDaGaveta } from '../components/fatia-gaveta.component';
 import { FatiasAvisosComponent } from '../components/fatias-avisos.component';
 import { FatiasPaginacaoComponent } from '../components/fatias-paginacao.component';
@@ -14,12 +17,14 @@ import { AprovarDialogoComponent } from '../components/aprovar-dialogo.component
 import type { ErroDaDecisao, MrParaAprovar } from '../components/decisao-dialogo.tipos';
 import { ReabrirDialogoComponent } from '../components/reabrir-dialogo.component';
 import { ReprovarDialogoComponent } from '../components/reprovar-dialogo.component';
-import { FatiasService, type ResultadoDaDecisao } from '../fatias.service';
-import type { Aba, AcaoDaFatia, FatiaDoPainel, ProjetoFiltro } from '../fatias.tipos';
+import { FatiasService, type ResultadoDaDecisao, type ResultadoDaLiberacao } from '../fatias.service';
+import { ABAS_DA_E7B, type Aba, type AcaoDaFatia, type FatiaDoPainel, type ProjetoFiltro } from '../fatias.tipos';
 
 const ABAS: { id: Aba; rotulo: string; vazio: string }[] = [
   { id: 'andamento', rotulo: 'Em andamento', vazio: 'Quando uma Fatia ganhar spec, entrar em execução ou em revisão, ela aparece aqui.' },
   { id: 'prontas', rotulo: 'Prontas para Entrega', vazio: 'Quando uma Fatia for mergeada, ela espera aqui pela Entrega.' },
+  { id: 'aguardando', rotulo: 'Aguardando liberação', vazio: 'Quando uma Entrega for publicada sem liberar todas as Fatias, as que esperam aparecem aqui.' },
+  { id: 'liberadas', rotulo: 'Liberadas', vazio: 'As Fatias liberadas, liberando ou com falha ao liberar aparecem aqui.' },
   { id: 'todas', rotulo: 'Todas', vazio: 'Nenhuma Fatia foi lida do GitLab ainda.' },
 ];
 const PROJETOS: { id: ProjetoFiltro; rotulo: string; icone: string }[] = [
@@ -48,6 +53,9 @@ const MAXIMO_RECENTES = 5;
     AprovarDialogoComponent,
     ReprovarDialogoComponent,
     ReabrirDialogoComponent,
+    LiberarDepoisGavetaComponent,
+    ExcluirGavetaComponent,
+    DesligarGavetaComponent,
   ],
   providers: [provideIcons({ lucideCircleAlert, lucideListChecks, lucideMonitor, lucideSearch, lucideServer, lucideX })],
   template: `
@@ -97,7 +105,7 @@ const MAXIMO_RECENTES = 5;
     <section class="mt-4 rounded-xl border border-line bg-surface-1 shadow-edge" aria-label="Fatias">
       <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-5 pt-2">
         <div role="tablist" aria-label="Estado das Fatias" class="flex flex-wrap gap-5">
-          @for (a of abas; track a.id) {
+          @for (a of abasVisiveis(); track a.id) {
             <button
               type="button"
               role="tab"
@@ -110,7 +118,7 @@ const MAXIMO_RECENTES = 5;
               (click)="dominio.selecionarAba(a.id)"
               (keydown.arrowright)="moverAba(1, $event)"
               (keydown.arrowleft)="moverAba(-1, $event)"
-            >{{ a.rotulo }}</button>
+            >{{ a.rotulo }}@if (a.id === 'aguardando' && dominio.contagemAguardando() !== null) { ({{ dominio.contagemAguardando() }}) }</button>
           }
         </div>
         <est-atualizar-fatias
@@ -149,6 +157,12 @@ const MAXIMO_RECENTES = 5;
               [itens]="dominio.itens()"
               [mostrarAplicacao]="mostrarAplicacao()"
               [acoes]="acoesPorLinha()"
+              [enviando]="dominio.enviando() !== null"
+              (liberar)="abrirLiberacao('liberar', $event)"
+              (excluir)="abrirLiberacao('excluir', $event)"
+              (desligar)="abrirLiberacao('desligar', $event)"
+              (reexecutarLiberacao)="gesto($event, 'reexecutar')"
+              (reaplicar)="gesto($event, 'reaplicar')"
               (abrir)="abrirGaveta($event)"
               (decidir)="decidir($event)"
             />
@@ -196,6 +210,35 @@ const MAXIMO_RECENTES = 5;
       (tentarDeNovo)="abrirGaveta(selecionada()!)"
     />
 
+    <est-liberar-depois-gaveta
+      [aberta]="gavetaDeLiberacao() === 'liberar'"
+      [codigo]="alvoLiberacao()?.codigo ?? ''"
+      [titulo]="alvoLiberacao()?.titulo ?? ''"
+      [repositorios]="alvoLiberacao()?.repositorios ?? []"
+      [pedeMotivo]="pedeMotivo()"
+      [enviando]="dominio.enviando() !== null"
+      [erro]="erroDaLiberacao()"
+      (confirmar)="liberarDepois($event)"
+      (cancelar)="fecharLiberacao()"
+    />
+    <est-excluir-gaveta
+      [aberta]="gavetaDeLiberacao() === 'excluir'"
+      [codigo]="alvoLiberacao()?.codigo ?? ''"
+      [titulo]="alvoLiberacao()?.titulo ?? ''"
+      [enviando]="dominio.enviando() !== null"
+      [erro]="erroDaLiberacao()"
+      (confirmar)="excluir($event)"
+      (cancelar)="fecharLiberacao()"
+    />
+    <est-desligar-gaveta
+      [aberta]="gavetaDeLiberacao() === 'desligar'"
+      [fatia]="alvoLiberacao()?.codigo ?? ''"
+      [enviando]="dominio.enviando() !== null"
+      [erro]="erroDaLiberacao()"
+      (confirmar)="desligar($event)"
+      (cancelar)="fecharLiberacao()"
+    />
+
     <est-reprovar-dialogo
       [aberto]="dialogo() === 'reprovar'"
       [codigo]="alvo()?.codigo ?? ''"
@@ -226,7 +269,8 @@ export class FatiasPage implements OnInit {
   protected readonly dominio = inject(FatiasService);
   /** Só com `Features:X1` ligado a Auditoria existe: a gaveta mostra "ver na auditoria". */
   protected readonly auditoriaLigada = inject(FeatureFlagsService).isEnabled('X1');
-  protected readonly abas = ABAS;
+  /** As abas novas (E7b) só existem com `Features:E7b`. */
+  protected readonly abasVisiveis = computed(() => ABAS.filter((a) => !ABAS_DA_E7B.includes(a.id) || this.dominio.abasNovasLigadas()));
   protected readonly projetos = PROJETOS;
   /** Aplicações escolhidas há pouco, só nesta sessão da página (nada no navegador). */
   protected readonly recentes = signal<string[]>([]);
@@ -349,12 +393,67 @@ export class FatiasPage implements OnInit {
     }
   }
 
+  // liberar depois, excluir e desligar (E7b): gavetas da página; a regra e as chamadas ficam no `FatiasService`
+  protected readonly gavetaDeLiberacao = signal<'liberar' | 'excluir' | 'desligar' | null>(null);
+  /** Última Fatia escolhida; não zera ao fechar para o título não piscar na animação de saída. */
+  protected readonly alvoLiberacao = signal<FatiaDoPainel | null>(null);
+  protected readonly erroDaLiberacao = signal<string | null>(null);
+  /** A API recusou por falta do motivo da autoaprovação (a linha não diz quem abriu a Entrega de origem). */
+  protected readonly pedeMotivo = signal(false);
+
+  protected abrirLiberacao(tipo: 'liberar' | 'excluir' | 'desligar', fatia: FatiaDoPainel): void {
+    this.avisoDeDecisao.set(null);
+    this.erroDaLiberacao.set(null);
+    this.pedeMotivo.set(false);
+    this.alvoLiberacao.set(fatia);
+    this.gavetaDeLiberacao.set(tipo);
+  }
+
+  protected fecharLiberacao(): void {
+    if (this.dominio.enviando() === null) this.gavetaDeLiberacao.set(null);
+  }
+
+  protected liberarDepois(motivo: string | null): Promise<void> {
+    return this.concluir((f) => this.dominio.liberarDepois(f, motivo), (r) => {
+      if (r.codigo === 'liberacao.motivo-invalido' || r.codigo === 'aprovacao.quem-abriu-nao-decide') this.pedeMotivo.set(true);
+    });
+  }
+
+  protected excluir(motivo: string): Promise<void> {
+    return this.concluir((f) => this.dominio.excluir(f, motivo));
+  }
+
+  protected desligar(motivo: string): Promise<void> {
+    return this.concluir((f) => this.dominio.desligar(f, motivo));
+  }
+
+  /** Reexecutar e Reaplicar saem direto da linha (sem gaveta): o erro vira o aviso da página, como texto. */
+  protected async gesto(fatia: FatiaDoPainel, qual: 'reexecutar' | 'reaplicar'): Promise<void> {
+    this.avisoDeDecisao.set(null);
+    const r = await (qual === 'reexecutar' ? this.dominio.reexecutarLiberacao(fatia) : this.dominio.reaplicar(fatia));
+    if (!r.ok) this.avisoDeDecisao.set(r.mensagem ?? 'Não foi possível concluir a ação. Tente de novo.');
+  }
+
+  private async concluir(pedir: (f: FatiaDoPainel) => Promise<ResultadoDaLiberacao>, aoFalhar?: (r: { codigo: string | null }) => void): Promise<void> {
+    const f = this.alvoLiberacao();
+    if (!f || this.dominio.enviando() !== null) return;
+    this.erroDaLiberacao.set(null);
+    const r = await pedir(f);
+    if (r.ok) {
+      this.gavetaDeLiberacao.set(null);
+      return;
+    }
+    aoFalhar?.(r);
+    this.erroDaLiberacao.set(r.mensagem ?? 'Não foi possível concluir a ação. Tente de novo.');
+  }
+
   constructor() {
     inject(DestroyRef).onDestroy(() => this.dominio.pararTempoReal());
   }
 
   ngOnInit(): void {
     void this.dominio.carregar();
+    void this.dominio.carregarContagemAguardando();
     this.dominio.acompanharTempoReal();
   }
 
@@ -373,8 +472,9 @@ export class FatiasPage implements OnInit {
 
   protected moverAba(passo: number, evento: Event): void {
     evento.preventDefault();
-    const indice = ABAS.findIndex((a) => a.id === this.dominio.aba());
-    const destino = ABAS[(indice + passo + ABAS.length) % ABAS.length];
+    const visiveis = this.abasVisiveis();
+    const indice = visiveis.findIndex((a) => a.id === this.dominio.aba());
+    const destino = visiveis[(indice + passo + visiveis.length) % visiveis.length];
     void this.dominio.selecionarAba(destino.id);
     document.getElementById('aba-' + destino.id)?.focus();
   }
