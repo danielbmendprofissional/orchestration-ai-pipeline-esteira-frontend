@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injector, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideHistory, lucideTriangleAlert } from '@ng-icons/lucide';
@@ -8,7 +8,7 @@ import { EntregaTempoRealDevComponent } from '../components/tempo-real-dev.compo
 import { EstadoPillComponent } from '../components/estado-pill.component';
 import { EtapaPainelComponent } from '../components/etapa-painel.component';
 import { FluxoFaixaComponent } from '../components/fluxo-faixa.component';
-import { TEXTO_DA_ENTREGA_SUPERADA, rotuloDaEntrega, rotuloDoTempoReal } from '../entregas.apresentacao';
+import { TEXTO_DA_ENTREGA_SUPERADA, rotuloDaEntrega, rotuloDaVez, rotuloDoTempoReal } from '../entregas.apresentacao';
 import { AnalisesService } from '../analises.service';
 import type { EstadoDasAnalises } from '../analises.tipos';
 import { EntregasService } from '../entregas.service';
@@ -22,13 +22,20 @@ import { OrquestracaoDaEntregaService } from '../orquestracao-da-entrega.service
 import { ExcecoesDaEntregaService } from '../excecoes-da-entrega.service';
 import { NotasDoFluxoService } from '../notas.service';
 import { NotasDeEntregaComponent } from '../components/notas-de-entrega.component';
+import { LiberacaoDaEntregaService } from '../liberacao-da-entrega.service';
+import { LiberacaoSecaoComponent, type NotasDaSecao } from '../components/liberacao-secao.component';
+import { LiberarGavetaComponent } from '../components/liberar-gaveta.component';
+import { DesligarGavetaComponent } from '../components/desligar-gaveta.component';
+import { fatiasDaLiberacao, seraAutoaprovacaoDaLiberacao } from '../liberacao-secao.apresentacao';
+import { NotasApiService } from '../notas-api.service';
+import type { VisaoDasNotas } from '../notas.tipos';
 import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-excecao-gaveta.component';
 
 /** Tela da Entrega (E1b): estado no topo, uma faixa por Fluxo, painel da Etapa. Com `Features:E3`, as decisões da Etapa (aprovar, reprovar, confirmar produção). */
 @Component({
   selector: 'est-entrega-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, NgIcon, RouterLink, EstadoPillComponent, FluxoFaixaComponent, EtapaPainelComponent, EntregaTempoRealDevComponent, PedirExcecaoGavetaComponent, ExcecaoLoteDialogComponent, ReprovarEtapaGavetaComponent, AtalhoGavetaComponent, SubstituirGavetaComponent, ReexecutarGavetaComponent, NotasDeEntregaComponent],
+  imports: [DatePipe, NgIcon, RouterLink, EstadoPillComponent, FluxoFaixaComponent, EtapaPainelComponent, EntregaTempoRealDevComponent, PedirExcecaoGavetaComponent, ExcecaoLoteDialogComponent, ReprovarEtapaGavetaComponent, AtalhoGavetaComponent, SubstituirGavetaComponent, ReexecutarGavetaComponent, NotasDeEntregaComponent, LiberacaoSecaoComponent, LiberarGavetaComponent, DesligarGavetaComponent],
   providers: [provideIcons({ lucideHistory, lucideTriangleAlert })],
   template: `
     <section data-testid="entrega-page">
@@ -64,7 +71,7 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
               <span class="sr-only">Estado da Entrega:</span>
               <est-estado-pill [rotulo]="rotulo()" />
               @if (e.vezDe; as vez) {
-                <span data-testid="vez-de" class="text-2xs text-fg-muted">na vez de {{ vez }}</span>
+                <span data-testid="vez-de" class="text-2xs text-fg-muted">na vez de {{ rotuloDaVez(vez) }}</span>
               }
             </div>
             @if (orquestracao.habilitado() && e.estado === 'superada') {
@@ -134,6 +141,38 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
             </article>
           }
         </div>
+        @if (secaoDaLiberacao()) {
+          <est-liberacao-secao
+            [entrega]="e"
+            [notas]="notasDaSecao()"
+            [selecao]="liberacao.selecao()"
+            [enviando]="liberacao.enviando()"
+            [erro]="liberarAberta() || fatiaADesligar() ? null : liberacao.erro()"
+            (alternar)="liberacao.alternar($event)"
+            (selecionarTodas)="liberacao.selecionarTodas(e)"
+            (liberar)="abrirLiberar()"
+            (desligar)="abrirDesligar($event)"
+            (reexecutar)="liberacao.limparErro(); liberacao.reexecutar(e.id, $event)"
+            (reaplicar)="liberacao.limparErro(); liberacao.reaplicar(e.aplicacao.id, $event)"
+          />
+          <est-liberar-gaveta
+            [aberta]="liberarAberta()"
+            [fatias]="fatiasParaLiberar()"
+            [autoaprovacao]="autoaprovacaoDaLiberacao()"
+            [enviando]="liberacao.enviando()"
+            [erro]="liberarAberta() ? liberacao.erro() : null"
+            (confirmar)="liberar(e.id, $event)"
+            (cancelar)="fecharLiberar()"
+          />
+          <est-desligar-gaveta
+            [aberta]="!!fatiaADesligar()"
+            [fatia]="fatiaADesligar() ?? ''"
+            [enviando]="liberacao.enviando()"
+            [erro]="fatiaADesligar() ? liberacao.erro() : null"
+            (confirmar)="desligar(e.aplicacao.id, $event)"
+            (cancelar)="fecharDesligar()"
+          />
+        }
         @if (excecoes.habilitado()) {
           <est-pedir-excecao-gaveta
             [aberta]="!!excecoes.achadoDoPedido()"
@@ -206,6 +245,7 @@ export class EntregaPage implements OnDestroy {
 
   protected readonly rotulo = computed(() => rotuloDaEntrega(this.entregas.entrega()?.estado ?? ''));
   protected readonly textoDaSuperada = TEXTO_DA_ENTREGA_SUPERADA;
+  protected readonly rotuloDaVez = rotuloDaVez;
   protected readonly rotuloTempoReal = computed(() => rotuloDoTempoReal(this.entregas.estadoTempoReal()));
 
   protected readonly analises = inject(AnalisesService);
@@ -213,6 +253,86 @@ export class EntregaPage implements OnDestroy {
   protected readonly aprovacoes = inject(AprovacoesDaEntregaService);
   protected readonly orquestracao = inject(OrquestracaoDaEntregaService);
   protected readonly notas = inject(NotasDoFluxoService);
+
+  protected readonly liberacao = inject(LiberacaoDaEntregaService);
+  private readonly injector = inject(Injector);
+
+  /** Seção Liberação (E7c): só com a flag e quando a Entrega está publicada/concluída ou a leitura traz `liberacao`. */
+  protected readonly secaoDaLiberacao = computed(() => {
+    const e = this.entregas.entrega();
+    if (!e || !this.liberacao.habilitado()) return false;
+    return e.estado === 'publicada-aguardando-liberacao' || e.estado === 'concluida' || e.fluxos.some((f) => f.fatias.some((x) => !!x.liberacao));
+  });
+  protected readonly liberarAberta = signal(false);
+  protected readonly fatiaADesligar = signal<string | null>(null);
+  protected readonly autoaprovacaoDaLiberacao = computed(() => {
+    const e = this.entregas.entrega();
+    return !!e && seraAutoaprovacaoDaLiberacao(e);
+  });
+  /** Fatias marcadas, na ordem da Entrega. */
+  protected readonly fatiasParaLiberar = computed(() => {
+    const e = this.entregas.entrega();
+    const marcadas = this.liberacao.selecao();
+    return e ? fatiasDaLiberacao(e).filter((f) => f.situacao === 'marcavel' && marcadas.includes(f.codigo)).map((f) => f.codigo) : [];
+  });
+
+  /** Notas de cada Fluxo vivo, em leitura (com E5 ligada); a chave é string para a recarga da Entrega não refazer a leitura. */
+  protected readonly notasDaSecao = signal<NotasDaSecao[]>([]);
+  private readonly alvoDasNotasDaSecao = computed(() => {
+    const e = this.entregas.entrega();
+    if (!e || !this.secaoDaLiberacao() || !this.notas.habilitado()) return null;
+    return `${e.id}|${e.fluxos.filter((f) => f.estado !== 'superado').map((f) => f.id).join(',')}`;
+  });
+  private consultaDasNotas = 0;
+  private readonly efeitoDasNotasDaSecao = effect(() => {
+    const alvo = this.alvoDasNotasDaSecao();
+    untracked(() => void this.carregarNotasDaSecao(alvo));
+  });
+
+  private async carregarNotasDaSecao(alvo: string | null): Promise<void> {
+    const minha = ++this.consultaDasNotas;
+    if (!alvo) return void this.notasDaSecao.set([]);
+    const [entregaId, ids] = alvo.split('|');
+    const api = this.injector.get(NotasApiService);
+    const visao = (dados: VisaoDasNotas['dados'], erro: string | null): VisaoDasNotas => ({ dados, carregando: false, erro, ocupado: false, erroDaAcao: null, aviso: null });
+    const lidas = await Promise.all(ids.split(',').filter(Boolean).map(async (fluxoId): Promise<NotasDaSecao> => {
+      try {
+        return { fluxoId, visao: visao(await api.obter(entregaId, fluxoId), null) };
+      } catch {
+        return { fluxoId, visao: visao(null, 'Não foi possível carregar as Notas de entrega.') };
+      }
+    }));
+    if (minha === this.consultaDasNotas) this.notasDaSecao.set(lidas);
+  }
+
+  protected abrirLiberar(): void {
+    this.liberacao.limparErro();
+    this.liberarAberta.set(true);
+  }
+
+  protected fecharLiberar(): void {
+    this.liberarAberta.set(false);
+    this.liberacao.limparErro();
+  }
+
+  protected async liberar(entregaId: string, motivo: string | null): Promise<void> {
+    if (await this.liberacao.liberar(entregaId, this.fatiasParaLiberar(), motivo)) this.fecharLiberar();
+  }
+
+  protected abrirDesligar(codigo: string): void {
+    this.liberacao.limparErro();
+    this.fatiaADesligar.set(codigo);
+  }
+
+  protected fecharDesligar(): void {
+    this.fatiaADesligar.set(null);
+    this.liberacao.limparErro();
+  }
+
+  protected async desligar(aplicacaoId: string, motivo: string): Promise<void> {
+    const codigo = this.fatiaADesligar();
+    if (codigo && (await this.liberacao.desligar(aplicacaoId, codigo, motivo))) this.fecharDesligar();
+  }
 
   /** Fluxo em fila cuja gaveta de Substituir está aberta. */
   protected readonly fluxoASubstituir = signal<string | null>(null);
@@ -321,6 +441,9 @@ export class EntregaPage implements OnDestroy {
     this.aprovacoes.fecharAtalho();
     this.fecharSubstituir();
     this.fecharReexecutar();
+    this.fecharLiberar();
+    this.fecharDesligar();
+    this.liberacao.limpar();
   }
 
   /** Etapa aberta deste Fluxo (a Etapa aberta é um objeto da Entrega atual, então a busca por referência acha o Fluxo dono). */

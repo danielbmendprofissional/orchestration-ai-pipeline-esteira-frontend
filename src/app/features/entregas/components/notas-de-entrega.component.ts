@@ -9,6 +9,8 @@ import type { VisaoDasNotas } from '../notas.tipos';
 const BOTAO = 'inline-flex h-8 items-center gap-1.5 rounded-md border border-line-strong bg-surface-1 px-3 text-2xs font-semibold text-fg shadow-edge hover:bg-surface-3 focus-visible:border-brand-hover focus-visible:shadow-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50';
 const BOTAO_PRIMARIO = 'inline-flex h-8 items-center gap-1.5 rounded-md bg-brand px-3 text-2xs font-semibold text-brand-ink shadow-edge hover:bg-brand-hover focus-visible:shadow-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50';
 
+let contadorDeNotas = 0;
+
 /**
  * Seção "Notas de entrega" do Fluxo (E5), só apresentação: o estado vem de `visao` e as ações saem por `output`.
  * Nota, insumo e URL entram por interpolação (texto escapado), nunca innerHTML; só link `https` abre, com `noopener noreferrer`.
@@ -19,8 +21,8 @@ const BOTAO_PRIMARIO = 'inline-flex h-8 items-center gap-1.5 rounded-md bg-brand
   imports: [DatePipe, NgIcon],
   providers: [provideIcons({ lucideExternalLink, lucideFileText, lucidePencil, lucideRotateCcw, lucideSparkles, lucideTriangleAlert })],
   template: `
-    <section class="mt-4 rounded-lg border border-line bg-surface-2 p-4 shadow-edge" aria-labelledby="titulo-notas" data-testid="notas-de-entrega">
-      <h4 id="titulo-notas" class="flex items-center gap-2 text-2xs font-semibold uppercase tracking-wide text-fg-muted">
+    <section class="mt-4 rounded-lg border border-line bg-surface-2 p-4 shadow-edge" [attr.aria-labelledby]="tituloId" data-testid="notas-de-entrega">
+      <h4 [id]="tituloId"class="flex items-center gap-2 text-2xs font-semibold uppercase tracking-wide text-fg-muted">
         <ng-icon name="lucideFileText" size="14" aria-hidden="true" />Notas de entrega
       </h4>
 
@@ -45,15 +47,17 @@ const BOTAO_PRIMARIO = 'inline-flex h-8 items-center gap-1.5 rounded-md bg-brand
           <p data-testid="notas-espera" class="mt-2 text-sm text-fg-muted">{{ textoDeEspera }}</p>
         } @else if (d.estado === 'pendente') {
           <p data-testid="notas-pendentes" class="mt-2 text-sm text-fg-2">As Notas ainda não foram geradas para este Fluxo.</p>
-          <button
-            type="button"
-            data-testid="gerar-notas"
-            class="mt-2"
-            [class]="botaoPrimario"
-            [disabled]="!d.permissoes.podeGerar || visao().ocupado"
-            [attr.title]="d.permissoes.podeGerar ? null : motivoSemPermissao"
-            (click)="gerar.emit()"
-          ><ng-icon name="lucideSparkles" size="14" aria-hidden="true" />Gerar notas</button>
+          @if (!somenteLeitura()) {
+            <button
+              type="button"
+              data-testid="gerar-notas"
+              class="mt-2"
+              [class]="botaoPrimario"
+              [disabled]="!d.permissoes.podeGerar || visao().ocupado"
+              [attr.title]="d.permissoes.podeGerar ? null : motivoSemPermissao"
+              (click)="gerar.emit()"
+            ><ng-icon name="lucideSparkles" size="14" aria-hidden="true" />Gerar notas</button>
+          }
         } @else {
           @if (!d.notas.length) {
             <p class="mt-2 text-sm text-fg-muted">Este Fluxo não tem Notas.</p>
@@ -93,6 +97,7 @@ const BOTAO_PRIMARIO = 'inline-flex h-8 items-center gap-1.5 rounded-md bg-brand
                   </div>
                 } @else {
                   <p data-testid="nota-texto" class="mt-2 whitespace-pre-line text-sm text-fg-2 [overflow-wrap:anywhere]">{{ n.texto }}</p>
+                  @if (!somenteLeitura()) {
                   <div class="mt-2 flex flex-wrap items-center gap-2">
                     <button
                       type="button"
@@ -111,6 +116,7 @@ const BOTAO_PRIMARIO = 'inline-flex h-8 items-center gap-1.5 rounded-md bg-brand
                       (click)="confirmando.set(n.codigoFatia)"
                     ><ng-icon name="lucideRotateCcw" size="14" aria-hidden="true" />Regenerar</button>
                   </div>
+                  }
                   @if (confirmando() === n.codigoFatia) {
                     <div class="mt-2 rounded-lg border border-run-line bg-run-soft p-3" role="group" [attr.aria-label]="'Confirmar a regeneração da Nota de ' + n.codigoFatia">
                       <p data-testid="confirmar-regenerar-aviso" class="text-sm text-fg-2">Regenerar descarta a edição e volta ao texto montado pela Esteira.</p>
@@ -179,6 +185,9 @@ const BOTAO_PRIMARIO = 'inline-flex h-8 items-center gap-1.5 rounded-md bg-brand
 })
 export class NotasDeEntregaComponent {
   readonly visao = input.required<VisaoDasNotas>();
+  /** E7c: dentro da seção Liberação as Notas só se leem (sem Gerar, Editar nem Regenerar). */
+  readonly somenteLeitura = input(false);
+  protected readonly tituloId = `titulo-notas-${++contadorDeNotas}`;
   readonly salvar = output<{ codigoFatia: string; texto: string; versao: number }>();
   readonly regenerar = output<string>();
   readonly gerar = output<void>();
