@@ -78,6 +78,10 @@
                   "with": "src/app/features/entregas/entregas-api.service.preview.ts"
                 },
                 {
+                  "replace": "src/app/features/entregas/abertura-api.service.ts",
+                  "with": "src/app/features/entregas/abertura-api.service.preview.ts"
+                },
+                {
                   "replace": "src/app/features/entregas/notas-api.service.ts",
                   "with": "src/app/features/entregas/notas-api.service.preview.ts"
                 },

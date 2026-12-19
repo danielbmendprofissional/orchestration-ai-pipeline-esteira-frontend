@@ -60,7 +60,16 @@ export const routes: Routes = [
         loadComponent: () => import('./features/fatias/pages/fatias.page').then((m) => m.FatiasPage),
       },
       {
-        // Atrás do flag Features:E1b: desligado, a rota nem casa e a URL cai no Não encontrado. Sem item de menu (o menu é da E1a).
+        // Atrás do flag Features:E1a: desligado, a rota nem casa e a URL cai no Não encontrado. Antes de entregas/:id, senão "abrir" viraria id.
+        // Sem item de menu: o acesso é pelo botão Abrir Entrega do Painel (E1a.6). O papel (Membro+) vem da API (`permissoes.podeAbrir`).
+        path: 'entregas/abrir',
+        canMatch: [featureGuard],
+        title: 'Abrir Entrega — Esteira',
+        data: { feature: 'E1a' } satisfies RotaData,
+        loadComponent: () => import('./features/entregas/pages/abertura.page').then((m) => m.AberturaPage),
+      },
+      {
+        // Atrás do flag Features:E1b:desligado, a rota nem casa e a URL cai no Não encontrado. Sem item de menu (o menu é da E1a).
         path: 'entregas/:id',
         canMatch: [featureGuard],
         title: 'Entrega — Esteira',
