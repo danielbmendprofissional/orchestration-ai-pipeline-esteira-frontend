@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import type { AtalhoDecidido, Entrega, EntregaEtapa, EtapaDecidida, OrdemDoAtalho, PermissoesDoFluxo } from './entregas.tipos';
+import type { AtalhoDecidido, Entrega, EntregaEtapa, EtapaDecidida, OrdemDoAtalho, PedidoDeCancelamentoDeEntrega, PedidoDeCancelamentoDeFluxo, PedidoDeRollback, PermissoesDoFluxo } from './entregas.tipos';
 
 const ENTREGAS = '/api/v1/entregas';
 const SEM_PERMISSAO: PermissoesDoFluxo = { podeAprovar: false, podeReprovar: false, podeConfirmarProducao: false, podeUsarAtalho: false, seraAutoaprovacao: false };
@@ -23,8 +23,11 @@ export class EntregasApiService {
         posicaoNaFila: f.posicaoNaFila ?? null,
         ocupadoPor: f.ocupadoPor ?? null,
         superadoPor: f.superadoPor ?? null,
-        permissoes: f.permissoes ? { podeSubstituir: false, podeReexecutar: false, ...f.permissoes } : SEM_PERMISSAO,
-        fatias: (f.fatias ?? []).map((x) => ({ ...x, flagLigadoNoQaAteOProximoDeploy: x.flagLigadoNoQaAteOProximoDeploy ?? false })),
+        // E6: sem `Features:E6` a API omite cancelamento, rollback e as permissões novas; ausente vira "nada a fazer".
+        cancelamento: f.cancelamento ?? null,
+        rollback: f.rollback ?? null,
+        permissoes: permissoesDoFluxo(f.permissoes),
+        fatias: (f.fatias ?? []).map((x) => ({ ...x, flagLigadoNoQaAteOProximoDeploy: x.flagLigadoNoQaAteOProximoDeploy ?? false, comContract: x.comContract ?? false })),
         etapas: (f.etapas ?? []).map(
           (e): EntregaEtapa => ({
             ...e,
@@ -75,9 +78,47 @@ export class EntregasApiService {
     const url = `${ENTREGAS}/${encodeURIComponent(entregaId)}/fluxos/${encodeURIComponent(fluxoId)}/etapas/${encodeURIComponent(etapa)}/reexecutar`;
     await firstValueFrom(this.http.post<void>(url, reconstruir ? { reconstruir: true } : {}));
   }
+
+  /** E6: cancela o Fluxo (202). `escopo` só vai quando a Entrega tem outro Fluxo vivo. */
+  async cancelarFluxo(entregaId: string, fluxoId: string, pedido: PedidoDeCancelamentoDeFluxo): Promise<void> {
+    const corpo = pedido.escopo ? pedido : { destino: pedido.destino, motivo: pedido.motivo };
+    await firstValueFrom(this.http.post<void>(`${ENTREGAS}/${encodeURIComponent(entregaId)}/fluxos/${encodeURIComponent(fluxoId)}/cancelar`, corpo));
+  }
+
+  /** E6: cancela a Entrega inteira (todos os Fluxos vivos, mesmo destino e motivo). */
+  async cancelarEntrega(entregaId: string, pedido: PedidoDeCancelamentoDeEntrega): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${ENTREGAS}/${encodeURIComponent(entregaId)}/cancelar`, pedido));
+  }
+
+  /** E6: Rollback de produção do Fluxo. `ignorarContract` e `motivoContract` só vão quando marcados (só o MOR pode). */
+  async pedirRollback(entregaId: string, fluxoId: string, pedido: PedidoDeRollback): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${ENTREGAS}/${encodeURIComponent(entregaId)}/fluxos/${encodeURIComponent(fluxoId)}/rollback`, corpoDoRollback(pedido)));
+  }
+
+  /** E6: Voltar a Entrega: um Rollback por Fluxo publicado (a ordem, front antes da API, é da API). */
+  async voltarEntrega(entregaId: string, pedido: PedidoDeRollback): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${ENTREGAS}/${encodeURIComponent(entregaId)}/rollback`, corpoDoRollback(pedido)));
+  }
+
+  /** E6: Reexecutar o rollback que falhou (sem corpo). */
+  async reexecutarRollback(entregaId: string, fluxoId: string): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${ENTREGAS}/${encodeURIComponent(entregaId)}/fluxos/${encodeURIComponent(fluxoId)}/rollback/reexecutar`, null));
+  }
+}
+
+function permissoesDoFluxo(p: PermissoesDoFluxo | undefined): PermissoesDoFluxo {
+  if (!p) return SEM_PERMISSAO;
+  return {
+    podeSubstituir: false, podeReexecutar: false, ...p,
+    podeCancelar: p.podeCancelar ?? false, podeReverter: p.podeReverter ?? false, podeVoltarEntrega: p.podeVoltarEntrega ?? false, motivoDeNaoPoder: p.motivoDeNaoPoder ?? {},
+  };
 }
 
 function enviar(http: HttpClient, entregaId: string, fluxoId: string, etapa: string, acao: string, corpo: { motivo?: string }): Promise<EtapaDecidida> {
   const url = `${ENTREGAS}/${encodeURIComponent(entregaId)}/fluxos/${encodeURIComponent(fluxoId)}/etapas/${encodeURIComponent(etapa)}/${acao}`;
   return firstValueFrom(http.post<EtapaDecidida>(url, corpo));
+}
+
+function corpoDoRollback(p: PedidoDeRollback): { motivo: string; ignorarContract?: true; motivoContract?: string } {
+  return p.ignorarContract ? { motivo: p.motivo, ignorarContract: true, motivoContract: p.motivoContract ?? '' } : { motivo: p.motivo };
 }

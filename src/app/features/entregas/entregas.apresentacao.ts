@@ -28,6 +28,10 @@ const ETAPA: Record<string, RotuloDeEstado> = {
   cancelada: { texto: 'Cancelada', icone: 'lucideBan', tom: 'neutro' },
 };
 const ENTREGA: Record<string, RotuloDeEstado> = {
+  /** E6: o primeiro da ordem (ADR-0023); só com `Features:E6`. */
+  'em-rollback': { texto: 'Em rollback', icone: 'lucideUndo2', tom: 'vermelho' },
+  /** E6: Entrega encerrada pelo humano; derivada na tela de "todos os Fluxos cancelados". */
+  cancelada: { texto: 'Cancelada', icone: 'lucideBan', tom: 'neutro' },
   'bloqueada-ou-falha': { texto: 'Bloqueada ou com falha', icone: 'lucideCircleX', tom: 'vermelho' },
   'aguardando-aprovacao': { texto: 'Aguardando aprovação', icone: 'lucideClock', tom: 'ambar' },
   'em-andamento': { texto: 'Em andamento', icone: 'lucideLoaderCircle', tom: 'azul', gira: true },
@@ -42,6 +46,8 @@ const DESCONHECIDO = (texto: string): RotuloDeEstado => ({ texto, icone: 'lucide
 
 export const rotuloDaEtapa = (estado: string): RotuloDeEstado => ETAPA[estado] ?? DESCONHECIDO(estado);
 export const rotuloDaEntrega = (estado: string): RotuloDeEstado => ENTREGA[estado] ?? DESCONHECIDO(estado);
+/** Estado do Fluxo na faixa; só o `em-rollback` (E6) tem rótulo próprio, os demais já aparecem pelas Etapas e pelos selos da E4c. */
+export const rotuloDoFluxo = (estado: string): RotuloDeEstado => (estado === 'em-rollback' ? ENTREGA['em-rollback'] : DESCONHECIDO(estado));
 
 export const CLASSES_DO_TOM: Record<TomDoEstado, string> = {
   neutro: 'border-line-strong bg-surface-2 text-fg-2',
@@ -120,3 +126,34 @@ const DEPLOY: Record<string, RotuloDeEstado> = {
 };
 /** Estado do Deploy de um Destino (E4c): ícone + texto + tom. */
 export const rotuloDoDeploy = (estado: string): RotuloDeEstado => DEPLOY[estado] ?? DESCONHECIDO(estado);
+
+/** E6: motivo do Cancelamento e do Rollback, de 10 a 2000 caracteres. */
+export const MOTIVO_MINIMO_DO_CANCELAMENTO = 10;
+export const MOTIVO_MAXIMO_DO_CANCELAMENTO = 2000;
+export const MOTIVO_MINIMO_DO_ROLLBACK = 10;
+export const MOTIVO_MAXIMO_DO_ROLLBACK = 2000;
+
+/** E6: "Cancelado, código revertido|absorvido" (CONTEXT-MAP, Cancelamento). */
+export function textoDoCancelamento(destino: string): string {
+  return destino === 'reverter' ? 'Cancelado, código revertido' : destino === 'absorver' ? 'Cancelado, código absorvido' : 'Cancelado';
+}
+
+/** E6: a Entrega cancelada não vem da API como estado: é a Entrega cuja totalidade de Fluxos foi cancelada (e só com `Features:E6`). */
+export function estadoDaEntregaNaTela(entrega: { estado: string; fluxos: readonly { cancelamento?: unknown }[] }, e6: boolean): string {
+  return e6 && entrega.estado !== 'em-rollback' && entrega.fluxos.length > 0 && entrega.fluxos.every((f) => !!f.cancelamento) ? 'cancelada' : entrega.estado;
+}
+
+const PAPEL_DA_REVERSAO = 'Requer o papel Publicador (ou MOR) na Aplicação.';
+const MOTIVOS_DE_NAO_PODER: Record<string, string> = {
+  'acesso.papel-insuficiente': PAPEL_DA_REVERSAO,
+  'cancelamento.fluxo-invalido': 'Este Fluxo não pode mais ser cancelado: já está cancelado, Superado, revertido ou com a produção concluída ou em execução.',
+  'rollback.fluxo-invalido': 'Só a produção concluída ou que falhou, e ainda não revertida, pode voltar.',
+  'rollback.ja-em-rollback': 'O Projeto já está em rollback: espere a correção ser publicada.',
+};
+/** E6: texto do `title` de um botão desativado; o código vem de `permissoes.motivoDeNaoPoder` (a API decide), o padrão cobre o código que o front não conhece. */
+export function motivoDoBotao(motivos: Record<string, string> | null | undefined, chave: 'cancelar' | 'reverter' | 'voltarEntrega', padrao: string): string {
+  return MOTIVOS_DE_NAO_PODER[motivos?.[chave] ?? ''] ?? padrao;
+}
+export const MOTIVO_DO_CANCELAR_DESATIVADO = 'Não é possível cancelar agora.';
+export const MOTIVO_DO_ROLLBACK_DESATIVADO = 'Não é possível fazer o rollback agora.';
+export const MOTIVO_DO_VOLTAR_DESATIVADO = 'Não é possível voltar a Entrega agora: ao menos dois Projetos precisam estar publicados.';
