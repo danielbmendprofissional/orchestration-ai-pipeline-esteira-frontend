@@ -363,7 +363,9 @@ export class FatiasService {
 
   /** `podeAbrir` vem da leitura da Abertura da Aplicação (a API é a fonte do papel); uma pergunta por Aplicação. */
   private async conferirPermissaoDeAbrir(aplicacaoId: string): Promise<void> {
-    if (this.permissoesDeAbrir()[aplicacaoId]) return;
+    const atual = this.permissoesDeAbrir()[aplicacaoId];
+    // 'falhou' (rede) não é veredito: a próxima marcação pergunta de novo.
+    if (atual && atual !== 'falhou') return;
     this.permissoesDeAbrir.update((p) => ({ ...p, [aplicacaoId]: 'carregando' }));
     let resultado: PermissaoDeAbrir;
     try {

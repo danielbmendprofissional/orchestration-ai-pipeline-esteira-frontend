@@ -69,7 +69,7 @@ export const routes: Routes = [
         loadComponent: () => import('./features/entregas/pages/abertura.page').then((m) => m.AberturaPage),
       },
       {
-        // Atrás do flag Features:E1b:desligado, a rota nem casa e a URL cai no Não encontrado. Sem item de menu (o menu é da E1a).
+        // Atrás do flag Features:E1b: desligado, a rota nem casa e a URL cai no Não encontrado. Sem item de menu (o menu é da E1a).
         path: 'entregas/:id',
         canMatch: [featureGuard],
         title: 'Entrega — Esteira',

@@ -7,4 +7,8 @@ export class Notificador {
   erro(mensagem: string): void {
     toast.error(mensagem);
   }
+
+  aviso(mensagem: string): void {
+    toast.info(mensagem);
+  }
 }

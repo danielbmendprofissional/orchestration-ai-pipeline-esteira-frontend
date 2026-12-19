@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { Notificador } from '../../../core/notificacao/notificador.service';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideArrowRight, lucideCheck, lucideCircleDashed, lucideLayers, lucideLock, lucideTriangleAlert } from '@ng-icons/lucide';
@@ -206,6 +207,7 @@ export class AberturaPage implements OnInit {
   protected readonly abertura = inject(AberturaService);
   private readonly rota = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly notificador = inject(Notificador);
 
   protected readonly nomeMaximo = NOME_MAXIMO;
   protected readonly etapas = ETAPAS;
@@ -238,5 +240,9 @@ export class AberturaPage implements OnInit {
   protected async abrir(): Promise<void> {
     const id = await this.abertura.abrir();
     if (id) await this.router.navigate(['/entregas', id]);
+    else if (this.abertura.abriuSemId()) {
+      this.notificador.aviso('A Entrega foi aberta. Procure por ela na lista de Entregas.');
+      await this.router.navigate(['/entregas']);
+    }
   }
 }

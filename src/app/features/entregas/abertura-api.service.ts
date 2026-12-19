@@ -5,6 +5,13 @@ import type { Abertura, PedidoDeAbertura } from './abertura.tipos';
 
 const APLICACOES = '/api/v1/aplicacoes';
 
+/** 201 sem `Location`: a Entrega abriu, só não dá para dizer o id. */
+export class AberturaSemLocalizacao extends Error {
+  constructor() {
+    super('A API abriu a Entrega mas não informou o Location.');
+  }
+}
+
 /** Camada API da Abertura (E1a, ADR-0005): só HttpClient e URL. A API omite campo nulo; aqui ausente vira `null` ou lista vazia. */
 @Injectable({ providedIn: 'root' })
 export class AberturaApiService {
@@ -30,7 +37,7 @@ export class AberturaApiService {
       this.http.post<void>(`${APLICACOES}/${encodeURIComponent(aplicacaoId)}/entregas`, pedido, { observe: 'response' }),
     );
     const id = resposta.headers.get('Location')?.replace(/\/+$/, '').split('/').pop();
-    if (!id) throw new Error('A API abriu a Entrega mas não informou o Location.');
+    if (!id) throw new AberturaSemLocalizacao();
     return id;
   }
 }

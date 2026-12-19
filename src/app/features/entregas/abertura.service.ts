@@ -2,7 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { AplicacoesApiService } from '../aplicacoes/aplicacoes-api.service';
 import { errosDaResposta } from '../../core/http/erro-api';
 import { HttpErrorResponse } from '@angular/common/http';
-import { AberturaApiService } from './abertura-api.service';
+import { AberturaApiService, AberturaSemLocalizacao } from './abertura-api.service';
 import { fatiaTravada, ordemDosFluxos, versaoPrevista } from './abertura.apresentacao';
 import type { Abertura, BloqueioDaAbertura, FatiaDaAbertura, FluxoDaAbertura } from './abertura.tipos';
 
@@ -39,6 +39,9 @@ export class AberturaService {
   readonly enviando = signal(false);
   /** Mensagem da API da última tentativa de abrir (ou a genérica); some na tentativa seguinte. */
   readonly erroDeDominio = signal<string | null>(null);
+  /** A API abriu a Entrega mas não informou o id (201 sem Location). */
+  private chamadaDeCarga = 0;
+  readonly abriuSemId = signal(false);
   /** Códigos pedidos por `?fatias=` que não são Pronta para Entrega desta Aplicação. */
   readonly ignoradas = signal<string[]>([]);
 
@@ -188,6 +191,7 @@ export class AberturaService {
 
   definirNome(nome: string): void {
     this.nome.set(nome);
+    this.mudouASelecao();
   }
 
   remover(codigo: string): void {
@@ -205,6 +209,7 @@ export class AberturaService {
 
   alternarMajor(projetoId: string): void {
     this.majorPorProjeto.update((m) => ({ ...m, [projetoId]: !m[projetoId] }));
+    this.mudouASelecao();
   }
 
   /** Devolve o id da Entrega aberta, ou `null` (com falta, ou recusada: a mensagem fica em `erroDeDominio`, o formulário intacto). */
@@ -213,6 +218,7 @@ export class AberturaService {
     if (!aplicacao || this.faltas().length || this.enviando()) return null;
     this.enviando.set(true);
     this.erroDeDominio.set(null);
+    this.abriuSemId.set(false);
     try {
       return await this.api.abrir(aplicacao, {
         nome: this.nome().trim(),
@@ -223,6 +229,10 @@ export class AberturaService {
         })),
       });
     } catch (e) {
+      if (e instanceof AberturaSemLocalizacao) {
+        this.abriuSemId.set(true);
+        return null;
+      }
       const recusa = errosDaResposta(e)[0];
       this.erroDeDominio.set(recusa?.message ?? MENSAGEM_GENERICA);
       if (recusa && FALTA_DA_RECUSA[recusa.code]) {
@@ -245,6 +255,8 @@ export class AberturaService {
   }
 
   private async carregar(id: string | null, pedidas: string[]): Promise<void> {
+    const chamada = ++this.chamadaDeCarga;
+    const velha = () => chamada !== this.chamadaDeCarga || id !== this.aplicacaoId();
     this.erro.set(null);
     this.recusaDaApi.set(null);
     this.erroDeDominio.set(null);
@@ -257,16 +269,18 @@ export class AberturaService {
     this.carregando.set(true);
     try {
       const a = await this.api.obter(id);
+      if (velha()) return;
       this.abertura.set(a);
       const codigos = new Set(a.fatias.map((f) => f.codigo));
       this.ignoradas.set(pedidas.filter((c) => !codigos.has(c)));
       const pedidasValidas = new Set(pedidas.filter((c) => codigos.has(c)));
       this.codigosSelecionados.set(a.fatias.filter((f) => pedidasValidas.has(f.codigo) || this.estaTravada(f)).map((f) => f.codigo));
     } catch (e) {
+      if (velha()) return;
       this.abertura.set(null);
       this.erro.set(e instanceof HttpErrorResponse && e.status === 404 ? 'nao-encontrada' : 'falha');
     } finally {
-      this.carregando.set(false);
+      if (!velha()) this.carregando.set(false);
     }
   }
 
