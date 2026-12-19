@@ -1,6 +1,6 @@
 /** Regras de exibição do Painel de Fatias, puras (sem Angular): rótulos, janela de páginas, hora e link seguro. */
 
-export type TomDoBadge = 'neutro' | 'azul' | 'ambar';
+export type TomDoBadge = 'neutro' | 'azul' | 'ambar' | 'vermelho';
 
 export interface RotuloDeEstado {
   texto: string;
@@ -15,9 +15,23 @@ const ESTADOS: Record<string, RotuloDeEstado> = {
   'em-execucao': { texto: 'Em execução', icone: 'lucideLoaderCircle', tom: 'azul' },
   'em-revisao': { texto: 'Em revisão', icone: 'lucideGitPullRequest', tom: 'azul' },
   'pronta-para-entrega': { texto: 'Pronta para Entrega', icone: 'lucidePackageCheck', tom: 'ambar' },
+  'aguardando-liberacao': { texto: 'Aguardando liberação', icone: 'lucideHourglass', tom: 'ambar' },
+  liberada: { texto: 'Liberada', icone: 'lucideCircleCheck', tom: 'neutro' },
+  excluida: { texto: 'Excluída', icone: 'lucideTrash2', tom: 'neutro' },
 };
 
-export function rotuloDoEstado(estado: string, emCorrecao: boolean): RotuloDeEstado {
+/** E7b: o estado da `LiberacaoDaFatia` manda sobre o estado lido do GitLab (a linha `liberada` pode estar liberando ou com falha). */
+const ESTADOS_DA_LIBERACAO: Record<string, RotuloDeEstado> = {
+  aguardando: { texto: 'Aguardando liberação', icone: 'lucideHourglass', tom: 'ambar' },
+  liberando: { texto: 'Liberando…', icone: 'lucideLoaderCircle', tom: 'azul' },
+  liberada: { texto: 'Liberada', icone: 'lucideCircleCheck', tom: 'neutro' },
+  'falha-ao-liberar': { texto: 'Falha ao liberar', icone: 'lucideTriangleAlert', tom: 'vermelho' },
+  excluida: { texto: 'Excluída', icone: 'lucideTrash2', tom: 'neutro' },
+};
+
+export function rotuloDoEstado(estado: string, emCorrecao: boolean, liberacao: string | null = null): RotuloDeEstado {
+  const daLiberacao = liberacao ? ESTADOS_DA_LIBERACAO[liberacao] : undefined;
+  if (daLiberacao) return daLiberacao;
   const conhecido = ESTADOS[estado];
   if (!conhecido) return { texto: estado, icone: 'lucideCircleHelp', tom: 'neutro' };
   return estado === 'em-revisao' && emCorrecao ? { ...conhecido, texto: 'Em correção' } : conhecido;
@@ -140,4 +154,10 @@ const ICONES_DE_ACAO: Record<string, string> = {
 /** Linha da seção "Ações do bot" na gaveta: tipo e estado em texto, com ícone. */
 export function rotuloDaAcao(acao: { tipo: string; estado: string }): { tipo: string; estado: string; icone: string } {
   return { tipo: TIPOS_DE_ACAO[acao.tipo] ?? acao.tipo, estado: acao.estado, icone: ICONES_DE_ACAO[acao.estado] ?? 'lucideCircleHelp' };
+}
+
+/** "há N dias" desde a publicação (E7b); 0 vira "hoje". */
+export function textoDaIdade(dias: number): string {
+  if (dias <= 0) return 'hoje';
+  return dias === 1 ? 'há 1 dia' : `há ${dias} dias`;
 }

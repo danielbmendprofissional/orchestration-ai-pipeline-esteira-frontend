@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideChevronRight, lucideMonitor, lucideServer } from '@ng-icons/lucide';
-import { rotuloDoProjeto } from '../fatias.apresentacao';
+import { lucideChevronRight, lucideClock, lucideMonitor, lucidePower, lucideRefreshCw, lucideRocket, lucideRotateCw, lucideServer, lucideTrash2 } from '@ng-icons/lucide';
+import { rotuloDoProjeto, textoDaIdade } from '../fatias.apresentacao';
 import type { AcoesDaLinha } from '../fatias.service';
-import type { FatiaDoPainel } from '../fatias.tipos';
+import { liberacaoDaLinha, permissoesDaLiberacao, type FatiaDoPainel } from '../fatias.tipos';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { EstadoBadgeComponent } from './estado-badge.component';
 import { FatiaAcoesComponent } from './fatia-acoes.component';
 
@@ -19,8 +20,8 @@ export interface PedidoDeDecisao {
 @Component({
   selector: 'est-fatias-tabela',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIcon, EstadoBadgeComponent, FatiaAcoesComponent],
-  providers: [provideIcons({ lucideChevronRight, lucideMonitor, lucideServer })],
+  imports: [NgIcon, HlmButtonImports, EstadoBadgeComponent, FatiaAcoesComponent],
+  providers: [provideIcons({ lucideChevronRight, lucideClock, lucideMonitor, lucidePower, lucideRefreshCw, lucideRocket, lucideRotateCw, lucideServer, lucideTrash2 })],
   template: `
     <div class="overflow-x-auto">
       <table class="w-full min-w-[44rem] border-collapse text-sm">
@@ -37,6 +38,9 @@ export interface PedidoDeDecisao {
             <th scope="col" class="px-3">Progresso</th>
             @if (comAcoes()) {
               <th scope="col" class="px-3">Decisão</th>
+            }
+            @if (comLiberacao()) {
+              <th scope="col" data-testid="coluna-liberacao" class="px-3">Liberação</th>
             }
             <th scope="col" class="w-8 px-3"><span class="sr-only">Abrir detalhes</span></th>
           </tr>
@@ -76,7 +80,17 @@ export interface PedidoDeDecisao {
                 </span>
               </td>
               <td class="px-3 py-3" [class]="f.risco === 'alto' ? 'font-semibold text-run-fg' : 'text-fg-muted'">{{ f.risco ?? '—' }}</td>
-              <td class="px-3 py-3"><est-estado-badge [estado]="f.estado" [emCorrecao]="f.emCorrecao" /></td>
+              <td class="px-3 py-3">
+                <!-- só a troca de estado é anunciada: o conteúdo muda quando a Fatia muda de estado -->
+                <div data-testid="estado-live" aria-live="polite" class="flex flex-col items-start gap-1">
+                  <est-estado-badge [estado]="f.estado" [emCorrecao]="f.emCorrecao" [liberacao]="liberacao(f)?.estado ?? null" />
+                  @if (liberacao(f); as l) {
+                    @if (l.estado === 'aguardando') {
+                      <span data-testid="fatia-idade" class="inline-flex items-center gap-1 text-2xs text-fg-muted"><ng-icon name="lucideClock" size="12" aria-hidden="true" />{{ idade(l.idadeDias) }}</span>
+                    }
+                  }
+                </div>
+              </td>
               <td class="px-3 py-3 text-fg-muted">{{ f.progresso ?? '' }}</td>
               @if (comAcoes()) {
                 <td class="px-3 py-3">
@@ -87,6 +101,44 @@ export interface PedidoDeDecisao {
                     (reprovar)="decidir.emit({ tipo: 'reprovar', fatia: f })"
                     (aprovar)="decidir.emit({ tipo: 'aprovar', fatia: f })"
                   />
+                </td>
+              }
+              @if (comLiberacao()) {
+                <td class="px-3 py-3">
+                  @if (liberacao(f); as l) {
+                    <div class="flex flex-col items-start gap-1.5">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        @if (l.estado === 'aguardando') {
+                          @if (permissoes(f).podeLiberar) {
+                            <button hlmBtn type="button" size="sm" data-testid="liberar-depois" [attr.aria-label]="'Liberar ' + f.codigo" [disabled]="enviando()" (click)="$event.stopPropagation(); liberar.emit(f)">
+                              <ng-icon name="lucideRocket" size="14" aria-hidden="true" />Liberar
+                            </button>
+                          }
+                          @if (permissoes(f).podeExcluir) {
+                            <button hlmBtn type="button" size="sm" variant="outline" data-testid="excluir-fatia" [attr.aria-label]="'Excluir ' + f.codigo" [disabled]="enviando()" (click)="$event.stopPropagation(); excluir.emit(f)">
+                              <ng-icon name="lucideTrash2" size="14" aria-hidden="true" />Excluir
+                            </button>
+                          }
+                        } @else if (l.estado === 'falha-ao-liberar' && permissoes(f).podeLiberar) {
+                          <button hlmBtn type="button" size="sm" data-testid="reexecutar-liberacao" [attr.aria-label]="'Reexecutar a liberação de ' + f.codigo" [disabled]="enviando()" (click)="$event.stopPropagation(); reexecutarLiberacao.emit(f)">
+                            <ng-icon name="lucideRotateCw" size="14" aria-hidden="true" />Reexecutar
+                          </button>
+                          <button hlmBtn type="button" size="sm" variant="outline" data-testid="reaplicar-flag" [attr.aria-label]="'Reaplicar o flag de ' + f.codigo" [disabled]="enviando()" (click)="$event.stopPropagation(); reaplicar.emit(f)">
+                            <ng-icon name="lucideRefreshCw" size="14" aria-hidden="true" />Reaplicar
+                          </button>
+                          <button hlmBtn type="button" size="sm" variant="destructive" data-testid="desligar-flag" [attr.aria-label]="'Desligar ' + f.codigo" [disabled]="enviando()" (click)="$event.stopPropagation(); desligar.emit(f)">
+                            <ng-icon name="lucidePower" size="14" aria-hidden="true" />Desligar
+                          </button>
+                        }
+                      </div>
+                      @if (l.liberadaDepois && l.estado !== 'aguardando' && l.estado !== 'excluida') {
+                        <span data-testid="liberada-depois" class="text-2xs text-fg-muted">liberada depois, sem smoke nem ZAP{{ l.decididaPor ? ' · por ' + l.decididaPor : '' }}</span>
+                      }
+                      @if (l.estado === 'excluida') {
+                        <span data-testid="fatia-exclusao" class="text-2xs text-fg-muted [overflow-wrap:anywhere]">Excluída{{ l.excluidaPor ? ' por ' + l.excluidaPor : '' }}{{ l.motivoExclusao ? ': ' + l.motivoExclusao : '' }}</span>
+                      }
+                    </div>
+                  }
                 </td>
               }
               <td class="px-3 py-3 text-fg-dim"><ng-icon name="lucideChevronRight" size="16" aria-hidden="true" /></td>
@@ -104,8 +156,20 @@ export class FatiasTabelaComponent {
   /** Ações por linha (chave: aplicação + código). Vazio ou só `null` = flag desligada: sem coluna. */
   readonly acoes = input<ReadonlyMap<string, AcoesDaLinha | null>>(new Map());
   readonly decidir = output<PedidoDeDecisao>();
+  /** Uma ação de liberação em envio: os botões das linhas ficam desativados (um envio por vez). */
+  readonly enviando = input(false);
+  readonly liberar = output<FatiaDoPainel>();
+  readonly excluir = output<FatiaDoPainel>();
+  readonly reexecutarLiberacao = output<FatiaDoPainel>();
+  readonly reaplicar = output<FatiaDoPainel>();
+  readonly desligar = output<FatiaDoPainel>();
 
   protected readonly comAcoes = computed(() => this.itens().some((f) => !!this.acoes().get(f.aplicacaoId + f.codigo)));
+
+  protected readonly comLiberacao = computed(() => this.itens().some((f) => !!f.liberacao));
+  protected readonly liberacao = liberacaoDaLinha;
+  protected readonly permissoes = permissoesDaLiberacao;
+  protected readonly idade = textoDaIdade;
 
   protected rotulo(repositorio: string): string {
     return rotuloDoProjeto(repositorio);
