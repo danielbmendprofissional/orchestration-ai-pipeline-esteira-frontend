@@ -25,6 +25,7 @@ const APLICACOES = [
   { id: '019a0000-0000-7000-8000-000000000002', nome: 'Portal do Cliente', sigla: 'PCL' },
 ];
 
+const ENTREGA_DO_PREVIEW = '019a0000-0000-7000-8000-0000000000e1';
 const ESTADOS: EstadoDaFatia[] = ['planejada', 'com-spec', 'em-execucao', 'em-revisao', 'pronta-para-entrega'];
 const LETRAS = ['A', 'B', 'C', 'D', 'E', 'P', 'T', 'X'];
 const RISCOS = ['baixo', 'medio', 'alto'];
@@ -53,6 +54,10 @@ function montarFatias(): FatiaDoPainel[] {
       statusReconhecido: true,
       repositorios: REPOSITORIOS[n % REPOSITORIOS.length],
       specDisponivel: estado !== 'planejada',
+      // E1a: nas Prontas, uma a cada 4 é sem flag, uma a cada 9 já está numa Entrega; depende da anterior a cada 6.
+      flag: !(estado === 'pronta-para-entrega' && Math.floor(n / 5) % 4 === 1),
+      dependeDe: n % 6 === 0 && n > 0 ? [`${LETRAS[(n - 1) % LETRAS.length]}${Math.floor((n - 1) / LETRAS.length) + 1}`] : [],
+      entregaId: estado === 'pronta-para-entrega' && Math.floor(n / 5) % 9 === 2 ? ENTREGA_DO_PREVIEW : null,
     } satisfies FatiaDoPainel;
   });
 }

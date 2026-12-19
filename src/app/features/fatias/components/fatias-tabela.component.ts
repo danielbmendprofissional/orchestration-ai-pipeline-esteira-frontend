@@ -27,7 +27,10 @@ export interface PedidoDeDecisao {
         <caption class="sr-only">Fatias do Painel</caption>
         <thead>
           <tr class="h-[38px] bg-surface-2 text-left text-2xs font-semibold text-fg-muted">
-            <th scope="col" class="px-5">Fatia</th>
+            @if (selecionavel()) {
+              <th scope="col" class="w-10 pl-5 pr-0"><span class="sr-only">Selecionar</span></th>
+            }
+            <th scope="col" [class]="selecionavel() ? 'px-3' : 'px-5'">Fatia</th>
             @if (mostrarAplicacao()) {
               <th scope="col" class="px-3">Aplicação</th>
             }
@@ -50,7 +53,25 @@ export interface PedidoDeDecisao {
               class="cursor-pointer border-t border-line align-top hover:bg-surface-2"
               (click)="abrir.emit(f)"
             >
-              <td class="px-5 py-3">
+              @if (selecionavel()) {
+                <td class="py-3 pl-5 pr-0" (click)="$event.stopPropagation()">
+                  @if (f.entregaId) {
+                    <span class="sr-only">Em Entrega</span>
+                  } @else {
+                    <input
+                      type="checkbox"
+                      data-testid="fatia-selecao"
+                      class="size-4 accent-brand disabled:cursor-not-allowed"
+                      [attr.aria-label]="'Selecionar ' + f.codigo"
+                      [checked]="f.flag === false || selecionadas().has(f.aplicacaoId + f.codigo)"
+                      [disabled]="f.flag === false || travadaPorOutraAplicacao(f)"
+                      [attr.title]="titulo(f)"
+                      (change)="alternar.emit(f)"
+                    />
+                  }
+                </td>
+              }
+              <td [class]="selecionavel() ? 'px-3 py-3' : 'px-5 py-3'">
                 <button
                   type="button"
                   data-testid="fatia-abrir"
@@ -59,6 +80,9 @@ export interface PedidoDeDecisao {
                   <span class="font-mono text-xs text-fg-2">{{ f.codigo }}</span>
                   <span class="font-semibold text-fg">{{ f.titulo }}</span>
                 </button>
+                @if (f.entregaId) {
+                  <span data-testid="fatia-em-entrega" class="ml-2 inline-flex items-center rounded-sm border border-line-strong px-1.5 text-2xs text-fg-muted whitespace-nowrap">Em Entrega</span>
+                }
                 @if (f.formatoAnterior) {
                   <span class="ml-2 inline-flex items-center rounded-sm border border-line-strong px-1.5 text-2xs text-fg-muted whitespace-nowrap">formato anterior ao padrão</span>
                 }
@@ -104,8 +128,25 @@ export class FatiasTabelaComponent {
   /** Ações por linha (chave: aplicação + código). Vazio ou só `null` = flag desligada: sem coluna. */
   readonly acoes = input<ReadonlyMap<string, AcoesDaLinha | null>>(new Map());
   readonly decidir = output<PedidoDeDecisao>();
+  /** E1a: com `Features:E1a` ligada e na aba Prontas, cada linha ganha uma caixa de seleção. */
+  readonly selecionavel = input(false);
+  /** Chaves (`aplicacaoId + codigo`) das Fatias marcadas. */
+  readonly selecionadas = input<ReadonlySet<string>>(new Set());
+  /** Aplicação da seleção em curso: as linhas das outras ficam travadas (a Entrega é de uma Aplicação só). */
+  readonly aplicacaoDaSelecao = input<string | null>(null);
+  readonly alternar = output<FatiaDoPainel>();
 
   protected readonly comAcoes = computed(() => this.itens().some((f) => !!this.acoes().get(f.aplicacaoId + f.codigo)));
+
+  protected travadaPorOutraAplicacao(f: FatiaDoPainel): boolean {
+    const da = this.aplicacaoDaSelecao();
+    return da !== null && da !== f.aplicacaoId;
+  }
+
+  protected titulo(f: FatiaDoPainel): string | null {
+    if (f.flag === false) return 'Fatia sem flag: vai em toda Entrega do Projeto';
+    return this.travadaPorOutraAplicacao(f) ? 'A Entrega é de uma Aplicação só' : null;
+  }
 
   protected rotulo(repositorio: string): string {
     return rotuloDoProjeto(repositorio);

@@ -191,3 +191,57 @@ test.describe('@P1 Painel de Fatias', () => {
     await expect(page.getByRole('group', { name: 'Filtrar por Aplicação' })).not.toContainText('Valuto');
   });
 });
+
+test.describe('@E1a Painel de Fatias: Abrir Entrega', () => {
+  /** Painel com `Features:E1a` à escolha (a rota registrada por último vence a de `comPainel`) e a leitura da Abertura só com a permissão. */
+  async function comAbertura(page: Page, ligada: boolean, podeAbrir = true) {
+    await comSessao(page);
+    await comPainel(page, [VALUTO]);
+    await page.route('**/features.json', (rota) => json(rota, 200, { A1: true, P1: true, E1a: ligada }));
+    await page.route(`**/api/v1/aplicacoes/${VALUTO.id}/abertura`, (rota) =>
+      json(rota, 200, { aplicacaoId: VALUTO.id, projetos: [], fatias: [], permissoes: { podeAbrir }, avisos: { vaoJunto: [], limpezasPendentes: [], dependenciaNaoPublicada: [] } }),
+    );
+  }
+
+  test('marca Fatias Prontas e leva à Abertura com Aplicação e códigos; axe', { tag: '@E1a' }, async ({ page }) => {
+    await comAbertura(page, true);
+    await page.goto('/fatias');
+    await page.getByRole('tab', { name: 'Prontas para Entrega' }).click();
+    await expect(page.getByTestId('abrir-entrega')).toBeDisabled();
+    await expect(page.getByTestId('abrir-entrega')).toHaveAttribute('title', 'Marque ao menos uma Fatia.');
+    await page.getByRole('checkbox', { name: 'Selecionar F5', exact: true }).check();
+    await page.getByRole('checkbox', { name: 'Selecionar F10', exact: true }).check();
+    await expect(page.getByTestId('abrir-entrega')).toBeEnabled();
+    await semViolacoes(page);
+    await page.getByTestId('abrir-entrega').click();
+    await page.waitForURL(/\/entregas\/abrir\?/);
+    const url = new URL(page.url());
+    expect(url.searchParams.get('aplicacao')).toBe(VALUTO.id);
+    expect(url.searchParams.get('fatias')).toBe('F5,F10');
+  });
+
+  test('sem permissão: botão desativado com o motivo', { tag: '@E1a' }, async ({ page }) => {
+    await comAbertura(page, true, false);
+    await page.goto('/fatias');
+    await page.getByRole('tab', { name: 'Prontas para Entrega' }).click();
+    await page.getByRole('checkbox', { name: 'Selecionar F5', exact: true }).check();
+    await expect(page.getByTestId('abrir-entrega')).toBeDisabled();
+    await expect(page.getByTestId('abrir-entrega')).toHaveAttribute('title', 'Você não tem permissão para abrir Entrega nesta Aplicação.');
+  });
+
+  test('Features:E1a desligada: sem caixa, sem botão e sem item de menu', { tag: '@E1a' }, async ({ page }) => {
+    await comAbertura(page, false);
+    await page.goto('/fatias');
+    await page.getByRole('tab', { name: 'Prontas para Entrega' }).click();
+    await expect(linhas(page).first()).toBeVisible();
+    await expect(page.getByTestId('fatia-selecao')).toHaveCount(0);
+    await expect(page.getByTestId('abrir-entrega')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Abrir Entrega' })).toHaveCount(0);
+  });
+
+  test('Features:E1a ligada: o menu tem o item Abrir Entrega', { tag: '@E1a' }, async ({ page }) => {
+    await comAbertura(page, true);
+    await page.goto('/fatias');
+    await expect(page.getByRole('link', { name: 'Abrir Entrega' })).toBeVisible();
+  });
+});

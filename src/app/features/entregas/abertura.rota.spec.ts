@@ -12,8 +12,8 @@ describe('[E1a] rota /entregas/abrir', () => {
     expect((abrir?.data as RotaData).feature).toBe('E1a');
   });
 
-  it('sem item de menu (o menu é do Painel, E1a.6)', () => {
-    expect((abrir?.data as RotaData).menu).toBeUndefined();
+  it('tem o item de menu Abrir Entrega, que o menu só mostra com a flag (E1a.6)', () => {
+    expect((abrir?.data as RotaData).menu?.rotulo).toBe('Abrir Entrega');
   });
 
   it('vem antes de entregas/:id, senão "abrir" seria lido como id', () => {

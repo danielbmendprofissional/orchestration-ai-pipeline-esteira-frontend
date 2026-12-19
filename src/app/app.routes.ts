@@ -61,11 +61,11 @@ export const routes: Routes = [
       },
       {
         // Atrás do flag Features:E1a: desligado, a rota nem casa e a URL cai no Não encontrado. Antes de entregas/:id, senão "abrir" viraria id.
-        // Sem item de menu: o acesso é pelo botão Abrir Entrega do Painel (E1a.6). O papel (Membro+) vem da API (`permissoes.podeAbrir`).
+        // Item de menu só com a flag (o menu a esconde). O papel (Membro+) vem da API (`permissoes.podeAbrir`); sem ele a tela diz o motivo.
         path: 'entregas/abrir',
         canMatch: [featureGuard],
         title: 'Abrir Entrega — Esteira',
-        data: { feature: 'E1a' } satisfies RotaData,
+        data: { menu: { rotulo: 'Abrir Entrega', icone: 'lucidePackagePlus' }, feature: 'E1a' } satisfies RotaData,
         loadComponent: () => import('./features/entregas/pages/abertura.page').then((m) => m.AberturaPage),
       },
       {
