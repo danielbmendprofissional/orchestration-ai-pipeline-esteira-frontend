@@ -42,6 +42,13 @@ describe('[E1a] FatiasTabelaComponent: caixas de seleção', () => {
     expect(caixa('V8')!.getAttribute('title')).toBe('Fatia sem flag: vai em toda Entrega do Projeto');
   });
 
+  it('linha de limpeza (<código>-L) sem flag não trava, como na Abertura', () => {
+    const { caixa } = montar([fatia('V8-L', { flag: false })]);
+    expect(caixa('V8-L')!.disabled).toBe(false);
+    expect(caixa('V8-L')!.checked).toBe(false);
+    expect(caixa('V8-L')!.getAttribute('title')).toBeNull();
+  });
+
   it('Fatia numa Entrega: sem caixa, com o aviso', () => {
     const { caixa, raiz } = montar([fatia('V9', { entregaId: 'e1' })]);
     expect(caixa('V9')).toBeNull();

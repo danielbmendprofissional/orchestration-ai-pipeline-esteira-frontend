@@ -64,6 +64,34 @@ describe('[E1a] AberturaService (correções de review)', () => {
     expect(s.carregando()).toBe(false);
   });
 
+  describe('[E1a] pedido por código e Fatia sem Fluxo', () => {
+    it('?fatias= casa sem diferenciar caixa e usa o código da API', async () => {
+      api.obter.mockImplementation(async (id: string) => {
+        const a = abertura(id);
+        return { ...a, fatias: ['E4b', 'E1a'].map((c) => ({ ...a.fatias[0], codigo: c, flag: true })) };
+      });
+      await s.iniciar('a1', ['e4b', 'E1A']);
+      expect(s.fatiasSelecionadas().map((f) => f.codigo).sort()).toEqual(['E1a', 'E4b']);
+      expect(s.ignoradas()).toEqual([]);
+    });
+
+    it('código que não existe segue ignorado', async () => {
+      await s.iniciar('a1', ['zz']);
+      expect(s.ignoradas()).toEqual(['zz']);
+    });
+
+    it('Fatia selecionada sem Projeto ativo: falta explica e o POST não sai vazio', async () => {
+      api.obter.mockImplementation(async (id: string) => {
+        const a = abertura(id);
+        return { ...a, fatias: [{ ...a.fatias[0], codigo: 'S1', flag: true, projetos: [] }] };
+      });
+      await s.iniciar('a1', ['S1']);
+      s.definirNome('Entrega');
+      expect(s.fluxos()).toEqual([]);
+      expect(s.faltas()).toContain('a Fatia S1 não toca nenhum Projeto ativo da Aplicação');
+    });
+  });
+
   it('201 sem Location: abriu, sem id, sem erro', async () => {
     await s.iniciar('a1', []);
     s.definirNome('Entrega');

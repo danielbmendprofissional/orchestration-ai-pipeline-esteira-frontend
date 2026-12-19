@@ -1,9 +1,10 @@
 /** Regras de exibição da Abertura (E1a), sem Angular: versão prevista e ordem dos Fluxos (ADR-0023). */
 
-/** minor soma 1 no Y e zera o Z; major soma 1 no X e zera Y e Z. Sem versão em produção (ou ilegível) parte de 0.0.0. */
+/** minor soma 1 no Y e zera o Z; major soma 1 no X e zera Y e Z. Sem versão em produção (ou ilegível) a primeira é 1.0.0, minor ou major (VersaoPublicada.Proxima). */
 export function versaoPrevista(emProducao: string | null, major: boolean): string {
   const partes = (emProducao ?? '').split('.').map((p) => Number(p));
-  const [x, y] = partes.length >= 2 && partes.every((n) => Number.isInteger(n) && n >= 0) ? partes : [0, 0];
+  if (!(partes.length >= 2 && partes.every((n) => Number.isInteger(n) && n >= 0))) return '1.0.0';
+  const [x, y] = partes;
   return major ? `${x + 1}.0.0` : `${x}.${y + 1}.0`;
 }
 

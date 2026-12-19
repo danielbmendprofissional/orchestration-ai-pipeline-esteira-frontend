@@ -215,7 +215,7 @@ export class AberturaPage implements OnInit {
 
   ngOnInit(): void {
     const consulta = this.rota.snapshot.queryParamMap;
-    const fatias = (consulta.get('fatias') ?? '').split(',').map((c) => c.trim().toUpperCase()).filter(Boolean);
+    const fatias = (consulta.get('fatias') ?? '').split(',').map((c) => c.trim()).filter(Boolean);
     void this.abertura.iniciar(consulta.get('aplicacao'), fatias);
   }
 

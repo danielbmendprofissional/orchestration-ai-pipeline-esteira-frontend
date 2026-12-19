@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideChevronRight, lucideMonitor, lucideServer } from '@ng-icons/lucide';
+import { fatiaTravada } from '../../entregas/abertura.apresentacao';
 import { rotuloDoProjeto } from '../fatias.apresentacao';
 import type { AcoesDaLinha } from '../fatias.service';
 import type { FatiaDoPainel } from '../fatias.tipos';
@@ -63,8 +64,8 @@ export interface PedidoDeDecisao {
                       data-testid="fatia-selecao"
                       class="size-4 accent-brand disabled:cursor-not-allowed"
                       [attr.aria-label]="'Selecionar ' + f.codigo"
-                      [checked]="f.flag === false || selecionadas().has(f.aplicacaoId + f.codigo)"
-                      [disabled]="f.flag === false || travadaPorOutraAplicacao(f)"
+                      [checked]="travada(f) || selecionadas().has(f.aplicacaoId + f.codigo)"
+                      [disabled]="travada(f) || travadaPorOutraAplicacao(f)"
                       [attr.title]="titulo(f)"
                       (change)="alternar.emit(f)"
                     />
@@ -138,13 +139,17 @@ export class FatiasTabelaComponent {
 
   protected readonly comAcoes = computed(() => this.itens().some((f) => !!this.acoes().get(f.aplicacaoId + f.codigo)));
 
+  protected travada(f: FatiaDoPainel): boolean {
+    return fatiaTravada({ codigo: f.codigo, flag: f.flag !== false, emEntrega: !!f.entregaId });
+  }
+
   protected travadaPorOutraAplicacao(f: FatiaDoPainel): boolean {
     const da = this.aplicacaoDaSelecao();
     return da !== null && da !== f.aplicacaoId;
   }
 
   protected titulo(f: FatiaDoPainel): string | null {
-    if (f.flag === false) return 'Fatia sem flag: vai em toda Entrega do Projeto';
+    if (this.travada(f)) return 'Fatia sem flag: vai em toda Entrega do Projeto';
     return this.travadaPorOutraAplicacao(f) ? 'A Entrega é de uma Aplicação só' : null;
   }
 

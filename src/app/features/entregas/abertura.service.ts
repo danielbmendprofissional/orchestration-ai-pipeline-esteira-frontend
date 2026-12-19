@@ -162,6 +162,7 @@ export class AberturaService {
     if (!nome) f.push('dê um nome à Entrega');
     else if (nome.length > NOME_MAXIMO) f.push(`dê um nome de até ${NOME_MAXIMO} caracteres à Entrega`);
     if (!this.fatiasSelecionadas().length) f.push('escolha ao menos uma Fatia');
+    else if (!this.fluxos().length) f.push(`a Fatia ${this.fatiasSelecionadas()[0].codigo} não toca nenhum Projeto ativo da Aplicação`);
     if (this.abertura() && !this.abertura()!.permissoes.podeAbrir) f.push(SEM_PERMISSAO);
     f.push(...this.bloqueios().map((b) => b.falta));
     return f;
@@ -271,9 +272,9 @@ export class AberturaService {
       const a = await this.api.obter(id);
       if (velha()) return;
       this.abertura.set(a);
-      const codigos = new Set(a.fatias.map((f) => f.codigo));
-      this.ignoradas.set(pedidas.filter((c) => !codigos.has(c)));
-      const pedidasValidas = new Set(pedidas.filter((c) => codigos.has(c)));
+      const canonico = new Map(a.fatias.map((f) => [f.codigo.toLowerCase(), f.codigo]));
+      this.ignoradas.set(pedidas.filter((c) => !canonico.has(c.toLowerCase())));
+      const pedidasValidas = new Set(pedidas.flatMap((c) => canonico.get(c.toLowerCase()) ?? []));
       this.codigosSelecionados.set(a.fatias.filter((f) => pedidasValidas.has(f.codigo) || this.estaTravada(f)).map((f) => f.codigo));
     } catch (e) {
       if (velha()) return;
