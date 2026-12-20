@@ -350,11 +350,12 @@ export class EntregaPage implements OnDestroy {
   });
   protected readonly alvoDoRollback = signal<{ tipo: 'fluxo' | 'entrega'; fluxoId: string | null } | null>(null);
   protected readonly fluxoDoRollback = computed(() => this.entregas.entrega()?.fluxos.find((f) => f.id === this.alvoDoRollback()?.fluxoId) ?? null);
-  /** Voltar a Entrega: o alvo de cada Fluxo que a leitura diz para onde volta. */
-  /** Fluxos que o Voltar a Entrega considera, como a API: vivo (não cancelado/Superado), não revertido e com prd concluído. */
+  /** Fluxos que o Voltar a Entrega considera, como a API: vivo (não cancelado/Superado), não revertido e com prd concluído; o Projeto da própria Esteira fica de fora (a API o ignora). */
   private readonly fluxosVoltaveis = computed(() =>
     (this.entregas.entrega()?.fluxos ?? []).filter((f) => !f.cancelamento && f.estado !== 'superado' && !f.rollback
+      && f.permissoes?.motivoDeNaoPoder?.['reverter'] !== 'rollback.projeto-da-esteira'
       && f.etapas.find((x) => x.etapa === 'prd')?.estado === 'concluido'));
+  /** Voltar a Entrega: o alvo de cada Fluxo que a leitura diz para onde volta. */
   protected readonly alvosDaEntrega = computed<AlvoDeProjeto[]>(() =>
     this.fluxosVoltaveis().flatMap((f) => (f.alvoDoRollback ? [{ projeto: f.projeto?.nome ?? f.id, sha: f.alvoDoRollback.sha, versao: f.alvoDoRollback.versao }] : [])));
   /** Voltar a Entrega: Fluxos publicados sem `alvoDoRollback` (a API recusa a decisão inteira se houver algum). */
@@ -373,7 +374,7 @@ export class EntregaPage implements OnDestroy {
   });
   protected readonly fatiasComContractDoRollback = computed(() => {
     const alvo = this.alvoDoRollback();
-    const fluxos = this.entregas.entrega()?.fluxos.filter((f) => alvo?.tipo === 'entrega' || f.id === alvo?.fluxoId) ?? [];
+    const fluxos = alvo?.tipo === 'entrega' ? this.fluxosVoltaveis() : (this.entregas.entrega()?.fluxos.filter((f) => f.id === alvo?.fluxoId) ?? []);
     return fluxos.flatMap((f) => f.fatias.filter((x) => x.comContract).map((x) => x.codigo));
   });
 

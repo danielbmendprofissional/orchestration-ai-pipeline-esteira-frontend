@@ -305,4 +305,31 @@ describe('[E6] EntregaPage (Cancelar, Rollback e Voltar a Entrega)', () => {
     await depois(fx);
     expect(reversao.reexecutarRollback).toHaveBeenCalledExactlyOnceWith('e1', 'f1');
   });
+
+  it('Voltar a Entrega ignora Fluxo cancelado ao contar o contract (não-MOR segue)', async () => {
+    const fx = await montar(entrega('em-andamento', [
+      fluxo('f1', 'valuto-api', EM_PRODUCAO, { podeVoltarEntrega: true }, { alvoDoRollback: ALVO }),
+      fluxo('f2', 'valuto-frontend', EM_PRODUCAO, { podeVoltarEntrega: true }, { alvoDoRollback: { sha: 'ccccccc3333', versao: null } }),
+      fluxo('f3', 'valuto-jobs', ANTES, {}, { cancelamento: CANCELAMENTO, fatias: [{ codigo: 'E7', comFlag: false, comContract: true }] }),
+    ]));
+    q('voltar-entrega')!.click();
+    await depois(fx);
+    expect(q('rollback-aviso-contract')).toBeNull();
+    await escrever(fx, 'rollback-motivo', 'produção quebrou depois da versão');
+    expect(q<HTMLButtonElement>('rollback-continuar')!.disabled).toBe(false);
+  });
+
+  it('Voltar a Entrega ignora o Projeto da própria Esteira (a API o ignora)', async () => {
+    const fx = await montar(entrega('em-andamento', [
+      fluxo('f1', 'valuto-api', EM_PRODUCAO, { podeVoltarEntrega: true }, { alvoDoRollback: ALVO }),
+      fluxo('f2', 'valuto-frontend', EM_PRODUCAO, { podeVoltarEntrega: true }, { alvoDoRollback: { sha: 'ccccccc3333', versao: null } }),
+      fluxo('f3', 'esteira', EM_PRODUCAO, { motivoDeNaoPoder: { reverter: 'rollback.projeto-da-esteira' } }),
+    ]));
+    q('voltar-entrega')!.click();
+    await depois(fx);
+    expect(q('rollback-alvos-ausentes')).toBeNull();
+    expect(q('rollback-sem-alvo')).toBeNull();
+    await escrever(fx, 'rollback-motivo', 'produção quebrou depois da versão');
+    expect(q<HTMLButtonElement>('rollback-continuar')!.disabled).toBe(false);
+  });
 });
