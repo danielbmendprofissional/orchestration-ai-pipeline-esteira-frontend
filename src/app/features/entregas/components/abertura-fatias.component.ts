@@ -31,6 +31,9 @@ import type { FatiaDaAbertura, ProjetoDaAbertura } from '../abertura.tipos';
                     <ng-icon name="lucideLock" size="12" aria-hidden="true" />sem flag · travada
                   </span>
                 }
+                @if (f.aLimpar) {
+                  <span class="ml-2 inline-flex items-center rounded-md border border-bad-line bg-bad-soft px-1.5 py-px text-2xs text-bad-fg" [attr.data-testid]="'a-limpar-' + f.codigo" title="Cancelada com destino reverter: a limpeza ainda não terminou">a limpar</span>
+                }
                 @if (f.emEntrega) {
                   <span class="ml-2 inline-flex items-center rounded-md border border-bad-line bg-bad-soft px-1.5 py-px text-2xs text-bad-fg">já está numa Entrega aberta</span>
                 }

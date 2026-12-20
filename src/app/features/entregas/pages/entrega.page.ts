@@ -2,13 +2,13 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, Injector, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideHistory, lucideTriangleAlert } from '@ng-icons/lucide';
+import { lucideBan, lucideHistory, lucideTriangleAlert, lucideUndo2 } from '@ng-icons/lucide';
 import { FeatureFlagsService } from '../../../core/config/feature-flags.service';
 import { EntregaTempoRealDevComponent } from '../components/tempo-real-dev.component';
 import { EstadoPillComponent } from '../components/estado-pill.component';
 import { EtapaPainelComponent } from '../components/etapa-painel.component';
 import { FluxoFaixaComponent } from '../components/fluxo-faixa.component';
-import { TEXTO_DA_ENTREGA_SUPERADA, rotuloDaEntrega, rotuloDaVez, rotuloDoTempoReal } from '../entregas.apresentacao';
+import { CODIGO_SEM_VERSAO_ANTERIOR, MOTIVO_DO_CANCELAR_DESATIVADO, MOTIVO_DO_DESVINCULAR_DESATIVADO, MOTIVO_DO_ROLLBACK_DESATIVADO, MOTIVO_DO_VOLTAR_DESATIVADO, TEXTO_DA_ENTREGA_SUPERADA, estadoDaEntregaNaTela, motivoDoBotao, rotuloDaEntrega, rotuloDaVez, rotuloDoTempoReal } from '../entregas.apresentacao';
 import { AnalisesService } from '../analises.service';
 import type { EstadoDasAnalises } from '../analises.tipos';
 import { EntregasService } from '../entregas.service';
@@ -17,6 +17,9 @@ import { AprovacoesDaEntregaService } from '../aprovacoes-da-entrega.service';
 import { ReprovarEtapaGavetaComponent } from '../components/reprovar-etapa-gaveta.component';
 import { AtalhoGavetaComponent } from '../components/atalho-gaveta.component';
 import { SubstituirGavetaComponent } from '../components/substituir-gaveta.component';
+import { CancelarGavetaComponent, type PedidoDeCancelamento } from '../components/cancelar-gaveta.component';
+import { RollbackGavetaComponent, type AlvoDeProjeto, type PedidoDeRollback } from '../components/rollback-gaveta.component';
+import { ReversaoDaEntregaService } from '../reversao-da-entrega.service';
 import { ReexecutarGavetaComponent } from '../components/reexecutar-gaveta.component';
 import { OrquestracaoDaEntregaService } from '../orquestracao-da-entrega.service';
 import { ExcecoesDaEntregaService } from '../excecoes-da-entrega.service';
@@ -35,8 +38,8 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
 @Component({
   selector: 'est-entrega-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, NgIcon, RouterLink, EstadoPillComponent, FluxoFaixaComponent, EtapaPainelComponent, EntregaTempoRealDevComponent, PedirExcecaoGavetaComponent, ExcecaoLoteDialogComponent, ReprovarEtapaGavetaComponent, AtalhoGavetaComponent, SubstituirGavetaComponent, ReexecutarGavetaComponent, NotasDeEntregaComponent, LiberacaoSecaoComponent, LiberarGavetaComponent, DesligarGavetaComponent],
-  providers: [provideIcons({ lucideHistory, lucideTriangleAlert })],
+  imports: [DatePipe, NgIcon, RouterLink, EstadoPillComponent, FluxoFaixaComponent, EtapaPainelComponent, EntregaTempoRealDevComponent, PedirExcecaoGavetaComponent, ExcecaoLoteDialogComponent, ReprovarEtapaGavetaComponent, AtalhoGavetaComponent, SubstituirGavetaComponent, ReexecutarGavetaComponent, NotasDeEntregaComponent, LiberacaoSecaoComponent, LiberarGavetaComponent, DesligarGavetaComponent, CancelarGavetaComponent, RollbackGavetaComponent],
+  providers: [provideIcons({ lucideBan, lucideHistory, lucideTriangleAlert, lucideUndo2 })],
   template: `
     <section data-testid="entrega-page">
       @if (entregas.erro() === 'nao-encontrada') {
@@ -77,6 +80,34 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
             @if (orquestracao.habilitado() && e.estado === 'superada') {
               <p data-testid="entrega-superada" class="max-w-md text-2xs text-fg-muted md:text-right">{{ textoDaSuperada }}</p>
             }
+            @if (acoesDaEntrega(); as acoes) {
+              <div class="flex flex-wrap items-center gap-2 md:justify-end" data-testid="acoes-da-entrega">
+                @if (acoes.cancelar; as c) {
+                  <button
+                    type="button"
+                    data-testid="cancelar-entrega"
+                    class="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-strong bg-surface-2 px-3 text-2xs font-semibold text-fg shadow-edge hover:bg-surface-3 focus-visible:border-brand-hover focus-visible:shadow-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                    [disabled]="!c.pode"
+                    [attr.title]="c.pode ? null : c.motivo"
+                    (click)="abrirCancelarEntrega()"
+                  >
+                    <ng-icon name="lucideBan" size="14" aria-hidden="true" />Cancelar a Entrega
+                  </button>
+                }
+                @if (acoes.voltar; as v) {
+                  <button
+                    type="button"
+                    data-testid="voltar-entrega"
+                    class="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-strong bg-surface-2 px-3 text-2xs font-semibold text-fg shadow-edge hover:bg-surface-3 focus-visible:border-brand-hover focus-visible:shadow-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                    [disabled]="!v.pode"
+                    [attr.title]="v.pode ? null : v.motivo"
+                    (click)="abrirVoltarEntrega()"
+                  >
+                    <ng-icon name="lucideUndo2" size="14" aria-hidden="true" />Voltar a Entrega
+                  </button>
+                }
+              </div>
+            }
             @if (rotuloTempoReal(); as rotulo) {
               <span data-testid="tempo-real" aria-live="polite" class="inline-flex items-center gap-1.5 text-2xs text-fg-muted">
                 <span aria-hidden="true" class="size-1.5 rounded-full" [class]="entregas.estadoTempoReal() === 'ao-vivo' ? 'bg-ok-fg' : 'bg-fg-dim'"></span>{{ rotulo }}
@@ -98,7 +129,7 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
         <div class="mt-6 flex flex-col gap-4">
           @for (f of e.fluxos; track f.id) {
             <article [attr.data-testid]="'fluxo-' + f.id" class="rounded-xl border border-line bg-surface-1 p-5 shadow-edge">
-              <est-fluxo-faixa [fluxo]="f" [aberta]="abertaDe(f.id)" [atalhoHabilitado]="aprovacoes.habilitado()" (abrir)="entregas.abrirEtapa(f.id, $event)" (usarAtalho)="aprovacoes.abrirAtalho(e.id, f.id)" [orquestracaoHabilitada]="orquestracao.habilitado()" (substituir)="abrirSubstituir(f.id)" />
+              <est-fluxo-faixa [fluxo]="f" [aberta]="abertaDe(f.id)" [atalhoHabilitado]="aprovacoes.habilitado()" (abrir)="entregas.abrirEtapa(f.id, $event)" (usarAtalho)="aprovacoes.abrirAtalho(e.id, f.id)" [orquestracaoHabilitada]="orquestracao.habilitado()" (substituir)="abrirSubstituir(f.id)" [reversaoHabilitada]="reversao.habilitado()" (cancelar)="abrirCancelarFluxo(f.id)" (reverter)="abrirRollbackFluxo(f.id)" (reexecutarRollback)="reversao.reexecutarRollback(e.id, f.id)" />
               @if (entregas.etapaAberta(); as aberta) {
                 @if (abertaDe(f.id)) {
                   <est-etapa-painel
@@ -230,6 +261,39 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
             (cancelar)="fecharReexecutar()"
           />
         }
+        @if (reversao.habilitado()) {
+          <est-cancelar-gaveta
+            [aberta]="!!alvoDoCancelamento()"
+            [alvo]="alvoDoCancelamento()?.tipo ?? 'fluxo'"
+            [nomeDoFluxo]="fluxoDoCancelamento()?.projeto?.nome ?? null"
+            [temOutroFluxoVivo]="temOutroFluxoVivo()"
+            [podeDesvincular]="fluxoDoCancelamento()?.permissoes?.podeDesvincular !== false"
+            [motivoDeNaoDesvincular]="motivoDeNaoDesvincular()"
+            [enviando]="reversao.enviando()"
+            [erro]="alvoDoCancelamento() ? reversao.erro() : null"
+            (enviar)="cancelarEnviado(e.id, $event)"
+            (cancelar)="fecharCancelar()"
+          />
+          <est-rollback-gaveta
+            [aberta]="!!alvoDoRollback()"
+            [modo]="alvoDoRollback()?.tipo ?? 'fluxo'"
+            [projeto]="fluxoDoRollback()?.projeto?.nome ?? null"
+            [versao]="fluxoDoRollback()?.versao?.numero ?? null"
+            [shaAlvo]="fluxoDoRollback()?.alvoDoRollback?.sha ?? null"
+            [versaoAlvo]="fluxoDoRollback()?.alvoDoRollback?.versao ?? null"
+            [alvos]="alvosDaEntrega()"
+            [semAlvo]="semAlvoDoRollback()"
+            [motivoSemAlvo]="motivoSemAlvoDoRollback()"
+            [projetosSemAlvo]="projetosSemAlvoDaEntrega()"
+            [fatiasComContract]="fatiasComContractDoRollback()"
+            [contractAplicado]="fatiasComContractDoRollback().length > 0 || reversao.codigoDoErro() === 'rollback.contract-aplicado'"
+            [ehMor]="reversao.ehMor()"
+            [enviando]="reversao.enviando()"
+            [erro]="alvoDoRollback() ? reversao.erro() : null"
+            (enviar)="rollbackEnviado(e.id, $event)"
+            (cancelar)="fecharRollback()"
+          />
+        }
         <est-entrega-tempo-real-dev [entregaId]="e.id" />
       } @else if (entregas.carregando()) {
         <p data-testid="carregando" role="status" class="text-fg-muted">Carregando a Entrega…</p>
@@ -243,7 +307,10 @@ export class EntregaPage implements OnDestroy {
   /** Só com `Features:X1` ligado a Auditoria existe: senão nada aparece. */
   protected readonly comAuditoria = inject(FeatureFlagsService).isEnabled('X1');
 
-  protected readonly rotulo = computed(() => rotuloDaEntrega(this.entregas.entrega()?.estado ?? ''));
+  protected readonly rotulo = computed(() => {
+    const e = this.entregas.entrega();
+    return rotuloDaEntrega(e ? estadoDaEntregaNaTela(e, this.reversao.habilitado()) : '');
+  });
   protected readonly textoDaSuperada = TEXTO_DA_ENTREGA_SUPERADA;
   protected readonly rotuloDaVez = rotuloDaVez;
   protected readonly rotuloTempoReal = computed(() => rotuloDoTempoReal(this.entregas.estadoTempoReal()));
@@ -253,6 +320,111 @@ export class EntregaPage implements OnDestroy {
   protected readonly aprovacoes = inject(AprovacoesDaEntregaService);
   protected readonly orquestracao = inject(OrquestracaoDaEntregaService);
   protected readonly notas = inject(NotasDoFluxoService);
+  protected readonly reversao = inject(ReversaoDaEntregaService);
+
+  // --- E6: Cancelar (Fluxo ou Entrega), Rollback e Voltar a Entrega ---
+  /** Botões do cabeçalho: nulos quando não cabem (flag desligada, Entrega cancelada ou nada a cancelar/voltar); `pode` e o motivo vêm de `permissoes`. */
+  protected readonly acoesDaEntrega = computed(() => {
+    const e = this.entregas.entrega();
+    if (!e || !this.reversao.habilitado() || estadoDaEntregaNaTela(e, true) === 'cancelada') return null;
+    const vivos = e.fluxos.filter((f) => !f.cancelamento && f.estado !== 'superado');
+    const publicados = e.fluxos.some((f) => ['concluido', 'falhou'].includes(f.etapas.find((x) => x.etapa === 'prd')?.estado ?? '') || f.permissoes?.podeVoltarEntrega);
+    const comMotivoDeCancelar = e.fluxos.find((f) => f.permissoes?.motivoDeNaoPoder?.['cancelarEntrega']) ?? e.fluxos[0];
+    const cancelar = vivos.length > 0 ? { pode: e.fluxos.some((f) => f.permissoes?.podeCancelarEntrega), motivo: motivoDoBotao(comMotivoDeCancelar?.permissoes?.motivoDeNaoPoder, 'cancelarEntrega', MOTIVO_DO_CANCELAR_DESATIVADO) } : null;
+    const comMotivo = e.fluxos.find((f) => f.permissoes?.motivoDeNaoPoder?.['voltarEntrega']) ?? e.fluxos[0];
+    const voltar = publicados ? { pode: e.fluxos.some((f) => f.permissoes?.podeVoltarEntrega), motivo: motivoDoBotao(comMotivo?.permissoes?.motivoDeNaoPoder, 'voltarEntrega', MOTIVO_DO_VOLTAR_DESATIVADO) } : null;
+    return cancelar || voltar ? { cancelar, voltar } : null;
+  });
+
+  protected readonly alvoDoCancelamento = signal<{ tipo: 'fluxo' | 'entrega'; fluxoId: string | null } | null>(null);
+  protected readonly fluxoDoCancelamento = computed(() => this.entregas.entrega()?.fluxos.find((f) => f.id === this.alvoDoCancelamento()?.fluxoId) ?? null);
+  protected readonly motivoDeNaoDesvincular = computed(() => {
+    const p = this.fluxoDoCancelamento()?.permissoes;
+    if (p?.podeDesvincular !== false) return null;
+    // Sem código: o texto de dependência padrão da gaveta; com código, o texto do código (nunca o de dependência por engano).
+    return p.motivoDeNaoPoder?.['desvincular'] ? motivoDoBotao(p.motivoDeNaoPoder, 'desvincular', MOTIVO_DO_DESVINCULAR_DESATIVADO) : null;
+  });
+  protected readonly temOutroFluxoVivo = computed(() => {
+    const alvo = this.alvoDoCancelamento();
+    return !!alvo?.fluxoId && !!this.entregas.entrega()?.fluxos.some((f) => f.id !== alvo.fluxoId && !f.cancelamento && f.estado !== 'superado');
+  });
+  protected readonly alvoDoRollback = signal<{ tipo: 'fluxo' | 'entrega'; fluxoId: string | null } | null>(null);
+  protected readonly fluxoDoRollback = computed(() => this.entregas.entrega()?.fluxos.find((f) => f.id === this.alvoDoRollback()?.fluxoId) ?? null);
+  /** Fluxos que o Voltar a Entrega considera, como a API: vivo (não cancelado/Superado), não revertido e com prd concluído; o Projeto da própria Esteira fica de fora (a API o ignora). */
+  private readonly fluxosVoltaveis = computed(() =>
+    (this.entregas.entrega()?.fluxos ?? []).filter((f) => !f.cancelamento && f.estado !== 'superado' && !f.rollback
+      && f.permissoes?.motivoDeNaoPoder?.['reverter'] !== 'rollback.projeto-da-esteira'
+      && f.etapas.find((x) => x.etapa === 'prd')?.estado === 'concluido'));
+  /** Voltar a Entrega: o alvo de cada Fluxo que a leitura diz para onde volta. */
+  protected readonly alvosDaEntrega = computed<AlvoDeProjeto[]>(() =>
+    this.fluxosVoltaveis().flatMap((f) => (f.alvoDoRollback ? [{ projeto: f.projeto?.nome ?? f.id, sha: f.alvoDoRollback.sha, versao: f.alvoDoRollback.versao }] : [])));
+  /** Voltar a Entrega: Fluxos publicados sem `alvoDoRollback` (a API recusa a decisão inteira se houver algum). */
+  private readonly fluxosPublicadosSemAlvo = computed(() => this.fluxosVoltaveis().filter((f) => !f.alvoDoRollback));
+  protected readonly projetosSemAlvoDaEntrega = computed(() =>
+    (this.alvoDoRollback()?.tipo === 'entrega' ? this.fluxosPublicadosSemAlvo() : []).map((f) => f.projeto?.nome ?? f.id));
+  protected readonly semAlvoDoRollback = computed(() => (this.alvoDoRollback()?.tipo === 'entrega'
+    ? this.alvosDaEntrega().length === 0 || this.fluxosPublicadosSemAlvo().length > 0
+    : !this.fluxoDoRollback()?.alvoDoRollback));
+  /** Motivo de não haver alvo: o texto do código da API; nulo (texto padrão "não há versão anterior") sem código ou com `rollback.sem-versao-anterior`. */
+  protected readonly motivoSemAlvoDoRollback = computed(() => {
+    const entrega = this.alvoDoRollback()?.tipo === 'entrega';
+    const p = (entrega ? this.fluxosPublicadosSemAlvo()[0] : this.fluxoDoRollback())?.permissoes?.motivoDeNaoPoder;
+    const codigo = (entrega ? p?.['voltarEntrega'] ?? p?.['reverter'] : p?.['reverter']) ?? null;
+    return !codigo || codigo === CODIGO_SEM_VERSAO_ANTERIOR ? null : motivoDoBotao(p, entrega && p?.['voltarEntrega'] ? 'voltarEntrega' : 'reverter', MOTIVO_DO_ROLLBACK_DESATIVADO);
+  });
+  protected readonly fatiasComContractDoRollback = computed(() => {
+    const alvo = this.alvoDoRollback();
+    const fluxos = alvo?.tipo === 'entrega' ? this.fluxosVoltaveis() : (this.entregas.entrega()?.fluxos.filter((f) => f.id === alvo?.fluxoId) ?? []);
+    return fluxos.flatMap((f) => f.fatias.filter((x) => x.comContract).map((x) => x.codigo));
+  });
+
+  protected abrirCancelarFluxo(fluxoId: string): void {
+    this.reversao.limparErro();
+    this.alvoDoCancelamento.set({ tipo: 'fluxo', fluxoId });
+  }
+
+  protected abrirCancelarEntrega(): void {
+    this.reversao.limparErro();
+    this.alvoDoCancelamento.set({ tipo: 'entrega', fluxoId: null });
+  }
+
+  protected fecharCancelar(): void {
+    this.alvoDoCancelamento.set(null);
+    this.reversao.limparErro();
+  }
+
+  protected async cancelarEnviado(entregaId: string, pedido: PedidoDeCancelamento): Promise<void> {
+    const alvo = this.alvoDoCancelamento();
+    if (!alvo) return;
+    const feito = alvo.tipo === 'entrega' || !alvo.fluxoId
+      ? await this.reversao.cancelarEntrega(entregaId, { destino: pedido.destino, motivo: pedido.motivo })
+      : await this.reversao.cancelarFluxo(entregaId, alvo.fluxoId, pedido);
+    if (feito) this.fecharCancelar();
+  }
+
+  protected abrirRollbackFluxo(fluxoId: string): void {
+    this.reversao.limparErro();
+    this.alvoDoRollback.set({ tipo: 'fluxo', fluxoId });
+  }
+
+  protected abrirVoltarEntrega(): void {
+    this.reversao.limparErro();
+    this.alvoDoRollback.set({ tipo: 'entrega', fluxoId: null });
+  }
+
+  protected fecharRollback(): void {
+    this.alvoDoRollback.set(null);
+    this.reversao.limparErro();
+  }
+
+  protected async rollbackEnviado(entregaId: string, pedido: PedidoDeRollback): Promise<void> {
+    const alvo = this.alvoDoRollback();
+    if (!alvo) return;
+    const feito = alvo.tipo === 'entrega' || !alvo.fluxoId
+      ? await this.reversao.voltarEntrega(entregaId, pedido)
+      : await this.reversao.reverter(entregaId, alvo.fluxoId, pedido);
+    if (feito) this.fecharRollback();
+  }
 
   protected readonly liberacao = inject(LiberacaoDaEntregaService);
   private readonly injector = inject(Injector);
@@ -441,6 +613,8 @@ export class EntregaPage implements OnDestroy {
     this.aprovacoes.fecharAtalho();
     this.fecharSubstituir();
     this.fecharReexecutar();
+    this.fecharCancelar();
+    this.fecharRollback();
     this.fecharLiberar();
     this.fecharDesligar();
     this.liberacao.limpar();

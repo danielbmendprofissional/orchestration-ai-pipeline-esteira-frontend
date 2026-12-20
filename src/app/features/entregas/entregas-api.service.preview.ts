@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import type { AtalhoDecidido, Entrega, EntregaEtapa, EntregaFluxo, EtapaDecidida, LiberacaoDecidida, OrdemDoAtalho, PermissoesDoFluxo } from './entregas.tipos';
+import type { AtalhoDecidido, Entrega, EntregaEtapa, EntregaFluxo, EtapaDecidida, LiberacaoDecidida, OrdemDoAtalho, PedidoDeCancelamentoDeEntrega, PedidoDeCancelamentoDeFluxo, PedidoDeRollback, PermissoesDoFluxo } from './entregas.tipos';
 
 /**
  * Dados falsos do build `preview` (`docs/agents/padrao-frontend.md`, "Preview da Fatia"): o angular.json troca
@@ -37,7 +37,27 @@ export const ENTREGAS_DO_PREVIEW = [
   '019a0000-0000-7000-8000-0000000000f5',
   '019a0000-0000-7000-8000-0000000000f6',
   '019a0000-0000-7000-8000-0000000000f7',
+  '019a0000-0000-7000-8000-0000000000f8',
+  '019a0000-0000-7000-8000-0000000000f9',
+  '019a0000-0000-7000-8000-0000000000fa',
+  '019a0000-0000-7000-8000-0000000000fb',
+  '019a0000-0000-7000-8000-0000000000fc',
 ] as const;
+/**
+ * E6 (Cancelamento e Rollback): Ids de exemplo de `/entregas/<id>`. Precisam de `Features:E6` ligada (o preview serve o
+ * `public/features.json` como está; para ver estes cenários, ligue a flag no `features.json` local ou na rota do E2E).
+ * - `emRollback`: Entrega e Fluxos `em-rollback` (um rollback executando, outro `falhou` com Reexecutar), Fatia com `contract`.
+ * - `canceladaRevertida` / `canceladaAbsorvida`: todos os Fluxos cancelados ("Cancelado, código revertido|absorvido").
+ * - `cancelavel`: dois Fluxos vivos com `podeCancelar` (escolha de escopo na gaveta).
+ * - `revertivel`: dois Fluxos em produção com `podeReverter` e `podeVoltarEntrega`; o segundo tem Fatia `contract`.
+ */
+export const CENARIOS_E6 = {
+  emRollback: ENTREGAS_DO_PREVIEW[23],
+  canceladaRevertida: ENTREGAS_DO_PREVIEW[24],
+  canceladaAbsorvida: ENTREGAS_DO_PREVIEW[25],
+  cancelavel: ENTREGAS_DO_PREVIEW[26],
+  revertivel: ENTREGAS_DO_PREVIEW[27],
+} as const;
 /**
  * E4c (orquestração do Fluxo): Ids de exemplo de `/entregas/<id>`. Precisam de `Features:E4c` ligada (o preview serve o
  * `public/features.json` como está; para ver estes cenários, ligue a flag no `features.json` local ou na rota do E2E).
@@ -84,7 +104,7 @@ const perm = (extra: Partial<PermissoesDoFluxo>): PermissoesDoFluxo => ({
 const etapa = (nome: string, estado: string, extra: Partial<EntregaEtapa> = {}): EntregaEtapa => ({
   etapa: nome, estado, codigoFalha: null, pulada: null, pipelineUrl: null, atualizadaEm: ABERTA_EM, decididaPor: null, decididaEm: null, motivoDaDecisao: null, autoaprovacao: false, confirmadaEm: null, tentativas: 0, deploys: [], podeReexecutar: false, ...extra,
 });
-const fluxo = (id: string, projeto: string, etapas: EntregaEtapa[], fatias: { codigo: string; comFlag: boolean }[] = [{ codigo: 'E1b', comFlag: true }, { codigo: 'E1a', comFlag: false }], permissoes?: PermissoesDoFluxo, orquestracao: Partial<EntregaFluxo> = {}): EntregaFluxo => ({
+const fluxo = (id: string, projeto: string, etapas: EntregaEtapa[], fatias: { codigo: string; comFlag: boolean; comContract?: boolean }[] = [{ codigo: 'E1b', comFlag: true }, { codigo: 'E1a', comFlag: false }], permissoes?: PermissoesDoFluxo, orquestracao: Partial<EntregaFluxo> = {}): EntregaFluxo => ({
   id, projeto: { id: 'p-' + id, nome: projeto }, tipoMudanca: 'feature', sha: '3f9c2ab71d', fatias: fatias.map((x) => ({ ...x, flagLigadoNoQaAteOProximoDeploy: false })), etapas,
   permissoes: permissoes ?? perm({}), estado: 'em-andamento', posicaoNaFila: null, ocupadoPor: null, superadoPor: null, ...orquestracao,
 });
@@ -150,6 +170,35 @@ function cenariosE4c(): Entrega[] {
   ];
 }
 
+/** E6: cinco Entregas de exemplo do cancelamento e do rollback (ver `CENARIOS_E6`). */
+function cenariosE6(): Entrega[] {
+  const ate = (...estados: string[]) => ['abertura', 'qa', 'hml', 'prd'].map((n, i) => etapa(n, estados[i] ?? 'nao-iniciado'));
+  const cancelamento = (destino: string) => ({ destino, motivo: destino === 'reverter' ? 'O negócio desistiu da mudança de extrato.' : 'A prioridade mudou; a Fatia entra na próxima Entrega.', por: 'Carla Mendes', em: '2026-12-18T15:00:00Z' });
+  const rollback = (estado: string) => ({ estado, shaAlvo: '9d1e4c7a22b1', motivo: 'O extrato de contas encerradas voltou vazio em produção.', por: 'Bia Souza', contractIgnorado: false });
+  const semPoder = { motivoDeNaoPoder: { cancelar: 'cancelamento.fluxo-invalido', reverter: 'rollback.ja-em-rollback', voltarEntrega: 'rollback.ja-em-rollback' } };
+  return [
+    entrega(23, 'em-rollback', [
+      fluxo('f-f2-web', 'valuto-frontend', ate('concluido', 'concluido', 'concluido', 'concluido'), [{ codigo: 'E6', comFlag: true }], perm(semPoder), { estado: 'em-rollback', rollback: rollback('executando') }),
+      fluxo('f-f2-api', 'valuto-api', ate('concluido', 'concluido', 'concluido', 'concluido'), [{ codigo: 'E7', comFlag: false, comContract: true }], perm(semPoder), { estado: 'em-rollback', rollback: { ...rollback('falhou'), contractIgnorado: true } }),
+    ]),
+    entrega(24, 'em-andamento', [
+      fluxo('f-f3-api', 'valuto-api', ate('concluido', 'aguardando-aprovacao'), [{ codigo: 'E6', comFlag: true }], perm({}), { cancelamento: cancelamento('reverter') }),
+      fluxo('f-f3-web', 'valuto-frontend', ate('concluido', 'concluido', 'aguardando-aprovacao'), [{ codigo: 'E6', comFlag: true }], perm({}), { cancelamento: cancelamento('reverter') }),
+    ]),
+    entrega(25, 'em-andamento', [
+      fluxo('f-f4-api', 'valuto-api', ate('concluido', 'concluido', 'executando'), [{ codigo: 'E6', comFlag: true }], perm({}), { cancelamento: cancelamento('absorver') }),
+    ]),
+    entrega(26, 'aguardando-aprovacao', [
+      fluxo('f-f5-api', 'valuto-api', ate('concluido', 'concluido', 'aguardando-aprovacao'), [{ codigo: 'E6', comFlag: true }], perm({ podeCancelar: true, podeCancelarEntrega: true, podeDesvincular: true })),
+      fluxo('f-f5-web', 'valuto-frontend', ate('concluido', 'concluido', 'aguardando-aprovacao'), [{ codigo: 'E6', comFlag: true }], perm({ podeCancelar: true, podeCancelarEntrega: true, podeDesvincular: false, motivoDeNaoPoder: { desvincular: 'cancelamento.dependente' } })),
+    ]),
+    entrega(27, 'em-andamento', [
+      fluxo('f-f6-web', 'valuto-frontend', ate('concluido', 'concluido', 'concluido', 'concluido'), [{ codigo: 'E6', comFlag: true }], perm({ podeReverter: true, podeVoltarEntrega: true }), { alvoDoRollback: { sha: '9d1e4c7a22b1', versao: '2.0.1' } }),
+      fluxo('f-f6-api', 'valuto-api', ate('concluido', 'concluido', 'concluido', 'concluido'), [{ codigo: 'E7', comFlag: false, comContract: true }], perm({ podeReverter: true, podeVoltarEntrega: true }), { alvoDoRollback: { sha: '5b2a8e0c3f44', versao: '1.3.2' } }),
+    ]),
+  ];
+}
+
 const estaticas = (): Entrega[] => [
   entrega(0, 'em-andamento', [
     fluxo('f-e1-api', 'valuto-api', [etapa('abertura', 'concluido'), etapa('qa', 'executando', { pipelineUrl: `${GITLAB}/2841` }), etapa('hml', 'nao-iniciado'), etapa('prd', 'nao-iniciado')]),
@@ -201,6 +250,7 @@ const estaticas = (): Entrega[] => [
     fluxo('f-eb-api', 'valuto-api', [etapa('abertura', 'concluido'), etapa('qa', 'executando', { pipelineUrl: `${GITLAB}/2880` }), etapa('hml', 'nao-iniciado'), etapa('prd', 'nao-iniciado')], [], perm({ podeUsarAtalho: true })),
   ]),
   ...cenariosE4c(),
+  ...cenariosE6(),
   ...cenariosE7c(),
 ];
 
@@ -310,6 +360,62 @@ export class EntregasApiService {
     return Promise.resolve();
   }
 
+  /** E6: cancela o Fluxo (e, com escopo `entrega-inteira`, todos os vivos); outro Fluxo vivo sem escopo dá 422. */
+  cancelarFluxo(entregaId: string, fluxoId: string, pedido: PedidoDeCancelamentoDeFluxo): Promise<void> {
+    const alvo = achar(entregaId, fluxoId, 'qa');
+    if ('erro' in alvo) return Promise.reject(alvo.erro);
+    const { entrega: e, fluxo: f } = alvo;
+    if (f.cancelamento || f.estado === 'superado' || f.rollback) return Promise.reject(conflito('cancelamento.fluxo-invalido', 'O Fluxo já está Superado, cancelado ou revertido.'));
+    const outros = e.fluxos.filter((x) => x.id !== f.id && vivo(x));
+    if (outros.length > 0 && !pedido.escopo) {
+      return Promise.reject(new HttpErrorResponse({ status: 422, error: { errors: [{ code: 'cancelamento.escopo-obrigatorio', message: 'A Entrega tem outro Fluxo vivo: escolha cancelar a Entrega inteira ou desvincular o outro Fluxo.', type: 'Failure' }] } }));
+    }
+    for (const x of pedido.escopo === 'desvincular' || outros.length === 0 ? [f] : [f, ...outros]) cancelarNoPreview(x, pedido.destino, pedido.motivo);
+    return Promise.resolve();
+  }
+
+  /** E6: cancela todos os Fluxos vivos da Entrega; sem nenhum vivo dá 409. */
+  cancelarEntrega(entregaId: string, pedido: PedidoDeCancelamentoDeEntrega): Promise<void> {
+    const e = memoria.find((x) => x.id === entregaId);
+    if (!e) return Promise.reject(naoEncontrada());
+    const vivos = e.fluxos.filter(vivo);
+    if (vivos.length === 0) return Promise.reject(conflito('cancelamento.fluxo-invalido', 'Não há Fluxo vivo para cancelar.'));
+    for (const x of vivos) cancelarNoPreview(x, pedido.destino, pedido.motivo);
+    return Promise.resolve();
+  }
+
+  /** E6: o Fluxo vira `em-rollback` (a Entrega também); `contract` bloqueia, salvo `ignorarContract`. */
+  pedirRollback(entregaId: string, fluxoId: string, pedido: PedidoDeRollback): Promise<void> {
+    const alvo = achar(entregaId, fluxoId, 'prd');
+    if ('erro' in alvo) return Promise.reject(alvo.erro);
+    const erro = reverterNoPreview(alvo.entrega, alvo.fluxo, pedido);
+    return erro ? Promise.reject(erro) : Promise.resolve();
+  }
+
+  /** E6: um rollback por Fluxo publicado, o front antes da API (a ordem do preview é a da lista); nada é gravado se algum não pode. */
+  voltarEntrega(entregaId: string, pedido: PedidoDeRollback): Promise<void> {
+    const e = memoria.find((x) => x.id === entregaId);
+    if (!e) return Promise.reject(naoEncontrada());
+    const publicados = e.fluxos.filter(publicado);
+    if (publicados.length < 2) return Promise.reject(conflito('rollback.entrega-sem-fluxo-publicado', 'A Entrega não tem mais de um Projeto em produção.'));
+    const copia = structuredClone(e);
+    for (const f of copia.fluxos.filter(publicado)) {
+      const erro = reverterNoPreview(copia, f, pedido);
+      if (erro) return Promise.reject(erro);
+    }
+    Object.assign(e, copia);
+    return Promise.resolve();
+  }
+
+  /** E6: o rollback que `falhou` volta a `executando`; em outro estado dá 409. */
+  reexecutarRollback(entregaId: string, fluxoId: string): Promise<void> {
+    const alvo = achar(entregaId, fluxoId, 'prd');
+    if ('erro' in alvo) return Promise.reject(alvo.erro);
+    if (alvo.fluxo.rollback?.estado !== 'falhou') return Promise.reject(conflito('rollback.reexecucao-invalida', 'O rollback não está em falha; recarregue e tente de novo.'));
+    alvo.fluxo.rollback = { ...alvo.fluxo.rollback, estado: 'executando' };
+    return Promise.resolve();
+  }
+
   /** E7c: marca as Fatias como `liberando`; lista vazia conclui a Entrega sem liberar nada; Entrega fora do estado dá 409. */
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- mesma assinatura do serviço real; o preview não guarda o motivo
   liberar(entregaId: string, fatias: string[], _motivo?: string | null): Promise<LiberacaoDecidida> {
@@ -342,6 +448,28 @@ export class EntregasApiService {
     e.estado = 'em-andamento';
     return Promise.resolve(decidida(prd));
   }
+}
+
+const naoEncontrada = () => new HttpErrorResponse({ status: 404, error: { errors: [{ code: 'entrega.nao-encontrada', message: 'Entrega não encontrada.', type: 'NotFound' }] } });
+const vivo = (f: EntregaFluxo) => !f.cancelamento && f.estado !== 'superado' && !f.rollback;
+const publicado = (f: EntregaFluxo) => !f.rollback && !f.cancelamento && ['concluido', 'falhou'].includes(f.etapas.find((x) => x.etapa === 'prd')?.estado ?? '');
+const SEM_PODER = { podeCancelar: false, podeCancelarEntrega: false, podeDesvincular: false, podeReverter: false, podeVoltarEntrega: false };
+
+function cancelarNoPreview(f: EntregaFluxo, destino: string, motivo: string): void {
+  f.cancelamento = { destino, motivo, por: 'Pessoa de Preview', em: new Date().toISOString() };
+  f.permissoes = { ...(f.permissoes ?? perm({})), ...SEM_PODER, podeSubstituir: false, podeReexecutar: false };
+}
+
+/** Devolve o erro de domínio, ou `null` depois de pôr o Fluxo e a Entrega em `em-rollback`. */
+function reverterNoPreview(e: Entrega, f: EntregaFluxo, pedido: PedidoDeRollback): HttpErrorResponse | null {
+  if (!publicado(f)) return conflito('rollback.fluxo-invalido', 'Só a produção concluída ou que falhou, e ainda não revertida, pode voltar.');
+  const contract = f.fatias.find((x) => x.comContract);
+  if (contract && !pedido.ignorarContract) return conflito('rollback.contract-aplicado', `A Fatia ${contract.codigo} aplicou a migração contract: o rollback está bloqueado.`);
+  f.rollback = { estado: 'executando', shaAlvo: '9d1e4c7a22b1', motivo: pedido.motivo, por: 'Pessoa de Preview', contractIgnorado: !!contract && pedido.ignorarContract };
+  f.estado = 'em-rollback';
+  f.permissoes = { ...(f.permissoes ?? perm({})), ...SEM_PODER, motivoDeNaoPoder: { reverter: 'rollback.ja-em-rollback', voltarEntrega: 'rollback.ja-em-rollback', cancelar: 'cancelamento.fluxo-invalido' } };
+  e.estado = 'em-rollback';
+  return null;
 }
 
 const conflito = (code: string, message: string) => new HttpErrorResponse({ status: 409, error: { errors: [{ code, message, type: 'Conflict' }] } });

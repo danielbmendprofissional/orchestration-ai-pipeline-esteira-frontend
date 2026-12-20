@@ -81,7 +81,7 @@ export class AberturaService {
   /** Prontas livres que a pessoa ainda pode acrescentar (Fatia numa Entrega aberta não é oferecida). */
   readonly disponiveis = computed(() => {
     const escolhidas = new Set(this.codigosSelecionados());
-    return (this.abertura()?.fatias ?? []).filter((f) => !escolhidas.has(f.codigo) && !f.emEntrega);
+    return (this.abertura()?.fatias ?? []).filter((f) => !escolhidas.has(f.codigo) && !f.emEntrega && !f.aLimpar);
   });
 
   readonly fluxos = computed<FluxoDaAbertura[]>(() => {
@@ -114,6 +114,21 @@ export class AberturaService {
           });
         }
       }
+    }
+    // E6.7: Projeto em rollback e Fatia a limpar (a API só os informa com Features:E6; a recusa dela é 409 com os mesmos códigos).
+    for (const fluxo of this.fluxos().filter((x) => x.projeto.emRollback)) {
+      lista.push({
+        codigo: 'entrega.projeto-em-rollback',
+        mensagem: `O Projeto ${fluxo.projeto.nome} está em rollback: a correção precisa ser publicada antes de uma Entrega nova tocá-lo.`,
+        falta: `${fluxo.projeto.nome} está em rollback: publique a correção antes`,
+      });
+    }
+    for (const f of this.fatiasSelecionadas().filter((x) => x.aLimpar)) {
+      lista.push({
+        codigo: 'entrega.fatia-a-limpar',
+        mensagem: `A Fatia ${f.codigo} foi cancelada com destino reverter e a limpeza dela ainda não terminou.`,
+        falta: `a Fatia ${f.codigo} foi cancelada e a limpeza dela ainda não terminou`,
+      });
     }
     for (const f of this.fatiasSelecionadas().filter((x) => x.emEntrega)) {
       lista.push({ codigo: 'entrega.fatia-em-entrega', mensagem: `A Fatia ${f.codigo} já está numa Entrega aberta.`, falta: `a Fatia ${f.codigo} já está numa Entrega aberta` });
