@@ -102,9 +102,10 @@ export class AberturaService {
   private readonly bloqueiosLocais = computed<BloqueioDaAbertura[]>(() => {
     const lista: BloqueioDaAbertura[] = [];
     const nomes = new Map((this.abertura()?.projetos ?? []).map((p) => [p.id, p.nome]));
+    const selecionadas = new Set(this.codigosSelecionados());
     for (const fluxo of this.fluxos()) {
       for (const l of this.abertura()?.avisos.limpezasPendentes.filter((x) => x.projetoId === fluxo.projeto.id) ?? []) {
-        for (const item of l.itens.filter((i) => i.bloqueia)) {
+        for (const item of l.itens.filter((i) => i.bloqueia && !selecionadas.has(i.codigo))) {
           lista.push({
             codigo: 'entrega.projeto-com-limpeza-pendente',
             mensagem: `A limpeza ${item.codigo} da Fatia ${item.fatia} (sem flag) ainda não foi feita em ${nomes.get(l.projetoId)}; conclua-a antes de abrir uma Entrega nova.`,

@@ -198,6 +198,21 @@ describe('[E1a] AberturaService', () => {
       expect(s.faltas()).toEqual(['limpeza pendente em valuto-api (V16-L)']);
     });
 
+    it('limpeza que está na própria seleção (V6-L) não bloqueia; a de outra Fatia continua bloqueando', async () => {
+      const avisos = (itens: { codigo: string; fatia: string; bloqueia: boolean }[]) => ({ vaoJunto: [], dependenciaNaoPublicada: [], limpezasPendentes: [{ projetoId: FRONT, itens }] });
+      api.obter.mockResolvedValue(abertura({ fatias: [fatia('V6'), fatia('V6-L', { flag: false })], avisos: avisos([{ codigo: 'V6-L', fatia: 'V6', bloqueia: true }]) }));
+      await iniciar(['V6', 'V6-L']);
+      s.definirNome('x');
+      expect(s.fatiasSelecionadas().map((f) => f.codigo)).toContain('V6-L');
+      expect(s.bloqueios()).toEqual([]);
+      expect(s.faltas()).toEqual([]);
+
+      api.obter.mockResolvedValue(abertura({ fatias: [fatia('V6'), fatia('V6-L', { flag: false })], avisos: avisos([{ codigo: 'V6-L', fatia: 'V6', bloqueia: true }, { codigo: 'V14-L', fatia: 'V14', bloqueia: true }]) }));
+      await iniciar(['V6', 'V6-L']);
+      s.definirNome('x');
+      expect(s.faltas()).toEqual(['limpeza pendente em valuto-frontend (V14-L)']);
+    });
+
     it('limpeza de Projeto fora da seleção não bloqueia', async () => {
       api.obter.mockResolvedValue(abertura({ fatias: [fatia('V6')], avisos: { vaoJunto: [], dependenciaNaoPublicada: [], limpezasPendentes: [
         { projetoId: API, itens: [{ codigo: 'V16-L', fatia: 'V16', bloqueia: true }] },
