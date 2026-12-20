@@ -6826,6 +6826,8 @@ export interface components {
             emEntrega: boolean;
             /** Format: uuid */
             entregaId: null | string;
+            contract?: boolean;
+            aLimpar?: boolean;
         };
         FatiaDaEntregaDto: {
             codigo: string;
@@ -7232,6 +7234,7 @@ export interface components {
             repositorio: null | string;
             versaoEmProducao: null | string;
             dependeDe: string[];
+            emRollback?: boolean;
         };
         ProjetoGitLabItemDto: {
             /** Format: int64 */

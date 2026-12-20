@@ -15,6 +15,9 @@ import type { FluxoDaAbertura } from '../abertura.tipos';
         <div class="grid items-center gap-4 border-b border-line p-4 last:border-b-0 md:grid-cols-[minmax(180px,1.1fr)_minmax(160px,1fr)_130px_minmax(250px,1.3fr)]" [attr.data-testid]="'fluxo-' + f.projeto.nome">
           <div>
             <div class="font-mono text-sm font-semibold text-fg">{{ f.projeto.nome }}</div>
+            @if (f.projeto.emRollback) {
+              <span class="mt-1 inline-flex items-center rounded-md border border-bad-line bg-bad-soft px-1.5 py-px text-2xs text-bad-fg" [attr.data-testid]="'em-rollback-' + f.projeto.nome" title="A correção precisa ser publicada antes de uma Entrega nova tocar este Projeto">em rollback</span>
+            }
             @if (f.projeto.repositorio) {
               <div class="mt-0.5 text-xs text-fg-dim">{{ f.projeto.repositorio === 'api' ? 'API' : 'Front' }}</div>
             }
