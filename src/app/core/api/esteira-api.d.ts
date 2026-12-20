@@ -6361,6 +6361,20 @@ export interface components {
             dependeDe?: null | string[];
             /** Format: uuid */
             entregaId?: null | string;
+            /** E7b: só nas linhas aguardando-liberacao/liberada/excluida, com `Features:E7b` ligada. */
+            liberacao?: null | {
+                /** aguardando | liberando | liberada | falha-ao-liberar | excluida */
+                estado: string;
+                /** Format: int32 */
+                idadeDias: number;
+                liberadaDepois: boolean;
+                decididaPor?: null | string;
+                excluidaPor?: null | string;
+                motivoExclusao?: null | string;
+                /** Format: uuid */
+                entregaId: string;
+            };
+            permissoes?: null | components["schemas"]["PermissoesDaLiberacaoDto"];
         };
         FiltrosDeAuditoriaDto: {
             aplicacoes: components["schemas"]["AplicacaoDoRegistroDto"][];
@@ -6510,6 +6524,24 @@ export interface components {
             entregaId: string;
             estado: string;
             fatias: string[];
+        };
+        LiberarDepoisRequest: {
+            motivoAutoaprovacao?: null | string;
+        };
+        ExcluirFatiaRequest: {
+            motivo?: null | string;
+        };
+        FatiaLiberadaDepoisDto: {
+            codigoFatia: string;
+            estado: string;
+        };
+        FatiaExcluidaDto: {
+            codigoFatia: string;
+            estado: string;
+        };
+        PermissoesDaLiberacaoDto: {
+            podeLiberar: boolean;
+            podeExcluir: boolean;
         };
         LiberarRequest: {
             fatias: null | string[];

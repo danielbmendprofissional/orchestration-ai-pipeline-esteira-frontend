@@ -66,6 +66,10 @@
                   "with": "src/app/features/fatias/fatias-api.service.preview.ts"
                 },
                 {
+                  "replace": "src/app/core/config/feature-flags.service.ts",
+                  "with": "src/app/core/config/feature-flags.service.preview.ts"
+                },
+                {
                   "replace": "src/app/core/tempo-real/tempo-real.service.ts",
                   "with": "src/app/core/tempo-real/tempo-real.service.preview.ts"
                 },

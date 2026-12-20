@@ -5,8 +5,11 @@ import { codigoDoErro, errosDaResposta } from '../../core/http/erro-api';
 import { TempoRealService } from '../../core/tempo-real/tempo-real.service';
 import type { EventoTempoReal } from '../../core/tempo-real/tempo-real.tipos';
 import { AberturaApiService } from '../entregas/abertura-api.service';
+import { EntregasApiService } from '../entregas/entregas-api.service';
+import { LiberacaoApiService } from '../entregas/liberacao-api.service';
 import { FatiasApiService } from './fatias-api.service';
 import { textoDoMotivo } from './fatias.apresentacao';
+import { ABAS_DA_E7B } from './fatias.tipos';
 import type {
   Aba,
   AcaoDaFatia,
@@ -29,6 +32,33 @@ export const FLAG_DAS_ACOES = 'P2';
 /** Flag da Abertura por seleção: ligada, a aba Prontas ganha caixas e o botão Abrir Entrega. */
 export const FLAG_DA_ABERTURA = 'E1a';
 export const COMENTARIO_MAXIMO = 2000;
+/** Flag do menu Aguardando liberação (abas novas, Liberar depois, Excluir); ausente = desligada. */
+export const FLAG_AGUARDANDO = 'E7b';
+export const MOTIVO_EXCLUSAO_MINIMO = 10;
+export const MOTIVO_EXCLUSAO_MAXIMO = 2000;
+const GENERICO_DA_LIBERACAO = 'Não foi possível concluir a ação. Tente de novo.';
+/** Mensagem pt-BR por `code` da API (a tela decide pelo code, nunca pelo status). */
+const MENSAGENS_DA_LIBERACAO: Record<string, string> = {
+  'liberacao.fatia-nao-aguarda': 'Esta Fatia não está mais aguardando liberação. A lista foi atualizada.',
+  'liberacao.fatia-invalida': 'Esta Fatia não pode ser liberada ou excluída agora.',
+  'flag.dependencia-nao-liberada': 'A Fatia de que esta depende ainda não foi liberada no outro Projeto. Libere aquela primeiro.',
+  'flag.em-aplicacao': 'O flag desta Fatia está sendo aplicado. Espere terminar e tente de novo.',
+  'liberacao.conflito': 'Outra pessoa alterou esta Fatia ao mesmo tempo. A lista foi atualizada; confira e tente de novo.',
+  'aprovacao.quem-abriu-nao-decide': 'Quem abriu a Entrega de origem não libera a própria Fatia.',
+  'liberacao.motivo-invalido': 'Informe o motivo da autoaprovação.',
+  'exclusao.motivo-invalido': `O motivo é obrigatório e deve ter de ${MOTIVO_EXCLUSAO_MINIMO} a ${MOTIVO_EXCLUSAO_MAXIMO} caracteres.`,
+};
+/** Estado mudado por outra pessoa ou pelo bot: recarrega para mostrar o estado real. */
+const CODES_DE_ESTADO_VELHO = ['liberacao.fatia-nao-aguarda', 'liberacao.conflito', 'liberacao.fatia-invalida'];
+
+export type ResultadoDaLiberacao = { ok: true } | { ok: false; codigo: string | null; mensagem: string | null };
+
+/** O que a ação sobre a linha precisa saber dela. */
+export interface FatiaAguardando {
+  aplicacaoId: string;
+  codigo: string;
+  liberacao?: { entregaId: string } | null;
+}
 /** Eventos em rajada viram uma recarga só (T1). */
 export const DEBOUNCE_TEMPO_REAL_MS = 1000;
 
@@ -82,6 +112,7 @@ export interface MudancaDeFiltro {
 export class FatiasService {
   private readonly api = inject(FatiasApiService);
   private readonly injector = inject(Injector);
+  private readonly flags = inject(FeatureFlagsService);
   private readonly tempoReal = inject(TempoRealService);
   private assinatura: Subscription | null = null;
 
@@ -122,6 +153,87 @@ export class FatiasService {
     return !!f.fatia || !!f.projeto || !!f.aplicacoes?.length;
   });
 
+  // aguardando liberação (E7b)
+
+  private readonly contagem$ = signal<number | null>(null);
+  private readonly enviando$ = signal<string | null>(null);
+  /** Total da aba Aguardando liberação; `null` antes de ler ou com a flag desligada. */
+  readonly contagemAguardando = this.contagem$.asReadonly();
+  /** `aplicacaoId/codigo` da Fatia com ação em envio (só uma por vez); `null` livre. */
+  readonly enviando = this.enviando$.asReadonly();
+
+  async carregarContagemAguardando(): Promise<void> {
+    if (!this.abasNovasLigadas()) return;
+    try {
+      const r = await this.api.listar({ aba: 'aguardando' }, { pagina: 1, tamanho: 1 });
+      this.contagem$.set(Number(r.total ?? 0));
+    } catch {
+      // mantém a contagem anterior
+    }
+  }
+
+  liberarDepois(fatia: FatiaAguardando, motivoAutoaprovacao: string | null): Promise<ResultadoDaLiberacao> {
+    const motivo = motivoAutoaprovacao?.trim() || null;
+    return this.enviar(fatia, () => this.api.liberarDepois(fatia.aplicacaoId, fatia.codigo, motivo));
+  }
+
+  excluir(fatia: FatiaAguardando, motivo: string): Promise<ResultadoDaLiberacao> {
+    const texto = motivo.trim();
+    if (!this.abasNovasLigadas() || this.enviando$()) return Promise.resolve({ ok: false, codigo: null, mensagem: null });
+    if (texto.length < MOTIVO_EXCLUSAO_MINIMO || texto.length > MOTIVO_EXCLUSAO_MAXIMO) {
+      return Promise.resolve({ ok: false, codigo: 'exclusao.motivo-invalido', mensagem: MENSAGENS_DA_LIBERACAO['exclusao.motivo-invalido'] });
+    }
+    return this.enviar(fatia, () => this.api.excluir(fatia.aplicacaoId, fatia.codigo, texto));
+  }
+
+  /** Falha ao liberar: mesma rota da E7 (por Entrega de origem). */
+  reexecutarLiberacao(fatia: FatiaAguardando): Promise<ResultadoDaLiberacao> {
+    const entregaId = fatia.liberacao?.entregaId;
+    if (!entregaId) return Promise.resolve({ ok: false, codigo: null, mensagem: null });
+    return this.enviar(fatia, () => this.injector.get(EntregasApiService).reexecutarLiberacao(entregaId, fatia.codigo));
+  }
+
+  reaplicar(fatia: FatiaAguardando): Promise<ResultadoDaLiberacao> {
+    return this.enviar(fatia, () => this.injector.get(LiberacaoApiService).reaplicarFlag(fatia.aplicacaoId, fatia.codigo));
+  }
+
+  desligar(fatia: FatiaAguardando, motivo: string): Promise<ResultadoDaLiberacao> {
+    return this.enviar(fatia, () => this.injector.get(LiberacaoApiService).desligarFlag(fatia.aplicacaoId, fatia.codigo, motivo.trim()));
+  }
+
+  /**
+   * Um envio por vez (sem duplo clique). Erro vira resultado com texto em pt-BR por code. Ação aceita é sucesso mesmo que a
+   * recarga da lista falhe (o usuário não deve reenviar): o tempo real ou a próxima leitura alcança o estado.
+   */
+  private async enviar(fatia: FatiaAguardando, chamada: () => Promise<unknown>): Promise<ResultadoDaLiberacao> {
+    if (!this.abasNovasLigadas() || this.enviando$()) return { ok: false, codigo: null, mensagem: null };
+    this.enviando$.set(`${fatia.aplicacaoId}/${fatia.codigo}`);
+    try {
+      try {
+        await chamada();
+      } catch (erro) {
+        const primeiro = errosDaResposta(erro)[0];
+        const codigo = primeiro?.code ?? codigoDoErro(erro) ?? null;
+        if (codigo && CODES_DE_ESTADO_VELHO.includes(codigo)) await this.recarregarSemFalhar();
+        const mensagem = (codigo && MENSAGENS_DA_LIBERACAO[codigo]) || primeiro?.message || GENERICO_DA_LIBERACAO;
+        return { ok: false, codigo, mensagem };
+      }
+      await this.recarregarSemFalhar();
+      return { ok: true };
+    } finally {
+      this.enviando$.set(null);
+    }
+  }
+
+  private async recarregarSemFalhar(): Promise<void> {
+    try {
+      await this.carregar();
+    } catch {
+      // a ação já foi aceita
+    }
+    await this.carregarContagemAguardando();
+  }
+
   // gaveta
   private readonly gaveta$ = signal<Gaveta | null>(null);
   private readonly emCargaGaveta = signal(false);
@@ -153,7 +265,11 @@ export class FatiasService {
     }
   }
 
+  /** Sem `Features:E7b` a UI não oferece as abas Aguardando liberação e Liberadas e o serviço não as pede. */
+  readonly abasNovasLigadas = computed(() => this.flags.isEnabled(FLAG_AGUARDANDO));
+
   selecionarAba(aba: Aba): Promise<void> {
+    if (ABAS_DA_E7B.includes(aba) && !this.abasNovasLigadas()) return Promise.resolve();
     this.aba$.set(aba);
     this.selecao$.set(null);
     this.pagina$.set(1);

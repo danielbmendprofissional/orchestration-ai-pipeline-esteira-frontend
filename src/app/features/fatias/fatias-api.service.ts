@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { cabecalhosDePaginacao } from '../../core/http/paginacao';
-import type { AcoesPedidas, FiltroFatias, Gaveta, Hotfixes, PainelLista, PedidoDePagina } from './fatias.tipos';
+import type { AcoesPedidas, FatiaExcluida, FatiaLiberadaDepois, FiltroFatias, Gaveta, Hotfixes, PainelLista, PedidoDePagina } from './fatias.tipos';
 
 const FATIAS = '/api/v1/fatias';
 const APLICACOES = '/api/v1/aplicacoes';
@@ -59,6 +59,17 @@ export class FatiasApiService {
     return firstValueFrom(
       this.http.post<AcoesPedidas>(`${APLICACOES}/${aplicacaoId}/fatias/${encodeURIComponent(codigo)}/acoes/${encodeURIComponent(acaoId)}/reexecutar`, null),
     );
+  }
+
+  /** Liberar depois (E7b): 202; sem smoke nem ZAP. Corpo vazio quando não há motivo de autoaprovação. */
+  liberarDepois(aplicacaoId: string, codigo: string, motivoAutoaprovacao?: string | null): Promise<FatiaLiberadaDepois> {
+    const corpo = motivoAutoaprovacao ? { motivoAutoaprovacao } : {};
+    return firstValueFrom(this.http.post<FatiaLiberadaDepois>(`${APLICACOES}/${aplicacaoId}/fatias/${encodeURIComponent(codigo)}/liberar`, corpo));
+  }
+
+  /** Excluir a Fatia aguardando (E7b): 200 com estado `excluida`; motivo obrigatório. */
+  excluir(aplicacaoId: string, codigo: string, motivo: string): Promise<FatiaExcluida> {
+    return firstValueFrom(this.http.post<FatiaExcluida>(`${APLICACOES}/${aplicacaoId}/fatias/${encodeURIComponent(codigo)}/excluir`, { motivo }));
   }
 
   hotfixes(aplicacaoId: string): Promise<Hotfixes> {
