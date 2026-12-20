@@ -194,7 +194,7 @@ const MOTIVO_DO_HOTFIX = 'Hotfix é aberto pela tela de Entregas, quando a MR ch
             hlmBtn
             type="button"
             data-testid="abrir"
-            [disabled]="abertura.faltas().length > 0 || abertura.enviando()"
+            [disabled]="abertura.faltas().length > 0 || abertura.enviando() || abertura.carregando()"
             [attr.title]="titulo()"
             (click)="abrir()"
           >Abrir Entrega</button>

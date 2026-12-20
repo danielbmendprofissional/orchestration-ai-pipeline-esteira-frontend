@@ -276,6 +276,20 @@ describe('[E1a] AberturaService', () => {
       });
     });
 
+    it('durante a troca de Aplicação (carregando), não chama a API com a seleção antiga', async () => {
+      await iniciar(['V6', 'V7']);
+      s.definirNome('x');
+      let liberar!: (v: Abertura) => void;
+      api.obter.mockReturnValueOnce(new Promise<Abertura>((r) => (liberar = r)));
+      const troca = s.trocarAplicacao('a2');
+      expect(s.carregando()).toBe(true);
+      expect(await s.abrir()).toBeNull();
+      expect(api.abrir).not.toHaveBeenCalled();
+      liberar(abertura({ aplicacaoId: 'a2' }));
+      await troca;
+      expect(s.carregando()).toBe(false);
+    });
+
     it('com falta, não chama a API', async () => {
       await iniciar();
       expect(await s.abrir()).toBeNull();

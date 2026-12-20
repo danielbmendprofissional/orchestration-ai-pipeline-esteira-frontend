@@ -38,8 +38,8 @@ export interface LimpezaDoProjeto { projeto: string; codigo: string; fatia: stri
           <ng-icon name="lucideChevronRight" size="16" class="ml-auto text-fg-muted transition-transform group-open:rotate-90" aria-hidden="true" />
         </summary>
         <ul class="border-t border-line py-1.5">
-          @for (l of limpezas(); track l.codigo) {
-            <li class="flex flex-wrap items-center gap-x-2.5 gap-y-1 px-4 py-2 text-sm text-fg-2" [attr.data-testid]="'limpeza-' + l.codigo">
+          @for (l of limpezas(); track l.codigo + '|' + l.projeto) {
+            <li class="flex flex-wrap items-center gap-x-2.5 gap-y-1 px-4 py-2 text-sm text-fg-2" [attr.data-testid]="'limpeza-' + l.codigo + '-' + l.projeto">
               <span class="min-w-16 font-mono text-xs">{{ l.codigo }}</span>
               <span>Limpeza da Fatia {{ l.fatia }} em {{ l.projeto }}</span>
               <span class="ml-auto text-xs text-fg-muted">{{ l.bloqueia ? 'bloqueia nova Entrega do Projeto' : 'não bloqueia' }}</span>

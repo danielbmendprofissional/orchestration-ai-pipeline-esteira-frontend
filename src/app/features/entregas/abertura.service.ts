@@ -246,7 +246,7 @@ export class AberturaService {
   /** Devolve o id da Entrega aberta, ou `null` (com falta, ou recusada: a mensagem fica em `erroDeDominio`, o formulário intacto). */
   async abrir(): Promise<string | null> {
     const aplicacao = this.aplicacaoId();
-    if (!aplicacao || this.faltas().length || this.enviando()) return null;
+    if (!aplicacao || this.faltas().length || this.enviando() || this.carregando()) return null;
     this.enviando.set(true);
     this.erroDeDominio.set(null);
     this.abriuSemId.set(false);
