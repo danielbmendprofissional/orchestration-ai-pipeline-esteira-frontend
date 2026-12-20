@@ -18,7 +18,7 @@ import { ReprovarEtapaGavetaComponent } from '../components/reprovar-etapa-gavet
 import { AtalhoGavetaComponent } from '../components/atalho-gaveta.component';
 import { SubstituirGavetaComponent } from '../components/substituir-gaveta.component';
 import { CancelarGavetaComponent, type PedidoDeCancelamento } from '../components/cancelar-gaveta.component';
-import { RollbackGavetaComponent, type PedidoDeRollback } from '../components/rollback-gaveta.component';
+import { RollbackGavetaComponent, type AlvoDeProjeto, type PedidoDeRollback } from '../components/rollback-gaveta.component';
 import { ReversaoDaEntregaService } from '../reversao-da-entrega.service';
 import { ReexecutarGavetaComponent } from '../components/reexecutar-gaveta.component';
 import { OrquestracaoDaEntregaService } from '../orquestracao-da-entrega.service';
@@ -268,6 +268,7 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
             [nomeDoFluxo]="fluxoDoCancelamento()?.projeto?.nome ?? null"
             [temOutroFluxoVivo]="temOutroFluxoVivo()"
             [podeDesvincular]="fluxoDoCancelamento()?.permissoes?.podeDesvincular !== false"
+            [motivoDeNaoDesvincular]="motivoDeNaoDesvincular()"
             [enviando]="reversao.enviando()"
             [erro]="alvoDoCancelamento() ? reversao.erro() : null"
             (enviar)="cancelarEnviado(e.id, $event)"
@@ -278,7 +279,10 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
             [modo]="alvoDoRollback()?.tipo ?? 'fluxo'"
             [projeto]="fluxoDoRollback()?.projeto?.nome ?? null"
             [versao]="fluxoDoRollback()?.versao?.numero ?? null"
-            [shaAlvo]="fluxoDoRollback()?.rollback?.shaAlvo ?? null"
+            [shaAlvo]="fluxoDoRollback()?.alvoDoRollback?.sha ?? null"
+            [versaoAlvo]="fluxoDoRollback()?.alvoDoRollback?.versao ?? null"
+            [alvos]="alvosDaEntrega()"
+            [semAlvo]="semAlvoDoRollback()"
             [fatiasComContract]="fatiasComContractDoRollback()"
             [contractAplicado]="fatiasComContractDoRollback().length > 0 || reversao.codigoDoErro() === 'rollback.contract-aplicado'"
             [ehMor]="reversao.ehMor()"
@@ -323,7 +327,8 @@ export class EntregaPage implements OnDestroy {
     if (!e || !this.reversao.habilitado() || estadoDaEntregaNaTela(e, true) === 'cancelada') return null;
     const vivos = e.fluxos.filter((f) => !f.cancelamento && f.estado !== 'superado');
     const publicados = e.fluxos.some((f) => ['concluido', 'falhou'].includes(f.etapas.find((x) => x.etapa === 'prd')?.estado ?? '') || f.permissoes?.podeVoltarEntrega);
-    const cancelar = vivos.length > 0 ? { pode: vivos.some((f) => f.permissoes?.podeCancelar), motivo: motivoDoBotao(vivos[0].permissoes?.motivoDeNaoPoder, 'cancelar', MOTIVO_DO_CANCELAR_DESATIVADO) } : null;
+    const comMotivoDeCancelar = e.fluxos.find((f) => f.permissoes?.motivoDeNaoPoder?.['cancelarEntrega']) ?? e.fluxos[0];
+    const cancelar = vivos.length > 0 ? { pode: e.fluxos.some((f) => f.permissoes?.podeCancelarEntrega), motivo: motivoDoBotao(comMotivoDeCancelar?.permissoes?.motivoDeNaoPoder, 'cancelarEntrega', MOTIVO_DO_CANCELAR_DESATIVADO) } : null;
     const comMotivo = e.fluxos.find((f) => f.permissoes?.motivoDeNaoPoder?.['voltarEntrega']) ?? e.fluxos[0];
     const voltar = publicados ? { pode: e.fluxos.some((f) => f.permissoes?.podeVoltarEntrega), motivo: motivoDoBotao(comMotivo?.permissoes?.motivoDeNaoPoder, 'voltarEntrega', MOTIVO_DO_VOLTAR_DESATIVADO) } : null;
     return cancelar || voltar ? { cancelar, voltar } : null;
@@ -331,12 +336,20 @@ export class EntregaPage implements OnDestroy {
 
   protected readonly alvoDoCancelamento = signal<{ tipo: 'fluxo' | 'entrega'; fluxoId: string | null } | null>(null);
   protected readonly fluxoDoCancelamento = computed(() => this.entregas.entrega()?.fluxos.find((f) => f.id === this.alvoDoCancelamento()?.fluxoId) ?? null);
+  protected readonly motivoDeNaoDesvincular = computed(() => {
+    const p = this.fluxoDoCancelamento()?.permissoes;
+    return p?.podeDesvincular === false ? motivoDoBotao(p.motivoDeNaoPoder, 'desvincular', '') || null : null;
+  });
   protected readonly temOutroFluxoVivo = computed(() => {
     const alvo = this.alvoDoCancelamento();
     return !!alvo?.fluxoId && !!this.entregas.entrega()?.fluxos.some((f) => f.id !== alvo.fluxoId && !f.cancelamento && f.estado !== 'superado');
   });
   protected readonly alvoDoRollback = signal<{ tipo: 'fluxo' | 'entrega'; fluxoId: string | null } | null>(null);
   protected readonly fluxoDoRollback = computed(() => this.entregas.entrega()?.fluxos.find((f) => f.id === this.alvoDoRollback()?.fluxoId) ?? null);
+  /** Voltar a Entrega: o alvo de cada Fluxo que a leitura diz para onde volta. */
+  protected readonly alvosDaEntrega = computed<AlvoDeProjeto[]>(() =>
+    (this.entregas.entrega()?.fluxos ?? []).flatMap((f) => (f.alvoDoRollback ? [{ projeto: f.projeto?.nome ?? f.id, sha: f.alvoDoRollback.sha, versao: f.alvoDoRollback.versao }] : [])));
+  protected readonly semAlvoDoRollback = computed(() => (this.alvoDoRollback()?.tipo === 'entrega' ? this.alvosDaEntrega().length === 0 : !this.fluxoDoRollback()?.alvoDoRollback));
   protected readonly fatiasComContractDoRollback = computed(() => {
     const alvo = this.alvoDoRollback();
     const fluxos = this.entregas.entrega()?.fluxos.filter((f) => alvo?.tipo === 'entrega' || f.id === alvo?.fluxoId) ?? [];

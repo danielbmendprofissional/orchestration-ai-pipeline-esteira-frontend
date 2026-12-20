@@ -70,6 +70,11 @@ describe('[E6] CancelarGavetaComponent', () => {
     expect(enviar).toHaveBeenLastCalledWith({ destino: 'absorver', motivo: 'negócio desistiu da mudança', escopo: 'entrega-inteira' });
   });
 
+  it('sem podeDesvincular mostra o motivo que a API deu (motivoDeNaoPoder.desvincular)', async () => {
+    await montar({ temOutroFluxoVivo: true, podeDesvincular: false, motivoDeNaoDesvincular: 'O Fluxo valuto-frontend depende deste.' });
+    expect(q('cancelar-escopo-dependente')!.textContent).toContain('O Fluxo valuto-frontend depende deste.');
+  });
+
   it('sem podeDesvincular a opção some e o escopo fica em Entrega inteira', async () => {
     await montar({ temOutroFluxoVivo: true, podeDesvincular: false });
     expect(q('cancelar-escopo-desvincular')).toBeNull();

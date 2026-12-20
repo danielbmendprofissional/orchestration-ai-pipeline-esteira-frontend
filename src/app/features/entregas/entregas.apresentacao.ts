@@ -155,10 +155,11 @@ const MOTIVOS_DE_NAO_PODER: Record<string, string> = {
   'acesso.papel-insuficiente': PAPEL_DA_REVERSAO,
   'cancelamento.fluxo-invalido': 'Este Fluxo não pode mais ser cancelado: já está cancelado, Superado, revertido ou com a produção concluída ou em execução.',
   'rollback.fluxo-invalido': 'Só a produção concluída ou que falhou, e ainda não revertida, pode voltar.',
+  'cancelamento.dependente': 'O outro Fluxo da Entrega depende deste: a Entrega inteira será cancelada, com o mesmo destino e motivo.',
   'rollback.ja-em-rollback': 'O Projeto já está em rollback: espere a correção ser publicada.',
 };
 /** E6: texto do `title` de um botão desativado; o código vem de `permissoes.motivoDeNaoPoder` (a API decide), o padrão cobre o código que o front não conhece. */
-export function motivoDoBotao(motivos: Record<string, string> | null | undefined, chave: 'cancelar' | 'reverter' | 'voltarEntrega', padrao: string): string {
+export function motivoDoBotao(motivos: Record<string, string> | null | undefined, chave: 'cancelar' | 'reverter' | 'voltarEntrega' | 'cancelarEntrega' | 'desvincular', padrao: string): string {
   return MOTIVOS_DE_NAO_PODER[motivos?.[chave] ?? ''] ?? padrao;
 }
 export const MOTIVO_DO_CANCELAR_DESATIVADO = 'Não é possível cancelar agora.';

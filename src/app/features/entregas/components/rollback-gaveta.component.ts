@@ -7,6 +7,9 @@ import { HlmSheetImports } from '@spartan-ng/helm/sheet';
 import { MOTIVO_MAXIMO_DO_ROLLBACK, MOTIVO_MINIMO_DO_ROLLBACK } from '../entregas.apresentacao';
 import type { PedidoDeRollback } from '../entregas.tipos';
 
+/** Alvo de um Fluxo no Voltar a Entrega: o Projeto, o SHA e a versão X.Y.Z para onde ele volta. */
+export interface AlvoDeProjeto { projeto: string; sha: string; versao: string | null }
+
 export type { PedidoDeRollback };
 
 const CAMPO =
@@ -46,8 +49,18 @@ const CAMPO =
           <div class="min-h-0 flex-1 overflow-y-auto px-6 py-5">
             @if (passo() === 1) {
               <div data-testid="rollback-alvo" class="rounded-lg border border-line-strong bg-surface-2 px-3.5 py-2.5 text-sm text-fg-2">
-                @if (shaAlvo(); as sha) {
+                @if (semAlvo()) {
+                  <span data-testid="rollback-sem-alvo" class="font-semibold">Não há Artefato anterior em produção para voltar: o rollback não pode ser confirmado.</span>
+                } @else if (modo() === 'entrega' && alvos().length > 0) {
+                  <span class="font-semibold">Cada Projeto volta para o Artefato</span>
+                  <ul data-testid="rollback-alvos" class="mt-1.5 flex flex-col gap-1">
+                    @for (a of alvos(); track a.projeto) {
+                      <li><span class="font-semibold">{{ a.projeto }}</span>: <span class="font-mono">{{ a.sha.slice(0, 7) }}</span>@if (a.versao) { · versão <span class="font-mono">{{ a.versao }}</span> }</li>
+                    }
+                  </ul>
+                } @else if (shaAlvo(); as sha) {
                   <span class="font-semibold">Volta para o Artefato</span> <span class="font-mono">{{ sha.slice(0, 7) }}</span>
+                  @if (versaoAlvo(); as va) { · versão <span class="font-mono">{{ va }}</span> }
                 } @else {
                   <span>A Esteira escolhe o Artefato anterior em produção de cada Projeto.</span>
                 }
@@ -152,6 +165,12 @@ export class RollbackGavetaComponent {
   readonly versao = input<string | null>(null);
   /** SHA do Artefato alvo, quando a leitura já o traz (rollback pedido antes); senão a Esteira escolhe. */
   readonly shaAlvo = input<string | null>(null);
+  /** Versão `X.Y.Z` do Artefato alvo (`alvoDoRollback.versao`); nula quando a API não a conhece. */
+  readonly versaoAlvo = input<string | null>(null);
+  /** Voltar a Entrega: o alvo de cada Fluxo publicado. */
+  readonly alvos = input<readonly AlvoDeProjeto[]>([]);
+  /** A leitura não traz alvo (`alvoDoRollback` ausente): não há para onde voltar, a confirmação fica bloqueada. */
+  readonly semAlvo = input(false);
   /** Códigos das Fatias do Fluxo que rodam migração `contract`. */
   readonly fatiasComContract = input<readonly string[]>([]);
   /** O `contract` bloqueia (Fatia do Fluxo ou recusa `rollback.contract-aplicado` da API). */
@@ -183,6 +202,7 @@ export class RollbackGavetaComponent {
 
   /** O que ainda falta no passo 1 (vai no `title` do botão desativado); `null` = pode continuar. */
   protected readonly falta = computed<string | null>(() => {
+    if (this.semAlvo()) return 'Sem Artefato alvo: não há para onde voltar';
     if (!RollbackGavetaComponent.valido(this.motivoAparado())) return `Falta: motivo de ${this.motivoMinimo} a ${this.motivoMaximo} caracteres`;
     if (this.bloqueadoPorContract()) {
       if (!this.ignorarContract()) return 'O contract aplicado bloqueia o rollback' + (this.ehMor() ? ': marque "seguir mesmo assim"' : '');

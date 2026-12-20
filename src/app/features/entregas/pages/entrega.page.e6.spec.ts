@@ -22,6 +22,7 @@ const fluxo = (id: string, projeto: string, etapas: EntregaEtapa[], permissoes: 
 const entrega = (estado: string, fluxos: EntregaFluxo[]): Entrega => ({
   id: 'e1', aplicacao: { id: 'a1', nome: 'Valuto' }, abertaPor: { nome: 'Ana' }, abertaEm: '2026-12-11T10:00:00Z', estado, vezDe: null, fluxos,
 });
+const ALVO = { sha: '9d1e4c7a22b1', versao: '1.3.2' };
 const CANCELAMENTO = { destino: 'absorver', motivo: 'mudou a prioridade', por: 'Ana', em: '2026-12-18T10:00:00Z' };
 
 describe('[E6] EntregaPage (Cancelar, Rollback e Voltar a Entrega)', () => {
@@ -82,7 +83,7 @@ describe('[E6] EntregaPage (Cancelar, Rollback e Voltar a Entrega)', () => {
   });
 
   it('Cancelar a Entrega e Voltar a Entrega vão para o cabeçalho, habilitados por permissoes', async () => {
-    await montar(entrega('em-andamento', [fluxo('f1', 'valuto-api', EM_PRODUCAO, { podeCancelar: true, podeVoltarEntrega: true })]));
+    await montar(entrega('em-andamento', [fluxo('f1', 'valuto-api', EM_PRODUCAO, { podeCancelar: true, podeCancelarEntrega: true, podeVoltarEntrega: true })]));
     const cab = q('cabecalho')!;
     expect(cab.contains(q('cancelar-entrega'))).toBe(true);
     expect(cab.contains(q('voltar-entrega'))).toBe(true);
@@ -91,7 +92,7 @@ describe('[E6] EntregaPage (Cancelar, Rollback e Voltar a Entrega)', () => {
   });
 
   it('sem permissão os botões do cabeçalho ficam desativados com o motivo no title', async () => {
-    await montar(entrega('em-andamento', [fluxo('f1', 'valuto-api', EM_PRODUCAO, { podeCancelar: false, podeVoltarEntrega: false, motivoDeNaoPoder: { cancelar: 'acesso.papel-insuficiente', voltarEntrega: 'rollback.ja-em-rollback' } })]));
+    await montar(entrega('em-andamento', [fluxo('f1', 'valuto-api', EM_PRODUCAO, { podeCancelar: false, podeCancelarEntrega: false, podeVoltarEntrega: false, motivoDeNaoPoder: { cancelarEntrega: 'acesso.papel-insuficiente', voltarEntrega: 'rollback.ja-em-rollback' } })]));
     expect(q<HTMLButtonElement>('cancelar-entrega')!.disabled).toBe(true);
     expect(q('cancelar-entrega')!.getAttribute('title')).toMatch(/Publicador/);
     expect(q<HTMLButtonElement>('voltar-entrega')!.disabled).toBe(true);
@@ -141,7 +142,7 @@ describe('[E6] EntregaPage (Cancelar, Rollback e Voltar a Entrega)', () => {
   });
 
   it('Cancelar a Entrega inteira chama cancelarEntrega', async () => {
-    const fx = await montar(entrega('aguardando-aprovacao', [fluxo('f1', 'valuto-api', ANTES, { podeCancelar: true })]));
+    const fx = await montar(entrega('aguardando-aprovacao', [fluxo('f1', 'valuto-api', ANTES, { podeCancelar: true, podeCancelarEntrega: true })]));
     q('cancelar-entrega')!.click();
     await depois(fx);
     q('cancelar-destino-reverter')!.click();
@@ -153,7 +154,7 @@ describe('[E6] EntregaPage (Cancelar, Rollback e Voltar a Entrega)', () => {
 
   it('erro de domínio fica dentro da gaveta e ela segue aberta (nada muda na Entrega)', async () => {
     reversao.cancelarFluxo.mockResolvedValueOnce(false);
-    const fx = await montar(entrega('aguardando-aprovacao', [fluxo('f1', 'valuto-api', ANTES, { podeCancelar: true })]));
+    const fx = await montar(entrega('aguardando-aprovacao', [fluxo('f1', 'valuto-api', ANTES, { podeCancelar: true, podeCancelarEntrega: true })]));
     q('cancelar-entrega')!.click();
     await depois(fx);
     reversao.erro.set('A prd está em execução: espere terminar ou falhar.');
@@ -163,7 +164,7 @@ describe('[E6] EntregaPage (Cancelar, Rollback e Voltar a Entrega)', () => {
   });
 
   it('Rollback do Fluxo: duas confirmações e o pedido vai ao serviço com o motivo', async () => {
-    const fx = await montar(entrega('em-andamento', [fluxo('f1', 'valuto-api', EM_PRODUCAO, { podeReverter: true })]));
+    const fx = await montar(entrega('em-andamento', [fluxo('f1', 'valuto-api', EM_PRODUCAO, { podeReverter: true }, { alvoDoRollback: ALVO })]));
     q('fluxo-f1')!.querySelector<HTMLButtonElement>('[data-testid="rollback-fluxo"]')!.click();
     await depois(fx);
     await escrever(fx, 'rollback-motivo', 'produção quebrou depois da versão');
@@ -179,8 +180,8 @@ describe('[E6] EntregaPage (Cancelar, Rollback e Voltar a Entrega)', () => {
   it('Voltar a Entrega chama voltarEntrega; Fatia com contract bloqueia e o MOR pode seguir mesmo assim', async () => {
     reversao.ehMor.set(true);
     const fx = await montar(entrega('em-andamento', [
-      fluxo('f1', 'valuto-api', EM_PRODUCAO, { podeVoltarEntrega: true, podeReverter: true }, { fatias: [{ codigo: 'E7', comFlag: false, comContract: true }] }),
-      fluxo('f2', 'valuto-frontend', EM_PRODUCAO, { podeVoltarEntrega: true }),
+      fluxo('f1', 'valuto-api', EM_PRODUCAO, { podeVoltarEntrega: true, podeReverter: true }, { alvoDoRollback: ALVO, fatias: [{ codigo: 'E7', comFlag: false, comContract: true }] }),
+      fluxo('f2', 'valuto-frontend', EM_PRODUCAO, { podeVoltarEntrega: true }, { alvoDoRollback: { sha: 'ccccccc3333', versao: null } }),
     ]));
     q('voltar-entrega')!.click();
     await depois(fx);
@@ -194,6 +195,54 @@ describe('[E6] EntregaPage (Cancelar, Rollback e Voltar a Entrega)', () => {
     q('rollback-confirmar')!.click();
     await depois(fx);
     expect(reversao.voltarEntrega).toHaveBeenCalledExactlyOnceWith('e1', { motivo: 'produção quebrou depois da versão', ignorarContract: true, motivoContract: 'o MOR assume o risco' });
+  });
+
+  it('Cancelar a Entrega segue permissoes.podeCancelarEntrega, não o podeCancelar dos Fluxos', async () => {
+    await montar(entrega('aguardando-aprovacao', [fluxo('f1', 'valuto-api', ANTES, { podeCancelar: true, podeCancelarEntrega: false, motivoDeNaoPoder: { cancelarEntrega: 'acesso.papel-insuficiente' } })]));
+    expect(q<HTMLButtonElement>('cancelar-entrega')!.disabled).toBe(true);
+    expect(q('cancelar-entrega')!.getAttribute('title')).toMatch(/Publicador/);
+  });
+
+  it('Desvincular desativado mostra o motivo de permissoes.motivoDeNaoPoder.desvincular', async () => {
+    const fx = await montar(entrega('aguardando-aprovacao', [
+      fluxo('f1', 'valuto-api', ANTES, { podeCancelar: true, podeDesvincular: false, motivoDeNaoPoder: { desvincular: 'acesso.papel-insuficiente' } }),
+      fluxo('f2', 'valuto-frontend', ANTES, {}),
+    ]));
+    q('fluxo-f1')!.querySelector<HTMLButtonElement>('[data-testid="cancelar-fluxo"]')!.click();
+    await depois(fx);
+    expect(q('cancelar-escopo-desvincular')).toBeNull();
+    expect(q('cancelar-escopo-dependente')!.textContent).toMatch(/Publicador/);
+  });
+
+  it('Rollback do Fluxo mostra o SHA e a versão alvo antes da confirmação', async () => {
+    const fx = await montar(entrega('em-andamento', [fluxo('f1', 'valuto-api', EM_PRODUCAO, { podeReverter: true }, { alvoDoRollback: ALVO })]));
+    q('fluxo-f1')!.querySelector<HTMLButtonElement>('[data-testid="rollback-fluxo"]')!.click();
+    await depois(fx);
+    expect(q('rollback-alvo')!.textContent).toContain('9d1e4c7');
+    expect(q('rollback-alvo')!.textContent).toContain('1.3.2');
+  });
+
+  it('Rollback sem alvo não deixa continuar', async () => {
+    const fx = await montar(entrega('em-andamento', [fluxo('f1', 'valuto-api', EM_PRODUCAO, { podeReverter: true })]));
+    q('fluxo-f1')!.querySelector<HTMLButtonElement>('[data-testid="rollback-fluxo"]')!.click();
+    await depois(fx);
+    await escrever(fx, 'rollback-motivo', 'produção quebrou depois da versão');
+    expect(q<HTMLButtonElement>('rollback-continuar')!.disabled).toBe(true);
+  });
+
+  it('Voltar a Entrega lista o alvo de cada Fluxo publicado', async () => {
+    const fx = await montar(entrega('em-andamento', [
+      fluxo('f1', 'valuto-api', EM_PRODUCAO, { podeVoltarEntrega: true }, { alvoDoRollback: ALVO }),
+      fluxo('f2', 'valuto-frontend', EM_PRODUCAO, { podeVoltarEntrega: true }, { alvoDoRollback: { sha: 'ccccccc3333', versao: null } }),
+    ]));
+    q('voltar-entrega')!.click();
+    await depois(fx);
+    const lista = q('rollback-alvos')!.textContent!;
+    expect(lista).toContain('valuto-api');
+    expect(lista).toContain('9d1e4c7');
+    expect(lista).toContain('1.3.2');
+    expect(lista).toContain('valuto-frontend');
+    expect(lista).toContain('ccccccc');
   });
 
   it('Reexecutar do rollback que falhou chama reexecutarRollback', async () => {

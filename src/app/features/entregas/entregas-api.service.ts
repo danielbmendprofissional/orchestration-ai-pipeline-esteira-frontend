@@ -122,7 +122,7 @@ function permissoesDoFluxo(p: PermissoesDoFluxo | undefined): PermissoesDoFluxo 
   if (!p) return SEM_PERMISSAO;
   return {
     podeSubstituir: false, podeReexecutar: false, podeLiberar: false, podeDesligar: false, podeReaplicar: false, ...p,
-    podeCancelar: p.podeCancelar ?? false, podeReverter: p.podeReverter ?? false, podeVoltarEntrega: p.podeVoltarEntrega ?? false, motivoDeNaoPoder: p.motivoDeNaoPoder ?? {},
+    podeCancelar: p.podeCancelar ?? false, podeReverter: p.podeReverter ?? false, podeVoltarEntrega: p.podeVoltarEntrega ?? false, podeDesvincular: p.podeDesvincular ?? false, podeCancelarEntrega: p.podeCancelarEntrega ?? false, motivoDeNaoPoder: p.motivoDeNaoPoder ?? {},
   };
 }
 

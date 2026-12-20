@@ -40,6 +40,30 @@ describe('[E6] RollbackGavetaComponent', () => {
     expect(q('rollback-gaveta')!.textContent).toMatch(/front antes da API|ordem inversa/i);
   });
 
+  it('mostra o SHA alvo e a versão X.Y.Z do alvo antes de confirmar', async () => {
+    await montar({ shaAlvo: '9d1e4c7a22b1', versaoAlvo: '1.3.2' });
+    expect(q('rollback-alvo')!.textContent).toContain('9d1e4c7');
+    expect(q('rollback-alvo')!.textContent).toContain('1.3.2');
+  });
+
+  it('Voltar a Entrega lista o alvo de cada Fluxo publicado', async () => {
+    await montar({ modo: 'entrega', projeto: null, versao: null, alvos: [{ projeto: 'valuto-frontend', sha: 'aaaaaaa1111', versao: '2.0.1' }, { projeto: 'valuto-api', sha: 'bbbbbbb2222', versao: null }] });
+    const lista = q('rollback-alvos')!.textContent!;
+    expect(lista).toContain('valuto-frontend');
+    expect(lista).toContain('aaaaaaa');
+    expect(lista).toContain('2.0.1');
+    expect(lista).toContain('valuto-api');
+    expect(lista).toContain('bbbbbbb');
+  });
+
+  it('sem alvo não deixa continuar, mesmo com motivo válido', async () => {
+    await montar({ semAlvo: true });
+    await digitar('rollback-motivo', MOTIVO);
+    expect(q<HTMLButtonElement>('rollback-continuar')!.disabled).toBe(true);
+    expect(q('rollback-continuar')!.getAttribute('title')).toMatch(/alvo|anterior/i);
+    expect(q('rollback-sem-alvo')).not.toBeNull();
+  });
+
   it('continuar fica desativado sem motivo de 10 a 2000 caracteres', async () => {
     await montar();
     expect(q<HTMLButtonElement>('rollback-continuar')!.disabled).toBe(true);

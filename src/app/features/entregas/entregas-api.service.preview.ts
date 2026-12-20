@@ -189,12 +189,12 @@ function cenariosE6(): Entrega[] {
       fluxo('f-f4-api', 'valuto-api', ate('concluido', 'concluido', 'executando'), [{ codigo: 'E6', comFlag: true }], perm({}), { cancelamento: cancelamento('absorver') }),
     ]),
     entrega(26, 'aguardando-aprovacao', [
-      fluxo('f-f5-api', 'valuto-api', ate('concluido', 'concluido', 'aguardando-aprovacao'), [{ codigo: 'E6', comFlag: true }], perm({ podeCancelar: true, podeDesvincular: true })),
-      fluxo('f-f5-web', 'valuto-frontend', ate('concluido', 'concluido', 'aguardando-aprovacao'), [{ codigo: 'E6', comFlag: true }], perm({ podeCancelar: true, podeDesvincular: false })),
+      fluxo('f-f5-api', 'valuto-api', ate('concluido', 'concluido', 'aguardando-aprovacao'), [{ codigo: 'E6', comFlag: true }], perm({ podeCancelar: true, podeCancelarEntrega: true, podeDesvincular: true })),
+      fluxo('f-f5-web', 'valuto-frontend', ate('concluido', 'concluido', 'aguardando-aprovacao'), [{ codigo: 'E6', comFlag: true }], perm({ podeCancelar: true, podeCancelarEntrega: true, podeDesvincular: false, motivoDeNaoPoder: { desvincular: 'cancelamento.dependente' } })),
     ]),
     entrega(27, 'em-andamento', [
-      fluxo('f-f6-web', 'valuto-frontend', ate('concluido', 'concluido', 'concluido', 'concluido'), [{ codigo: 'E6', comFlag: true }], perm({ podeReverter: true, podeVoltarEntrega: true })),
-      fluxo('f-f6-api', 'valuto-api', ate('concluido', 'concluido', 'concluido', 'concluido'), [{ codigo: 'E7', comFlag: false, comContract: true }], perm({ podeReverter: true, podeVoltarEntrega: true })),
+      fluxo('f-f6-web', 'valuto-frontend', ate('concluido', 'concluido', 'concluido', 'concluido'), [{ codigo: 'E6', comFlag: true }], perm({ podeReverter: true, podeVoltarEntrega: true }), { alvoDoRollback: { sha: '9d1e4c7a22b1', versao: '2.0.1' } }),
+      fluxo('f-f6-api', 'valuto-api', ate('concluido', 'concluido', 'concluido', 'concluido'), [{ codigo: 'E7', comFlag: false, comContract: true }], perm({ podeReverter: true, podeVoltarEntrega: true }), { alvoDoRollback: { sha: '5b2a8e0c3f44', versao: '1.3.2' } }),
     ]),
   ];
 }
@@ -453,7 +453,7 @@ export class EntregasApiService {
 const naoEncontrada = () => new HttpErrorResponse({ status: 404, error: { errors: [{ code: 'entrega.nao-encontrada', message: 'Entrega não encontrada.', type: 'NotFound' }] } });
 const vivo = (f: EntregaFluxo) => !f.cancelamento && f.estado !== 'superado' && !f.rollback;
 const publicado = (f: EntregaFluxo) => !f.rollback && !f.cancelamento && ['concluido', 'falhou'].includes(f.etapas.find((x) => x.etapa === 'prd')?.estado ?? '');
-const SEM_PODER = { podeCancelar: false, podeReverter: false, podeVoltarEntrega: false };
+const SEM_PODER = { podeCancelar: false, podeCancelarEntrega: false, podeDesvincular: false, podeReverter: false, podeVoltarEntrega: false };
 
 function cancelarNoPreview(f: EntregaFluxo, destino: string, motivo: string): void {
   f.cancelamento = { destino, motivo, por: 'Pessoa de Preview', em: new Date().toISOString() };

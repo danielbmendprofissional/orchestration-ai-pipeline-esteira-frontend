@@ -73,7 +73,7 @@ export interface PedidoDeCancelamento {
                 </fieldset>
               } @else {
                 <p data-testid="cancelar-escopo-dependente" class="mt-5 rounded-lg border border-run-line bg-run-soft px-3.5 py-2.5 text-sm text-fg-2">
-                  O outro Fluxo da Entrega depende deste: a Entrega inteira será cancelada, com o mesmo destino e motivo.
+                  {{ motivoDeNaoDesvincular() ?? 'O outro Fluxo da Entrega depende deste: a Entrega inteira será cancelada, com o mesmo destino e motivo.' }}
                 </p>
               }
             }
@@ -125,6 +125,8 @@ export class CancelarGavetaComponent {
   readonly temOutroFluxoVivo = input(false);
   /** A leitura diz que o Fluxo que fica não depende do cancelado; `false` esconde Desvincular. */
   readonly podeDesvincular = input(true);
+  /** Motivo (já em texto) de Desvincular estar indisponível; vem de `permissoes.motivoDeNaoPoder.desvincular`. */
+  readonly motivoDeNaoDesvincular = input<string | null>(null);
   readonly enviando = input(false);
   /** Mensagem da API do último envio; ausente = sem erro. */
   readonly erro = input<string | null>(null);
