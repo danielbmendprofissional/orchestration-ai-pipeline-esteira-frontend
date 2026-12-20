@@ -161,7 +161,9 @@ const MOTIVOS_DE_NAO_PODER: Record<string, string> = {
   'rollback.projeto-da-esteira': 'O Projeto da própria Esteira não tem rollback por aqui: ele não pode ser revertido pela Esteira.',
   'rollback.contract-aplicado': 'Uma migração contract já aplicada bloqueia este rollback.',
 };
-export const CODIGO_SEM_VERSAO_ANTERIOR = 'rollback.sem-versao-anterior';/** E6: texto do `title` de um botão desativado; o código vem de `permissoes.motivoDeNaoPoder` (a API decide), o padrão cobre o código que o front não conhece. */
+export const CODIGO_SEM_VERSAO_ANTERIOR = 'rollback.sem-versao-anterior';
+
+/** E6: texto do `title` de um botão desativado; o código vem de `permissoes.motivoDeNaoPoder` (a API decide), o padrão cobre o código que o front não conhece. */
 export function motivoDoBotao(motivos: Record<string, string> | null | undefined, chave: 'cancelar' | 'reverter' | 'voltarEntrega' | 'cancelarEntrega' | 'desvincular', padrao: string): string {
   return MOTIVOS_DE_NAO_PODER[motivos?.[chave] ?? ''] ?? padrao;
 }

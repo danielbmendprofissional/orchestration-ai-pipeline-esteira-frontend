@@ -351,12 +351,14 @@ export class EntregaPage implements OnDestroy {
   protected readonly alvoDoRollback = signal<{ tipo: 'fluxo' | 'entrega'; fluxoId: string | null } | null>(null);
   protected readonly fluxoDoRollback = computed(() => this.entregas.entrega()?.fluxos.find((f) => f.id === this.alvoDoRollback()?.fluxoId) ?? null);
   /** Voltar a Entrega: o alvo de cada Fluxo que a leitura diz para onde volta. */
+  /** Fluxos que o Voltar a Entrega considera, como a API: vivo (não cancelado/Superado), não revertido e com prd concluído. */
+  private readonly fluxosVoltaveis = computed(() =>
+    (this.entregas.entrega()?.fluxos ?? []).filter((f) => !f.cancelamento && f.estado !== 'superado' && !f.rollback
+      && f.etapas.find((x) => x.etapa === 'prd')?.estado === 'concluido'));
   protected readonly alvosDaEntrega = computed<AlvoDeProjeto[]>(() =>
-    (this.entregas.entrega()?.fluxos ?? []).flatMap((f) => (f.alvoDoRollback ? [{ projeto: f.projeto?.nome ?? f.id, sha: f.alvoDoRollback.sha, versao: f.alvoDoRollback.versao }] : [])));
+    this.fluxosVoltaveis().flatMap((f) => (f.alvoDoRollback ? [{ projeto: f.projeto?.nome ?? f.id, sha: f.alvoDoRollback.sha, versao: f.alvoDoRollback.versao }] : [])));
   /** Voltar a Entrega: Fluxos publicados sem `alvoDoRollback` (a API recusa a decisão inteira se houver algum). */
-  private readonly fluxosPublicadosSemAlvo = computed(() =>
-    (this.entregas.entrega()?.fluxos ?? []).filter((f) => !f.cancelamento && f.estado !== 'superado' && !f.alvoDoRollback
-      && (['concluido', 'falhou'].includes(f.etapas.find((x) => x.etapa === 'prd')?.estado ?? '') || !!f.permissoes?.podeVoltarEntrega)));
+  private readonly fluxosPublicadosSemAlvo = computed(() => this.fluxosVoltaveis().filter((f) => !f.alvoDoRollback));
   protected readonly projetosSemAlvoDaEntrega = computed(() =>
     (this.alvoDoRollback()?.tipo === 'entrega' ? this.fluxosPublicadosSemAlvo() : []).map((f) => f.projeto?.nome ?? f.id));
   protected readonly semAlvoDoRollback = computed(() => (this.alvoDoRollback()?.tipo === 'entrega'

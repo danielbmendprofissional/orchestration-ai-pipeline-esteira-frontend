@@ -284,6 +284,21 @@ describe('[E6] EntregaPage (Cancelar, Rollback e Voltar a Entrega)', () => {
     expect(q<HTMLButtonElement>('rollback-continuar')!.disabled).toBe(true);
   });
 
+  it('E6: Voltar a Entrega não bloqueia por Fluxo ainda em hml nem por Fluxo já revertido (a API só considera prd concluído e não revertido)', async () => {
+    const REVERTIDO = { estado: 'concluido', shaAlvo: 'def5678', motivo: 'quebrou', por: 'Bia', contractIgnorado: false };
+    const fx = await montar(entrega('em-andamento', [
+      fluxo('f1', 'valuto-api', EM_PRODUCAO, { podeVoltarEntrega: true }, { alvoDoRollback: ALVO }),
+      fluxo('f2', 'valuto-frontend', EM_PRODUCAO, { podeVoltarEntrega: true }, { alvoDoRollback: { sha: 'ccccccc3333', versao: null } }),
+      fluxo('f3', 'valuto-worker', ANTES, { podeVoltarEntrega: true }),
+      fluxo('f4', 'valuto-jobs', EM_PRODUCAO, {}, { rollback: REVERTIDO }),
+    ]));
+    q('voltar-entrega')!.click();
+    await depois(fx);
+    expect(q('rollback-alvos-ausentes')).toBeNull();
+    await escrever(fx, 'rollback-motivo', 'produção quebrou depois da versão');
+    expect(q<HTMLButtonElement>('rollback-continuar')!.disabled).toBe(false);
+  });
+
   it('Reexecutar do rollback que falhou chama reexecutarRollback', async () => {
     const fx = await montar(entrega('em-rollback', [fluxo('f1', 'valuto-api', EM_PRODUCAO, {}, { estado: 'em-rollback', rollback: { estado: 'falhou', shaAlvo: 'def5678', motivo: 'quebrou', por: 'Bia', contractIgnorado: false } })]));
     q('reexecutar-rollback')!.click();
