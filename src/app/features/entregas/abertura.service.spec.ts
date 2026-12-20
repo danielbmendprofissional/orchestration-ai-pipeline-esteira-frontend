@@ -72,6 +72,15 @@ describe('[E1a] AberturaService', () => {
       expect(api.obter).toHaveBeenLastCalledWith('a1');
     });
 
+    it('Tentar de novo depois de falha de carga mantém a seleção vinda de ?fatias=', async () => {
+      api.obter.mockReset().mockRejectedValueOnce(new HttpErrorResponse({ status: 500 })).mockResolvedValue(abertura());
+      await s.iniciar('a1', ['V6', 'V7']);
+      expect(s.erro()).toBe('falha');
+      await s.tentarDeNovo();
+      expect(s.erro()).toBeNull();
+      expect(codigos()).toEqual(['V6', 'V7', 'V8']); // V8 sem flag trava junto da V7 (API), como na carga inicial
+    });
+
     it('Abertura 404 vira erro "nao-encontrada"; outra falha, "falha"', async () => {
       api.obter.mockRejectedValueOnce(new HttpErrorResponse({ status: 404 }));
       await iniciar();

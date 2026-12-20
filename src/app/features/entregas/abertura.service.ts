@@ -49,6 +49,7 @@ export class AberturaService {
   private readonly escolhidas = signal<string[]>([]);
   /** Abertura sem `?fatias=`: todas as sem flag vêm marcadas e travadas (spec, Escopo). */
   private readonly semParametro = signal(false);
+  private ultimasPedidas: string[] = [];
   /**
    * Seleção efetiva: as escolhidas mais as Fatias sem flag dos Projetos que a seleção toca (regra `entrega.fatia-sem-flag-obrigatoria`).
    * Ponto fixo: uma sem flag puxada também toca os Projetos dela.
@@ -216,7 +217,7 @@ export class AberturaService {
   }
 
   tentarDeNovo(): Promise<void> {
-    return this.carregar(this.aplicacaoId(), this.codigosSelecionados());
+    return this.carregar(this.aplicacaoId(), this.ultimasPedidas);
   }
 
   definirNome(nome: string): void {
@@ -285,6 +286,7 @@ export class AberturaService {
   }
 
   private async carregar(id: string | null, pedidas: string[]): Promise<void> {
+    this.ultimasPedidas = pedidas;
     const chamada = ++this.chamadaDeCarga;
     const velha = () => chamada !== this.chamadaDeCarga || id !== this.aplicacaoId();
     this.erro.set(null);
