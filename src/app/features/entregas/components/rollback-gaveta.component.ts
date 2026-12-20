@@ -50,7 +50,7 @@ const CAMPO =
             @if (passo() === 1) {
               <div data-testid="rollback-alvo" class="rounded-lg border border-line-strong bg-surface-2 px-3.5 py-2.5 text-sm text-fg-2">
                 @if (semAlvo()) {
-                  <span data-testid="rollback-sem-alvo" class="font-semibold">Não há Artefato anterior em produção para voltar: o rollback não pode ser confirmado.</span>
+                  <span data-testid="rollback-sem-alvo" class="font-semibold">{{ motivoSemAlvo() ?? 'Não há Artefato anterior em produção para voltar: o rollback não pode ser confirmado.' }}</span>
                 } @else if (modo() === 'entrega' && alvos().length > 0) {
                   <span class="font-semibold">Cada Projeto volta para o Artefato</span>
                   <ul data-testid="rollback-alvos" class="mt-1.5 flex flex-col gap-1">
@@ -63,6 +63,11 @@ const CAMPO =
                   @if (versaoAlvo(); as va) { · versão <span class="font-mono">{{ va }}</span> }
                 } @else {
                   <span>A Esteira escolhe o Artefato anterior em produção de cada Projeto.</span>
+                }
+                @if (modo() === 'entrega' && projetosSemAlvo().length > 0) {
+                  <p data-testid="rollback-alvos-ausentes" role="alert" class="mt-2 font-semibold">
+                    Sem Artefato anterior para {{ projetosSemAlvo().join(', ') }}: a Entrega não pode voltar enquanto um Projeto publicado não tem para onde voltar.
+                  </p>
                 }
                 @if (versao(); as v) {
                   <span class="block text-xs text-fg-muted">Versão revertida: <span class="font-mono">{{ v }}</span></span>
@@ -171,6 +176,10 @@ export class RollbackGavetaComponent {
   readonly alvos = input<readonly AlvoDeProjeto[]>([]);
   /** A leitura não traz alvo (`alvoDoRollback` ausente): não há para onde voltar, a confirmação fica bloqueada. */
   readonly semAlvo = input(false);
+  /** Texto do motivo de não haver alvo (vem do código da API); nulo = "não há versão anterior". */
+  readonly motivoSemAlvo = input<string | null>(null);
+  /** Voltar a Entrega: Projetos publicados sem alvo (a API recusa a decisão inteira). */
+  readonly projetosSemAlvo = input<readonly string[]>([]);
   /** Códigos das Fatias do Fluxo que rodam migração `contract`. */
   readonly fatiasComContract = input<readonly string[]>([]);
   /** O `contract` bloqueia (Fatia do Fluxo ou recusa `rollback.contract-aplicado` da API). */

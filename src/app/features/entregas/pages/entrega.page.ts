@@ -8,7 +8,7 @@ import { EntregaTempoRealDevComponent } from '../components/tempo-real-dev.compo
 import { EstadoPillComponent } from '../components/estado-pill.component';
 import { EtapaPainelComponent } from '../components/etapa-painel.component';
 import { FluxoFaixaComponent } from '../components/fluxo-faixa.component';
-import { MOTIVO_DO_CANCELAR_DESATIVADO, MOTIVO_DO_VOLTAR_DESATIVADO, TEXTO_DA_ENTREGA_SUPERADA, estadoDaEntregaNaTela, motivoDoBotao, rotuloDaEntrega, rotuloDaVez, rotuloDoTempoReal } from '../entregas.apresentacao';
+import { CODIGO_SEM_VERSAO_ANTERIOR, MOTIVO_DO_CANCELAR_DESATIVADO, MOTIVO_DO_DESVINCULAR_DESATIVADO, MOTIVO_DO_ROLLBACK_DESATIVADO, MOTIVO_DO_VOLTAR_DESATIVADO, TEXTO_DA_ENTREGA_SUPERADA, estadoDaEntregaNaTela, motivoDoBotao, rotuloDaEntrega, rotuloDaVez, rotuloDoTempoReal } from '../entregas.apresentacao';
 import { AnalisesService } from '../analises.service';
 import type { EstadoDasAnalises } from '../analises.tipos';
 import { EntregasService } from '../entregas.service';
@@ -283,6 +283,8 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
             [versaoAlvo]="fluxoDoRollback()?.alvoDoRollback?.versao ?? null"
             [alvos]="alvosDaEntrega()"
             [semAlvo]="semAlvoDoRollback()"
+            [motivoSemAlvo]="motivoSemAlvoDoRollback()"
+            [projetosSemAlvo]="projetosSemAlvoDaEntrega()"
             [fatiasComContract]="fatiasComContractDoRollback()"
             [contractAplicado]="fatiasComContractDoRollback().length > 0 || reversao.codigoDoErro() === 'rollback.contract-aplicado'"
             [ehMor]="reversao.ehMor()"
@@ -338,7 +340,9 @@ export class EntregaPage implements OnDestroy {
   protected readonly fluxoDoCancelamento = computed(() => this.entregas.entrega()?.fluxos.find((f) => f.id === this.alvoDoCancelamento()?.fluxoId) ?? null);
   protected readonly motivoDeNaoDesvincular = computed(() => {
     const p = this.fluxoDoCancelamento()?.permissoes;
-    return p?.podeDesvincular === false ? motivoDoBotao(p.motivoDeNaoPoder, 'desvincular', '') || null : null;
+    if (p?.podeDesvincular !== false) return null;
+    // Sem código: o texto de dependência padrão da gaveta; com código, o texto do código (nunca o de dependência por engano).
+    return p.motivoDeNaoPoder?.['desvincular'] ? motivoDoBotao(p.motivoDeNaoPoder, 'desvincular', MOTIVO_DO_DESVINCULAR_DESATIVADO) : null;
   });
   protected readonly temOutroFluxoVivo = computed(() => {
     const alvo = this.alvoDoCancelamento();
@@ -349,7 +353,22 @@ export class EntregaPage implements OnDestroy {
   /** Voltar a Entrega: o alvo de cada Fluxo que a leitura diz para onde volta. */
   protected readonly alvosDaEntrega = computed<AlvoDeProjeto[]>(() =>
     (this.entregas.entrega()?.fluxos ?? []).flatMap((f) => (f.alvoDoRollback ? [{ projeto: f.projeto?.nome ?? f.id, sha: f.alvoDoRollback.sha, versao: f.alvoDoRollback.versao }] : [])));
-  protected readonly semAlvoDoRollback = computed(() => (this.alvoDoRollback()?.tipo === 'entrega' ? this.alvosDaEntrega().length === 0 : !this.fluxoDoRollback()?.alvoDoRollback));
+  /** Voltar a Entrega: Fluxos publicados sem `alvoDoRollback` (a API recusa a decisão inteira se houver algum). */
+  private readonly fluxosPublicadosSemAlvo = computed(() =>
+    (this.entregas.entrega()?.fluxos ?? []).filter((f) => !f.cancelamento && f.estado !== 'superado' && !f.alvoDoRollback
+      && (['concluido', 'falhou'].includes(f.etapas.find((x) => x.etapa === 'prd')?.estado ?? '') || !!f.permissoes?.podeVoltarEntrega)));
+  protected readonly projetosSemAlvoDaEntrega = computed(() =>
+    (this.alvoDoRollback()?.tipo === 'entrega' ? this.fluxosPublicadosSemAlvo() : []).map((f) => f.projeto?.nome ?? f.id));
+  protected readonly semAlvoDoRollback = computed(() => (this.alvoDoRollback()?.tipo === 'entrega'
+    ? this.alvosDaEntrega().length === 0 || this.fluxosPublicadosSemAlvo().length > 0
+    : !this.fluxoDoRollback()?.alvoDoRollback));
+  /** Motivo de não haver alvo: o texto do código da API; nulo (texto padrão "não há versão anterior") sem código ou com `rollback.sem-versao-anterior`. */
+  protected readonly motivoSemAlvoDoRollback = computed(() => {
+    const entrega = this.alvoDoRollback()?.tipo === 'entrega';
+    const p = (entrega ? this.fluxosPublicadosSemAlvo()[0] : this.fluxoDoRollback())?.permissoes?.motivoDeNaoPoder;
+    const codigo = (entrega ? p?.['voltarEntrega'] ?? p?.['reverter'] : p?.['reverter']) ?? null;
+    return !codigo || codigo === CODIGO_SEM_VERSAO_ANTERIOR ? null : motivoDoBotao(p, entrega && p?.['voltarEntrega'] ? 'voltarEntrega' : 'reverter', MOTIVO_DO_ROLLBACK_DESATIVADO);
+  });
   protected readonly fatiasComContractDoRollback = computed(() => {
     const alvo = this.alvoDoRollback();
     const fluxos = this.entregas.entrega()?.fluxos.filter((f) => alvo?.tipo === 'entrega' || f.id === alvo?.fluxoId) ?? [];

@@ -245,6 +245,45 @@ describe('[E6] EntregaPage (Cancelar, Rollback e Voltar a Entrega)', () => {
     expect(lista).toContain('ccccccc');
   });
 
+  it('E6: Desvincular desativado por outro código mostra o texto do código, não o de dependência', async () => {
+    const fx = await montar(entrega('aguardando-aprovacao', [
+      fluxo('f1', 'valuto-api', ANTES, { podeCancelar: true, podeDesvincular: false, motivoDeNaoPoder: { desvincular: 'cancelamento.fluxo-invalido' } }),
+      fluxo('f2', 'valuto-frontend', ANTES, {}),
+    ]));
+    q('fluxo-f1')!.querySelector<HTMLButtonElement>('[data-testid="cancelar-fluxo"]')!.click();
+    await depois(fx);
+    const texto = q('cancelar-escopo-dependente')!.textContent!;
+    expect(texto).toMatch(/não pode mais ser cancelado/);
+    expect(texto).not.toMatch(/depende/);
+  });
+
+  it('E6: Rollback sem alvo mostra o motivo da API (projeto da Esteira), e "versão anterior" só com sem-versao-anterior', async () => {
+    const fx = await montar(entrega('em-andamento', [fluxo('f1', 'esteira-api', EM_PRODUCAO, { podeReverter: true, motivoDeNaoPoder: { reverter: 'rollback.projeto-da-esteira' } })]));
+    q('fluxo-f1')!.querySelector<HTMLButtonElement>('[data-testid="rollback-fluxo"]')!.click();
+    await depois(fx);
+    expect(q('rollback-sem-alvo')!.textContent).toMatch(/Esteira/);
+    expect(q('rollback-sem-alvo')!.textContent).not.toMatch(/anterior/);
+  });
+
+  it('E6: Rollback sem alvo com sem-versao-anterior diz que não há versão anterior', async () => {
+    const fx = await montar(entrega('em-andamento', [fluxo('f1', 'valuto-api', EM_PRODUCAO, { podeReverter: true, motivoDeNaoPoder: { reverter: 'rollback.sem-versao-anterior' } })]));
+    q('fluxo-f1')!.querySelector<HTMLButtonElement>('[data-testid="rollback-fluxo"]')!.click();
+    await depois(fx);
+    expect(q('rollback-sem-alvo')!.textContent).toMatch(/anterior/);
+  });
+
+  it('E6: Voltar a Entrega avisa o Fluxo publicado sem alvo e bloqueia a confirmação', async () => {
+    const fx = await montar(entrega('em-andamento', [
+      fluxo('f1', 'valuto-api', EM_PRODUCAO, { podeVoltarEntrega: true }, { alvoDoRollback: ALVO }),
+      fluxo('f2', 'valuto-frontend', EM_PRODUCAO, { podeVoltarEntrega: true }),
+    ]));
+    q('voltar-entrega')!.click();
+    await depois(fx);
+    expect(q('rollback-alvos-ausentes')!.textContent).toContain('valuto-frontend');
+    await escrever(fx, 'rollback-motivo', 'produção quebrou depois da versão');
+    expect(q<HTMLButtonElement>('rollback-continuar')!.disabled).toBe(true);
+  });
+
   it('Reexecutar do rollback que falhou chama reexecutarRollback', async () => {
     const fx = await montar(entrega('em-rollback', [fluxo('f1', 'valuto-api', EM_PRODUCAO, {}, { estado: 'em-rollback', rollback: { estado: 'falhou', shaAlvo: 'def5678', motivo: 'quebrou', por: 'Bia', contractIgnorado: false } })]));
     q('reexecutar-rollback')!.click();

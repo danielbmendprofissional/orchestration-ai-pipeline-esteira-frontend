@@ -157,13 +157,17 @@ const MOTIVOS_DE_NAO_PODER: Record<string, string> = {
   'rollback.fluxo-invalido': 'Só a produção concluída ou que falhou, e ainda não revertida, pode voltar.',
   'cancelamento.dependente': 'O outro Fluxo da Entrega depende deste: a Entrega inteira será cancelada, com o mesmo destino e motivo.',
   'rollback.ja-em-rollback': 'O Projeto já está em rollback: espere a correção ser publicada.',
+  'rollback.sem-versao-anterior': 'Não há Artefato anterior em produção para voltar: o rollback não pode ser confirmado.',
+  'rollback.projeto-da-esteira': 'O Projeto da própria Esteira não tem rollback por aqui: ele não pode ser revertido pela Esteira.',
+  'rollback.contract-aplicado': 'Uma migração contract já aplicada bloqueia este rollback.',
 };
-/** E6: texto do `title` de um botão desativado; o código vem de `permissoes.motivoDeNaoPoder` (a API decide), o padrão cobre o código que o front não conhece. */
+export const CODIGO_SEM_VERSAO_ANTERIOR = 'rollback.sem-versao-anterior';/** E6: texto do `title` de um botão desativado; o código vem de `permissoes.motivoDeNaoPoder` (a API decide), o padrão cobre o código que o front não conhece. */
 export function motivoDoBotao(motivos: Record<string, string> | null | undefined, chave: 'cancelar' | 'reverter' | 'voltarEntrega' | 'cancelarEntrega' | 'desvincular', padrao: string): string {
   return MOTIVOS_DE_NAO_PODER[motivos?.[chave] ?? ''] ?? padrao;
 }
 export const MOTIVO_DO_CANCELAR_DESATIVADO = 'Não é possível cancelar agora.';
 export const MOTIVO_DO_ROLLBACK_DESATIVADO = 'Não é possível fazer o rollback agora.';
+export const MOTIVO_DO_DESVINCULAR_DESATIVADO = 'Não é possível desvincular este Fluxo agora.';
 export const MOTIVO_DO_VOLTAR_DESATIVADO = 'Não é possível voltar a Entrega agora: ao menos dois Projetos precisam estar publicados.';
 
 /** E7c: estado do flag de uma Fatia em um Ambiente: ícone + texto + tom (nunca só cor). */
