@@ -4,8 +4,13 @@ import type { PedidoDePagina } from '../../core/http/paginacao';
 /** Tipos da feature: aliases do contrato gerado (nunca interface própria de payload). */
 type Esquemas = components['schemas'];
 
-export type PainelLista = Esquemas['PainelListaDto'];
-export type FatiaDoPainel = Esquemas['FatiaDoPainelDto'];
+/**
+ * E1a: a API passou a devolver `flag`, `dependeDe` e `entregaId` por Fatia (Painel ampliado). Ficam opcionais no tipo da feature
+ * até a E1a.6 (caixas e Abrir Entrega na aba Prontas) passar a lê-los; as telas e fixtures anteriores não os conhecem.
+ */
+type CamposDaE1a = 'flag' | 'dependeDe' | 'entregaId';
+export type FatiaDoPainel = Omit<Esquemas['FatiaDoPainelDto'], CamposDaE1a> & Partial<Pick<Esquemas['FatiaDoPainelDto'], CamposDaE1a>>;
+export type PainelLista = Omit<Esquemas['PainelListaDto'], 'itens'> & { itens: FatiaDoPainel[] };
 export type AvisoDoPainel = Esquemas['AvisoDoPainelDto'];
 export type AplicacaoDoPainel = Esquemas['AplicacaoDoPainelDto'];
 export type Gaveta = Esquemas['GavetaDto'];

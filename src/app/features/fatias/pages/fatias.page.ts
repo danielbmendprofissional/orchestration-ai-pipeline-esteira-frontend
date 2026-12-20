@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideCircleAlert, lucideListChecks, lucideMonitor, lucideSearch, lucideServer, lucideX } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -35,7 +36,7 @@ const MAXIMO_RECENTES = 5;
 
 /**
  * Painel de Fatias (smart): leitura mais, com `Features:P2` ligada, a decisão (Abrir review, Aprovar, Reprovar) das
- * Fatias Em revisão. Fala só com o `FatiasService`; os componentes de `components/` são burros. Abrir Entrega é de outra fatia.
+ * Fatias Em revisão. Fala só com o `FatiasService`; os componentes de `components/` são burros. Com `Features:E1a`, a aba Prontas escolhe Fatias e leva à Abertura.
  */
 @Component({
   selector: 'est-fatias-page',
@@ -132,6 +133,22 @@ const MAXIMO_RECENTES = 5;
         />
       </div>
 
+      @if (dominio.botaoAbrir(); as abrir) {
+        @if (abrir.visivel) {
+          <div class="flex items-center justify-end gap-3 border-b border-line px-5 py-2.5">
+            <button
+              hlmBtn
+              type="button"
+              size="sm"
+              data-testid="abrir-entrega"
+              [disabled]="!abrir.habilitado"
+              [attr.title]="abrir.motivo"
+              (click)="abrirEntrega()"
+            >Abrir Entrega</button>
+          </div>
+        }
+      }
+
       @if (avisoDeDecisao(); as aviso) {
         <div data-testid="decisao-aviso" role="alert" class="m-5 flex items-start gap-2 rounded-lg border border-bad-line bg-bad-soft px-3.5 py-2.5 text-sm text-fg-2">
           <ng-icon name="lucideCircleAlert" size="16" class="mt-0.5 shrink-0 text-bad-fg" aria-hidden="true" />
@@ -157,6 +174,10 @@ const MAXIMO_RECENTES = 5;
               [itens]="dominio.itens()"
               [mostrarAplicacao]="mostrarAplicacao()"
               [acoes]="acoesPorLinha()"
+              [selecionavel]="dominio.botaoAbrir().visivel"
+              [selecionadas]="dominio.chavesSelecionadas()"
+              [aplicacaoDaSelecao]="dominio.aplicacaoDaSelecao()"
+              (alternar)="dominio.alternarSelecao($event)"
               [enviando]="dominio.enviando() !== null"
               (liberar)="abrirLiberacao('liberar', $event)"
               (excluir)="abrirLiberacao('excluir', $event)"
@@ -267,6 +288,7 @@ const MAXIMO_RECENTES = 5;
 })
 export class FatiasPage implements OnInit {
   protected readonly dominio = inject(FatiasService);
+  private readonly roteador = inject(Router);
   /** Só com `Features:X1` ligado a Auditoria existe: a gaveta mostra "ver na auditoria". */
   protected readonly auditoriaLigada = inject(FeatureFlagsService).isEnabled('X1');
   /** As abas novas (E7b) só existem com `Features:E7b`. */
@@ -300,6 +322,13 @@ export class FatiasPage implements OnInit {
     }
     return f.repositorios.map((repositorio) => ({ repositorio }));
   });
+
+  /** Leva à Abertura com a Aplicação e as Fatias marcadas (`?aplicacao=<id>&fatias=V6,V7`). */
+  protected abrirEntrega(): void {
+    const destino = this.dominio.destinoDaAbertura();
+    if (!destino || !this.dominio.botaoAbrir().habilitado) return;
+    void this.roteador.navigate(['/entregas/abrir'], { queryParams: { aplicacao: destino.aplicacao, fatias: destino.fatias } });
+  }
 
   protected async decidir(pedido: PedidoDeDecisao): Promise<void> {
     this.avisoDeDecisao.set(null);

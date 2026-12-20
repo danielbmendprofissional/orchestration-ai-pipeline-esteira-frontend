@@ -4,6 +4,7 @@ import { FeatureFlagsService } from '../../core/config/feature-flags.service';
 import { codigoDoErro, errosDaResposta } from '../../core/http/erro-api';
 import { TempoRealService } from '../../core/tempo-real/tempo-real.service';
 import type { EventoTempoReal } from '../../core/tempo-real/tempo-real.tipos';
+import { AberturaApiService } from '../entregas/abertura-api.service';
 import { EntregasApiService } from '../entregas/entregas-api.service';
 import { LiberacaoApiService } from '../entregas/liberacao-api.service';
 import { FatiasApiService } from './fatias-api.service';
@@ -16,6 +17,7 @@ import type {
   AcoesDaFatia,
   ColunaOrdenavel,
   DecisaoDaFatia,
+  FatiaDoPainel,
   FiltroFatias,
   Gaveta,
   Hotfixes,
@@ -27,6 +29,8 @@ import type {
 export const TAMANHO_PADRAO = 20;
 /** Flag das ações de decisão (botões e seção de Ações); a rota a declara em `data.featureAcoes`. */
 export const FLAG_DAS_ACOES = 'P2';
+/** Flag da Abertura por seleção: ligada, a aba Prontas ganha caixas e o botão Abrir Entrega. */
+export const FLAG_DA_ABERTURA = 'E1a';
 export const COMENTARIO_MAXIMO = 2000;
 /** Flag do menu Aguardando liberação (abas novas, Liberar depois, Excluir); ausente = desligada. */
 export const FLAG_AGUARDANDO = 'E7b';
@@ -81,6 +85,15 @@ export interface AcoesDaLinha {
   review: ReviewDaFatia;
   decisao: DecisaoDaFatia;
 }
+
+export interface BotaoAbrirEntrega {
+  visivel: boolean;
+  habilitado: boolean;
+  /** Por que está desativado (vai no `title`); `null` quando habilitado ou invisível. */
+  motivo: string | null;
+}
+
+type PermissaoDeAbrir = 'carregando' | 'sim' | 'nao' | 'falhou';
 
 export type ResultadoDaDecisao = { ok: true; acoes: AcaoPedida[] } | { ok: false; codigo: string | null; mensagem: string | null };
 
@@ -258,6 +271,7 @@ export class FatiasService {
   selecionarAba(aba: Aba): Promise<void> {
     if (ABAS_DA_E7B.includes(aba) && !this.abasNovasLigadas()) return Promise.resolve();
     this.aba$.set(aba);
+    this.selecao$.set(null);
     this.pagina$.set(1);
     return this.carregar();
   }
@@ -278,6 +292,7 @@ export class FatiasService {
       else delete atual.aplicacoes;
     }
     this.filtro$.set(atual);
+    this.selecao$.set(null);
     this.pagina$.set(1);
     return this.carregar();
   }
@@ -427,6 +442,81 @@ export class FatiasService {
       return { ok: false, codigo, mensagem: errosDaResposta(erro)[0]?.message ?? null };
     }
   }
+
+  // Abertura por seleção (E1a)
+
+  /** Desligada (ou ausente), a aba Prontas não mostra caixa nem botão e nada chama a API da Abertura. */
+  readonly abrirEntregaLigada = computed(() => this.injector.get(FeatureFlagsService).isEnabled(FLAG_DA_ABERTURA));
+
+  /** Fatias marcadas à mão, de uma Aplicação só; as sem flag não entram (vão travadas na tela e no destino). */
+  private readonly selecao$ = signal<{ aplicacaoId: string; codigos: readonly string[] } | null>(null);
+  private readonly permissoesDeAbrir = signal<Readonly<Record<string, PermissaoDeAbrir>>>({});
+  readonly aplicacaoDaSelecao = computed(() => this.selecao$()?.aplicacaoId ?? null);
+  /** Chaves (`aplicacaoId + codigo`) das Fatias marcadas, como a tabela as procura. */
+  readonly chavesSelecionadas = computed<ReadonlySet<string>>(() => {
+    const s = this.selecao$();
+    return new Set((s?.codigos ?? []).map((c) => s!.aplicacaoId + c));
+  });
+
+  /** Só Fatia com flag e fora de Entrega é escolhível: a sem flag já vai travada e a em Entrega não se oferece. */
+  private selecionavel(f: FatiaDoPainel): boolean {
+    return f.flag !== false && !f.entregaId;
+  }
+
+  estaSelecionada(f: FatiaDoPainel): boolean {
+    return this.chavesSelecionadas().has(f.aplicacaoId + f.codigo);
+  }
+
+  alternarSelecao(f: FatiaDoPainel): void {
+    if (!this.abrirEntregaLigada() || this.aba$() !== 'prontas' || !this.selecionavel(f)) return;
+    const atual = this.selecao$();
+    if (atual && atual.aplicacaoId !== f.aplicacaoId) return;
+    const codigos = atual?.codigos ?? [];
+    const novos = codigos.includes(f.codigo) ? codigos.filter((c) => c !== f.codigo) : [...codigos, f.codigo];
+    this.selecao$.set(novos.length ? { aplicacaoId: f.aplicacaoId, codigos: novos } : null);
+    if (novos.length) void this.conferirPermissaoDeAbrir(f.aplicacaoId);
+  }
+
+  /** `podeAbrir` vem da leitura da Abertura da Aplicação (a API é a fonte do papel); uma pergunta por Aplicação. */
+  private async conferirPermissaoDeAbrir(aplicacaoId: string): Promise<void> {
+    const atual = this.permissoesDeAbrir()[aplicacaoId];
+    // 'falhou' (rede) não é veredito: a próxima marcação pergunta de novo.
+    if (atual && atual !== 'falhou') return;
+    this.permissoesDeAbrir.update((p) => ({ ...p, [aplicacaoId]: 'carregando' }));
+    let resultado: PermissaoDeAbrir;
+    try {
+      const abertura = await this.injector.get(AberturaApiService).obter(aplicacaoId);
+      resultado = abertura.permissoes.podeAbrir ? 'sim' : 'nao';
+    } catch {
+      resultado = 'falhou';
+    }
+    this.permissoesDeAbrir.update((p) => ({ ...p, [aplicacaoId]: resultado }));
+  }
+
+  readonly botaoAbrir = computed<BotaoAbrirEntrega>(() => {
+    if (!this.abrirEntregaLigada() || this.aba$() !== 'prontas') return { visivel: false, habilitado: false, motivo: null };
+    const s = this.selecao$();
+    const sem = (motivo: string): BotaoAbrirEntrega => ({ visivel: true, habilitado: false, motivo });
+    if (!s) return sem('Marque ao menos uma Fatia.');
+    switch (this.permissoesDeAbrir()[s.aplicacaoId]) {
+      case 'sim':
+        return { visivel: true, habilitado: true, motivo: null };
+      case 'nao':
+        return sem('Você não tem permissão para abrir Entrega nesta Aplicação.');
+      case 'falhou':
+        return sem('Não foi possível conferir a permissão para abrir Entrega.');
+      default:
+        return sem('Conferindo a permissão…');
+    }
+  });
+
+  /** Parâmetros da rota de Abertura: as marcadas mais as Fatias sem flag da mesma Aplicação que a lista traz. `null` sem seleção. */
+  readonly destinoDaAbertura = computed<{ aplicacao: string; fatias: string } | null>(() => {
+    const s = this.selecao$();
+    if (!s) return null;
+    const travadas = this.itens().filter((f) => f.aplicacaoId === s.aplicacaoId && f.flag === false && !f.entregaId).map((f) => f.codigo);
+    return { aplicacao: s.aplicacaoId, fatias: [...new Set([...s.codigos, ...travadas])].join(',') };
+  });
 
   // tempo real (T1)
 
