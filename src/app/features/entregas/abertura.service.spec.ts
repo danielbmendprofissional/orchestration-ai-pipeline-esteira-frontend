@@ -82,12 +82,47 @@ describe('[E1a] AberturaService', () => {
     });
   });
 
+  describe('trava das Fatias sem flag só nos Projetos tocados pela seleção', () => {
+    const cenario = () =>
+      api.obter.mockResolvedValue(abertura({ fatias: [fatia('X9', { flag: false }), fatia('V7', { projetos: [API] }), fatia('V6')] }));
+    const travada = (c: string) => s.estaTravada(s.fatiasSelecionadas().find((f) => f.codigo === c)!);
+
+    it('seleção só de V7 (API) não trava nem arrasta a X9 (front)', async () => {
+      cenario();
+      await iniciar(['V7']);
+      expect(codigos()).toEqual(['V7']);
+      expect(s.fluxos().map((f) => f.projeto.id)).toEqual([API]);
+      expect(s.disponiveis().map((f) => f.codigo)).toContain('X9');
+    });
+
+    it('selecionar uma Fatia do front passa a travar a X9; desmarcar destrava e a solta', async () => {
+      cenario();
+      await iniciar(['V7']);
+      s.adicionar('V6');
+      expect(codigos().sort()).toEqual(['V6', 'V7', 'X9']);
+      expect(travada('X9')).toBe(true);
+      s.remover('X9');
+      expect(codigos()).toContain('X9');
+      s.remover('V6');
+      expect(codigos()).toEqual(['V7']);
+    });
+
+    it('X9 escolhida sozinha não fica travada e pode ser tirada', async () => {
+      cenario();
+      await iniciar(['V7']);
+      s.adicionar('X9');
+      expect(travada('X9')).toBe(false);
+      s.remover('X9');
+      expect(codigos()).toEqual(['V7']);
+    });
+  });
+
   describe('Fatias', () => {
     it('remover tira Fatia com flag e recusa a sem flag', async () => {
       await iniciar();
-      s.remover('V7');
+      s.remover('V6');
       s.remover('V8');
-      expect(codigos().sort()).toEqual(['V6', 'V8']);
+      expect(codigos().sort()).toEqual(['V7', 'V8']);
     });
 
     it('acrescentar traz uma Pronta que não estava; Fatia em Entrega não é oferecida', async () => {
@@ -96,7 +131,7 @@ describe('[E1a] AberturaService', () => {
       expect(s.disponiveis().map((f) => f.codigo)).toEqual([]);
       api.obter.mockResolvedValue(abertura());
       await iniciar(['V6']);
-      expect(s.disponiveis().map((f) => f.codigo)).toEqual(['V7', 'V15']);
+      expect(s.disponiveis().map((f) => f.codigo)).toEqual(['V7', 'V8', 'V15']);
       s.adicionar('V15');
       expect(codigos()).toContain('V15');
     });
@@ -148,7 +183,7 @@ describe('[E1a] AberturaService', () => {
         { projetoId: API, itens: [{ codigo: 'V16-L', fatia: 'V16', bloqueia: true }] },
         { projetoId: FRONT, itens: [{ codigo: 'V14-L', fatia: 'V14', bloqueia: false }] },
       ] } }));
-      await iniciar(['V6']);
+      await iniciar(['V6', 'V7']);
       s.definirNome('x');
       expect(s.bloqueios().map((b) => b.codigo)).toEqual(['entrega.projeto-com-limpeza-pendente']);
       expect(s.faltas()).toEqual(['limpeza pendente em valuto-api (V16-L)']);
@@ -174,7 +209,7 @@ describe('[E1a] AberturaService', () => {
 
     it('dependência não publicada só avisa e não desativa o botão', async () => {
       api.obter.mockResolvedValue(abertura({ avisos: { vaoJunto: [], limpezasPendentes: [], dependenciaNaoPublicada: [{ fatia: 'V6', dependencia: 'V9' }, { fatia: 'V15', dependencia: 'V2' }] } }));
-      await iniciar(['V6']);
+      await iniciar(['V6', 'V7']);
       s.definirNome('x');
       expect(s.faltas()).toEqual([]);
       expect(s.avisosSemBloqueio().map((a) => a.texto)).toEqual([expect.stringContaining('V9')]);

@@ -127,7 +127,7 @@ const MOTIVO_DO_HOTFIX = 'Hotfix é aberto pela tela de Entregas, quando a MR ch
 
         <section class="rounded-xl border border-line bg-surface-1 p-5" aria-labelledby="t-fatias">
           <h2 id="t-fatias" class="mb-4 text-lg font-semibold text-fg">Fatias da Entrega <span class="ml-1 rounded-md border border-line px-1.5 text-2xs font-normal text-fg-muted" data-testid="qtd-fatias">{{ abertura.fatiasSelecionadas().length }}</span></h2>
-          <est-abertura-fatias [fatias]="abertura.fatiasSelecionadas()" [projetos]="abertura.abertura()!.projetos" (remover)="abertura.remover($event)" />
+          <est-abertura-fatias [fatias]="abertura.fatiasSelecionadas()" [projetos]="abertura.abertura()!.projetos" [travadas]="abertura.travadas()" (remover)="abertura.remover($event)" />
           @if (abertura.disponiveis().length) {
             <div class="mt-3 flex flex-wrap items-center gap-2">
               <label hlmLabel for="acrescentar">Acrescentar outra Fatia Pronta</label>

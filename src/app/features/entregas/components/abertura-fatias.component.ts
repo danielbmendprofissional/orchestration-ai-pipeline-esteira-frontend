@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideLock, lucideMonitor, lucideServer, lucideX } from '@ng-icons/lucide';
-import { fatiaTravada } from '../abertura.apresentacao';
 import type { FatiaDaAbertura, ProjetoDaAbertura } from '../abertura.tipos';
 
 /** Tabela das Fatias da Entrega (E1a): X tira a com flag; a sem flag vem travada, com cadeado. Texto do GitLab entra só por interpolação. */
@@ -74,10 +73,12 @@ import type { FatiaDaAbertura, ProjetoDaAbertura } from '../abertura.tipos';
 export class AberturaFatiasComponent {
   readonly fatias = input.required<FatiaDaAbertura[]>();
   readonly projetos = input.required<ProjetoDaAbertura[]>();
+  /** Códigos travados pela seleção atual (só as sem flag dos Projetos tocados); quem decide é o serviço. */
+  readonly travadas = input<string[]>([]);
   readonly remover = output<string>();
 
   protected travada(f: FatiaDaAbertura): boolean {
-    return fatiaTravada(f);
+    return this.travadas().includes(f.codigo);
   }
 
   protected projetosDe(f: FatiaDaAbertura): ProjetoDaAbertura[] {

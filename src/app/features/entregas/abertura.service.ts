@@ -45,7 +45,29 @@ export class AberturaService {
   /** Códigos pedidos por `?fatias=` que não são Pronta para Entrega desta Aplicação. */
   readonly ignoradas = signal<string[]>([]);
 
-  private readonly codigosSelecionados = signal<string[]>([]);
+  /** O que a pessoa escolheu (e `?fatias=`); a seleção efetiva soma a isso as sem flag que a API exige. */
+  private readonly escolhidas = signal<string[]>([]);
+  /** Abertura sem `?fatias=`: todas as sem flag vêm marcadas e travadas (spec, Escopo). */
+  private readonly semParametro = signal(false);
+  /**
+   * Seleção efetiva: as escolhidas mais as Fatias sem flag dos Projetos que a seleção toca (regra `entrega.fatia-sem-flag-obrigatoria`).
+   * Ponto fixo: uma sem flag puxada também toca os Projetos dela.
+   */
+  private readonly codigosSelecionados = computed<string[]>(() => {
+    const fatias = this.abertura()?.fatias ?? [];
+    const sel = new Set(this.escolhidas().filter((c) => fatias.some((f) => f.codigo === c)));
+    for (let mudou = true; mudou; ) {
+      mudou = false;
+      const tocados = new Set(fatias.filter((f) => sel.has(f.codigo)).flatMap((f) => f.projetos));
+      for (const f of fatias) {
+        if (!sel.has(f.codigo) && fatiaTravada(f) && f.projetos.some((p) => tocados.has(p))) {
+          sel.add(f.codigo);
+          mudou = true;
+        }
+      }
+    }
+    return fatias.filter((f) => sel.has(f.codigo)).map((f) => f.codigo);
+  });
   private readonly majorPorProjeto = signal<Record<string, boolean>>({});
   private readonly recusaDaApi = signal<BloqueioDaAbertura | null>(null);
 
@@ -168,8 +190,15 @@ export class AberturaService {
     return f;
   });
 
+  /** Códigos travados na seleção atual, pra tela. */
+  readonly travadas = computed(() => this.fatiasSelecionadas().filter((f) => this.estaTravada(f)).map((f) => f.codigo));
+
+  /** Travada: sem flag e algum Projeto dela é tocado por outra Fatia da seleção (uma sem flag escolhida sozinha pode sair). */
   estaTravada(f: FatiaDaAbertura): boolean {
-    return fatiaTravada(f);
+    if (!fatiaTravada(f)) return false;
+    if (this.semParametro() && this.codigosSelecionados().includes(f.codigo)) return true;
+    const sel = new Set(this.codigosSelecionados());
+    return (this.abertura()?.fatias ?? []).some((o) => o.codigo !== f.codigo && sel.has(o.codigo) && o.projetos.some((p) => f.projetos.includes(p)));
   }
 
   /** `aplicacao` nula = a primeira da lista. `fatias` são os códigos de `?fatias=`. */
@@ -198,13 +227,13 @@ export class AberturaService {
   remover(codigo: string): void {
     const f = this.abertura()?.fatias.find((x) => x.codigo === codigo);
     if (!f || this.estaTravada(f)) return;
-    this.codigosSelecionados.update((l) => l.filter((c) => c !== codigo));
+    this.escolhidas.update((l) => l.filter((c) => c !== codigo));
     this.mudouASelecao();
   }
 
   adicionar(codigo: string): void {
     if (!this.disponiveis().some((f) => f.codigo === codigo)) return;
-    this.codigosSelecionados.update((l) => [...l, codigo]);
+    this.escolhidas.update((l) => [...l, codigo]);
     this.mudouASelecao();
   }
 
@@ -275,7 +304,8 @@ export class AberturaService {
       const canonico = new Map(a.fatias.map((f) => [f.codigo.toLowerCase(), f.codigo]));
       this.ignoradas.set(pedidas.filter((c) => !canonico.has(c.toLowerCase())));
       const pedidasValidas = new Set(pedidas.flatMap((c) => canonico.get(c.toLowerCase()) ?? []));
-      this.codigosSelecionados.set(a.fatias.filter((f) => pedidasValidas.has(f.codigo) || this.estaTravada(f)).map((f) => f.codigo));
+      this.semParametro.set(pedidas.length === 0);
+      this.escolhidas.set(pedidas.length === 0 ? a.fatias.filter((f) => fatiaTravada(f)).map((f) => f.codigo) : [...pedidasValidas]);
     } catch (e) {
       if (velha()) return;
       this.abertura.set(null);

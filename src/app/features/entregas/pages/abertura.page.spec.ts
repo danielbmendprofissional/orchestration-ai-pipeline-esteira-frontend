@@ -122,7 +122,7 @@ describe('[E1a] AberturaPage', () => {
       (q(fx, 'remover-V7') as HTMLButtonElement).click();
       fx.detectChanges();
       expect(q(fx, 'fatia-V7')).toBeNull();
-      expect(q(fx, 'fluxo-valuto-api')!.textContent).not.toContain('V7');
+      expect(q(fx, 'fluxo-valuto-api')?.textContent ?? '').not.toContain('V7');
     });
 
     it('Abertura não encontrada (sem papel) mostra o estado, sem formulário', async () => {
