@@ -26,3 +26,10 @@ export interface BloqueioDaAbertura {
   mensagem: string;
   falta: string;
 }
+
+/** 201 sem `Location`: a Entrega abriu, só não dá para dizer o id. */
+export class AberturaSemLocalizacao extends Error {
+  constructor() {
+    super('A API abriu a Entrega mas não informou o Location.');
+  }
+}

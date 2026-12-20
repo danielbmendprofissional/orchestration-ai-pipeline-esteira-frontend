@@ -1,16 +1,13 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { AberturaSemLocalizacao } from './abertura.tipos';
 import type { Abertura, PedidoDeAbertura } from './abertura.tipos';
 
-const APLICACOES = '/api/v1/aplicacoes';
+// Reexporta: a classe mora em abertura.tipos.ts porque o build de preview troca este arquivo inteiro.
+export { AberturaSemLocalizacao };
 
-/** 201 sem `Location`: a Entrega abriu, só não dá para dizer o id. */
-export class AberturaSemLocalizacao extends Error {
-  constructor() {
-    super('A API abriu a Entrega mas não informou o Location.');
-  }
-}
+const APLICACOES = '/api/v1/aplicacoes';
 
 /** Camada API da Abertura (E1a, ADR-0005): só HttpClient e URL. A API omite campo nulo; aqui ausente vira `null` ou lista vazia. */
 @Injectable({ providedIn: 'root' })

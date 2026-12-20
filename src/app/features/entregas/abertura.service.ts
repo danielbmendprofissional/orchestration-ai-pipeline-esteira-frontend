@@ -2,8 +2,9 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { AplicacoesApiService } from '../aplicacoes/aplicacoes-api.service';
 import { errosDaResposta } from '../../core/http/erro-api';
 import { HttpErrorResponse } from '@angular/common/http';
-import { AberturaApiService, AberturaSemLocalizacao } from './abertura-api.service';
+import { AberturaApiService } from './abertura-api.service';
 import { fatiaTravada, ordemDosFluxos, versaoPrevista } from './abertura.apresentacao';
+import { AberturaSemLocalizacao } from './abertura.tipos';
 import type { Abertura, BloqueioDaAbertura, FatiaDaAbertura, FluxoDaAbertura } from './abertura.tipos';
 
 export type ErroDaAbertura = 'nao-encontrada' | 'falha';
