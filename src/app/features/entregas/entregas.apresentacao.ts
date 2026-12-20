@@ -160,7 +160,6 @@ const MOTIVOS_DE_NAO_PODER: Record<string, string> = {
   'rollback.sem-versao-anterior': 'Não há Artefato anterior em produção para voltar: o rollback não pode ser confirmado.',
   'rollback.projeto-da-esteira': 'O Projeto da própria Esteira não tem rollback por aqui: ele não pode ser revertido pela Esteira.',
   'rollback.contract-aplicado': 'Uma migração contract já aplicada bloqueia este rollback.',
-  'cancelamento.fluxo-ja-publicado': 'O outro Fluxo da Entrega já está publicado em produção e não pode ser desvinculado.',
   'rollback.producao-ocupada': 'Há outro Fluxo deste Projeto ocupando ou executando a produção: espere terminar para pedir o rollback.',
 };
 export const CODIGO_SEM_VERSAO_ANTERIOR = 'rollback.sem-versao-anterior';
