@@ -9,7 +9,10 @@ import type {
   FatiaDoPainel,
   FiltroFatias,
   Gaveta,
+  FatiaExcluida,
+  FatiaLiberadaDepois,
   Hotfixes,
+  LiberacaoDaLinha,
   PainelLista,
   PedidoDePagina,
 } from './fatias.tipos';
@@ -25,6 +28,7 @@ const APLICACOES = [
   { id: '019a0000-0000-7000-8000-000000000002', nome: 'Portal do Cliente', sigla: 'PCL' },
 ];
 
+const ENTREGA_DO_PREVIEW = '019a0000-0000-7000-8000-0000000000e1';
 const ESTADOS: EstadoDaFatia[] = ['planejada', 'com-spec', 'em-execucao', 'em-revisao', 'pronta-para-entrega'];
 const LETRAS = ['A', 'B', 'C', 'D', 'E', 'P', 'T', 'X'];
 const RISCOS = ['baixo', 'medio', 'alto'];
@@ -53,9 +57,43 @@ function montarFatias(): FatiaDoPainel[] {
       statusReconhecido: true,
       repositorios: REPOSITORIOS[n % REPOSITORIOS.length],
       specDisponivel: estado !== 'planejada',
+      // E1a: nas Prontas, uma a cada 4 é sem flag, uma a cada 9 já está numa Entrega; depende da anterior a cada 6.
+      flag: !(estado === 'pronta-para-entrega' && Math.floor(n / 5) % 4 === 1),
+      dependeDe: n % 6 === 0 && n > 0 ? [`${LETRAS[(n - 1) % LETRAS.length]}${Math.floor((n - 1) / LETRAS.length) + 1}`] : [],
+      entregaId: estado === 'pronta-para-entrega' && Math.floor(n / 5) % 9 === 2 ? ENTREGA_DO_PREVIEW : null,
     } satisfies FatiaDoPainel;
   });
 }
+
+/** Cenários da E7b (menu Aguardando liberação): Aprovador de negócio com 3 aguardando, uma sem permissão, e os estados depois da ação. */
+function linhaE7b(codigo: string, titulo: string, repositorios: string[], liberacao: LiberacaoDaLinha, podeAgir: boolean): FatiaDoPainel {
+  const aplicacao = APLICACOES[0];
+  return {
+    aplicacaoId: aplicacao.id, aplicacao: aplicacao.nome, sigla: aplicacao.sigla, codigo, titulo,
+    estado: liberacao.estado === 'aguardando' ? 'aguardando-liberacao' : liberacao.estado === 'excluida' ? 'excluida' : 'liberada',
+    progresso: null, emCorrecao: false, formatoAnterior: false, risco: 'medio', status: 'aprovada', statusReconhecido: true,
+    repositorios, specDisponivel: true, liberacao,
+    permissoes: { podeLiberar: podeAgir, podeExcluir: podeAgir },
+  };
+}
+const ENTREGA_E7B = '019c0000-0000-7000-8000-000000000001';
+const lib = (parcial: Partial<LiberacaoDaLinha>): LiberacaoDaLinha => ({ estado: 'aguardando', idadeDias: 3, liberadaDepois: false, decididaPor: null, excluidaPor: null, motivoExclusao: null, entregaId: ENTREGA_E7B, ...parcial });
+
+function montarFatiasE7b(): FatiaDoPainel[] {
+  return [
+    linhaE7b('Q1', 'Exportação em CSV', ['api'], lib({ idadeDias: 3 }), true),
+    linhaE7b('Q2', 'Filtro <b>avançado</b> de extrato', ['api', 'frontend'], lib({ idadeDias: 12 }), true),
+    linhaE7b('Q3', 'Tema escuro', ['frontend'], lib({ idadeDias: 41 }), true),
+    linhaE7b('Q4', 'Relatório mensal (sem permissão)', ['api'], lib({ idadeDias: 5 }), false),
+    linhaE7b('Q5', 'Atalhos de teclado', ['frontend'], lib({ estado: 'liberando', liberadaDepois: true, decididaPor: 'Rita Alves' }), false),
+    linhaE7b('Q6', 'Resumo na tela inicial', ['api'], lib({ estado: 'liberada', liberadaDepois: true, decididaPor: 'Rita Alves' }), false),
+    linhaE7b('Q7', 'Busca por CPF', ['api'], lib({ estado: 'falha-ao-liberar', liberadaDepois: true, decididaPor: 'Rita Alves' }), false),
+    linhaE7b('Q8', 'Importação legada', ['api'], lib({ estado: 'excluida', excluidaPor: 'Rita Alves', motivoExclusao: 'Escopo cancelado: <i>não vai mais</i> a produção.' }), false),
+  ];
+}
+
+const NOVAS_ABAS = ['aguardando', 'liberadas'];
+const ABA_DA_LINHA = (f: FatiaDoPainel): string => (f.liberacao?.estado === 'aguardando' ? 'aguardando' : f.liberacao?.estado === 'excluida' ? 'excluida' : 'liberadas');
 
 /** Situações da P2 nas Fatias Em revisão, ciclando a cada 8 linhas. */
 const SITUACOES = ['ci-verde', 'ci-vermelho', 'review-pedido', 'review-aberto', 'aprovando', 'reprovando', 'api-e-front', 'falhou', 'reexecutada', 'em-correcao', 'reabrindo'] as const;
@@ -157,6 +195,7 @@ const COMPARADORES: Record<NonNullable<FiltroFatias['sort']>, (a: FatiaDoPainel,
 @Injectable({ providedIn: 'root' })
 export class FatiasApiService {
   private readonly fatias = montarFatias();
+  private readonly fatiasE7b = montarFatiasE7b();
   private readonly ciVerde = new Map<string, boolean>();
   private readonly pedidas = new Map<string, AcaoDaFatia[]>();
   private geradoEm = new Date(Date.now() - 3 * 60_000).toISOString();
@@ -167,8 +206,12 @@ export class FatiasApiService {
 
   listar(filtro: FiltroFatias, pedido: PedidoDePagina): Promise<PainelLista> {
     const termo = filtro.fatia?.toLowerCase();
-    let filtradas = this.fatias
-      .filter((f) => filtro.aba === 'todas' || (filtro.aba === 'prontas') === (f.estado === 'pronta-para-entrega'))
+    const base = NOVAS_ABAS.includes(filtro.aba)
+      ? this.fatiasE7b.filter((f) => ABA_DA_LINHA(f) === filtro.aba)
+      : filtro.aba === 'todas'
+        ? [...this.fatias, ...(filtro.fatia ? this.fatiasE7b : [])]
+        : this.fatias.filter((f) => (filtro.aba === 'prontas') === (f.estado === 'pronta-para-entrega'));
+    let filtradas = base
       .filter((f) => !filtro.aplicacoes?.length || filtro.aplicacoes.includes(f.aplicacaoId))
       .filter((f) => !filtro.projeto || f.repositorios.includes(filtro.projeto))
       .filter((f) => !termo || `${f.codigo} ${f.titulo}`.toLowerCase().includes(termo));
@@ -321,6 +364,26 @@ export class FatiasApiService {
     recalcularAcoes(f, this.ciVerde.get(k) ?? true);
     this.pedidas.set(k, [...lista, nova]);
     return Promise.resolve({ acoes: [{ id: nova.id, tipo: nova.tipo, estado: nova.estado, repositorio: nova.repositorio ?? 'workspace', mrIid: nova.mrIid }] });
+  }
+
+  /** Liberar depois em memória: a linha sai de Aguardando e vira Liberando (como a API depois do 202). */
+  liberarDepois(aplicacaoId: string, codigo: string, motivoAutoaprovacao?: string | null): Promise<FatiaLiberadaDepois> {
+    void motivoAutoaprovacao;
+    const f = this.fatiasE7b.find((x) => x.aplicacaoId === aplicacaoId && x.codigo === codigo && x.liberacao?.estado === 'aguardando' && x.permissoes?.podeLiberar);
+    if (!f?.liberacao) return Promise.reject(new Error('Fatia do preview não pode ser liberada.'));
+    f.estado = 'liberada';
+    f.liberacao = { ...f.liberacao, estado: 'liberando', liberadaDepois: true, decididaPor: 'Você' };
+    f.permissoes = { podeLiberar: false, podeExcluir: false };
+    return Promise.resolve({ codigoFatia: codigo, estado: 'liberando' });
+  }
+
+  excluir(aplicacaoId: string, codigo: string, motivo: string): Promise<FatiaExcluida> {
+    const f = this.fatiasE7b.find((x) => x.aplicacaoId === aplicacaoId && x.codigo === codigo && x.liberacao?.estado === 'aguardando' && x.permissoes?.podeExcluir);
+    if (!f?.liberacao) return Promise.reject(new Error('Fatia do preview não pode ser excluída.'));
+    f.estado = 'excluida';
+    f.liberacao = { ...f.liberacao, estado: 'excluida', excluidaPor: 'Você', motivoExclusao: motivo };
+    f.permissoes = { podeLiberar: false, podeExcluir: false };
+    return Promise.resolve({ codigoFatia: codigo, estado: 'excluida' });
   }
 
   hotfixes(aplicacaoId: string): Promise<Hotfixes> {

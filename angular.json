@@ -66,6 +66,10 @@
                   "with": "src/app/features/fatias/fatias-api.service.preview.ts"
                 },
                 {
+                  "replace": "src/app/core/config/feature-flags.service.ts",
+                  "with": "src/app/core/config/feature-flags.service.preview.ts"
+                },
+                {
                   "replace": "src/app/core/tempo-real/tempo-real.service.ts",
                   "with": "src/app/core/tempo-real/tempo-real.service.preview.ts"
                 },
@@ -78,8 +82,16 @@
                   "with": "src/app/features/entregas/entregas-api.service.preview.ts"
                 },
                 {
+                  "replace": "src/app/features/entregas/abertura-api.service.ts",
+                  "with": "src/app/features/entregas/abertura-api.service.preview.ts"
+                },
+                {
                   "replace": "src/app/features/entregas/notas-api.service.ts",
                   "with": "src/app/features/entregas/notas-api.service.preview.ts"
+                },
+                {
+                  "replace": "src/app/features/entregas/liberacao-api.service.ts",
+                  "with": "src/app/features/entregas/liberacao-api.service.preview.ts"
                 },
                 {
                   "replace": "src/app/features/entregas/analises-api.service.ts",

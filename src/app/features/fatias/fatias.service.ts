@@ -4,8 +4,12 @@ import { FeatureFlagsService } from '../../core/config/feature-flags.service';
 import { codigoDoErro, errosDaResposta } from '../../core/http/erro-api';
 import { TempoRealService } from '../../core/tempo-real/tempo-real.service';
 import type { EventoTempoReal } from '../../core/tempo-real/tempo-real.tipos';
+import { AberturaApiService } from '../entregas/abertura-api.service';
+import { EntregasApiService } from '../entregas/entregas-api.service';
+import { LiberacaoApiService } from '../entregas/liberacao-api.service';
 import { FatiasApiService } from './fatias-api.service';
 import { textoDoMotivo } from './fatias.apresentacao';
+import { ABAS_DA_E7B } from './fatias.tipos';
 import type {
   Aba,
   AcaoDaFatia,
@@ -13,6 +17,7 @@ import type {
   AcoesDaFatia,
   ColunaOrdenavel,
   DecisaoDaFatia,
+  FatiaDoPainel,
   FiltroFatias,
   Gaveta,
   Hotfixes,
@@ -24,7 +29,36 @@ import type {
 export const TAMANHO_PADRAO = 20;
 /** Flag das ações de decisão (botões e seção de Ações); a rota a declara em `data.featureAcoes`. */
 export const FLAG_DAS_ACOES = 'P2';
+/** Flag da Abertura por seleção: ligada, a aba Prontas ganha caixas e o botão Abrir Entrega. */
+export const FLAG_DA_ABERTURA = 'E1a';
 export const COMENTARIO_MAXIMO = 2000;
+/** Flag do menu Aguardando liberação (abas novas, Liberar depois, Excluir); ausente = desligada. */
+export const FLAG_AGUARDANDO = 'E7b';
+export const MOTIVO_EXCLUSAO_MINIMO = 10;
+export const MOTIVO_EXCLUSAO_MAXIMO = 2000;
+const GENERICO_DA_LIBERACAO = 'Não foi possível concluir a ação. Tente de novo.';
+/** Mensagem pt-BR por `code` da API (a tela decide pelo code, nunca pelo status). */
+const MENSAGENS_DA_LIBERACAO: Record<string, string> = {
+  'liberacao.fatia-nao-aguarda': 'Esta Fatia não está mais aguardando liberação. A lista foi atualizada.',
+  'liberacao.fatia-invalida': 'Esta Fatia não pode ser liberada ou excluída agora.',
+  'flag.dependencia-nao-liberada': 'A Fatia de que esta depende ainda não foi liberada no outro Projeto. Libere aquela primeiro.',
+  'flag.em-aplicacao': 'O flag desta Fatia está sendo aplicado. Espere terminar e tente de novo.',
+  'liberacao.conflito': 'Outra pessoa alterou esta Fatia ao mesmo tempo. A lista foi atualizada; confira e tente de novo.',
+  'aprovacao.quem-abriu-nao-decide': 'Quem abriu a Entrega de origem não libera a própria Fatia.',
+  'liberacao.motivo-invalido': 'Informe o motivo da autoaprovação.',
+  'exclusao.motivo-invalido': `O motivo é obrigatório e deve ter de ${MOTIVO_EXCLUSAO_MINIMO} a ${MOTIVO_EXCLUSAO_MAXIMO} caracteres.`,
+};
+/** Estado mudado por outra pessoa ou pelo bot: recarrega para mostrar o estado real. */
+const CODES_DE_ESTADO_VELHO = ['liberacao.fatia-nao-aguarda', 'liberacao.conflito', 'liberacao.fatia-invalida'];
+
+export type ResultadoDaLiberacao = { ok: true } | { ok: false; codigo: string | null; mensagem: string | null };
+
+/** O que a ação sobre a linha precisa saber dela. */
+export interface FatiaAguardando {
+  aplicacaoId: string;
+  codigo: string;
+  liberacao?: { entregaId: string } | null;
+}
 /** Eventos em rajada viram uma recarga só (T1). */
 export const DEBOUNCE_TEMPO_REAL_MS = 1000;
 
@@ -52,6 +86,15 @@ export interface AcoesDaLinha {
   decisao: DecisaoDaFatia;
 }
 
+export interface BotaoAbrirEntrega {
+  visivel: boolean;
+  habilitado: boolean;
+  /** Por que está desativado (vai no `title`); `null` quando habilitado ou invisível. */
+  motivo: string | null;
+}
+
+type PermissaoDeAbrir = 'carregando' | 'sim' | 'nao' | 'falhou';
+
 export type ResultadoDaDecisao = { ok: true; acoes: AcaoPedida[] } | { ok: false; codigo: string | null; mensagem: string | null };
 
 /** Parte do filtro que o humano muda (a aba tem método próprio). Chave ausente = não mexe; `undefined` explícito = limpa. */
@@ -69,6 +112,7 @@ export interface MudancaDeFiltro {
 export class FatiasService {
   private readonly api = inject(FatiasApiService);
   private readonly injector = inject(Injector);
+  private readonly flags = inject(FeatureFlagsService);
   private readonly tempoReal = inject(TempoRealService);
   private assinatura: Subscription | null = null;
 
@@ -109,6 +153,87 @@ export class FatiasService {
     return !!f.fatia || !!f.projeto || !!f.aplicacoes?.length;
   });
 
+  // aguardando liberação (E7b)
+
+  private readonly contagem$ = signal<number | null>(null);
+  private readonly enviando$ = signal<string | null>(null);
+  /** Total da aba Aguardando liberação; `null` antes de ler ou com a flag desligada. */
+  readonly contagemAguardando = this.contagem$.asReadonly();
+  /** `aplicacaoId/codigo` da Fatia com ação em envio (só uma por vez); `null` livre. */
+  readonly enviando = this.enviando$.asReadonly();
+
+  async carregarContagemAguardando(): Promise<void> {
+    if (!this.abasNovasLigadas()) return;
+    try {
+      const r = await this.api.listar({ aba: 'aguardando' }, { pagina: 1, tamanho: 1 });
+      this.contagem$.set(Number(r.total ?? 0));
+    } catch {
+      // mantém a contagem anterior
+    }
+  }
+
+  liberarDepois(fatia: FatiaAguardando, motivoAutoaprovacao: string | null): Promise<ResultadoDaLiberacao> {
+    const motivo = motivoAutoaprovacao?.trim() || null;
+    return this.enviar(fatia, () => this.api.liberarDepois(fatia.aplicacaoId, fatia.codigo, motivo));
+  }
+
+  excluir(fatia: FatiaAguardando, motivo: string): Promise<ResultadoDaLiberacao> {
+    const texto = motivo.trim();
+    if (!this.abasNovasLigadas() || this.enviando$()) return Promise.resolve({ ok: false, codigo: null, mensagem: null });
+    if (texto.length < MOTIVO_EXCLUSAO_MINIMO || texto.length > MOTIVO_EXCLUSAO_MAXIMO) {
+      return Promise.resolve({ ok: false, codigo: 'exclusao.motivo-invalido', mensagem: MENSAGENS_DA_LIBERACAO['exclusao.motivo-invalido'] });
+    }
+    return this.enviar(fatia, () => this.api.excluir(fatia.aplicacaoId, fatia.codigo, texto));
+  }
+
+  /** Falha ao liberar: mesma rota da E7 (por Entrega de origem). */
+  reexecutarLiberacao(fatia: FatiaAguardando): Promise<ResultadoDaLiberacao> {
+    const entregaId = fatia.liberacao?.entregaId;
+    if (!entregaId) return Promise.resolve({ ok: false, codigo: null, mensagem: null });
+    return this.enviar(fatia, () => this.injector.get(EntregasApiService).reexecutarLiberacao(entregaId, fatia.codigo));
+  }
+
+  reaplicar(fatia: FatiaAguardando): Promise<ResultadoDaLiberacao> {
+    return this.enviar(fatia, () => this.injector.get(LiberacaoApiService).reaplicarFlag(fatia.aplicacaoId, fatia.codigo));
+  }
+
+  desligar(fatia: FatiaAguardando, motivo: string): Promise<ResultadoDaLiberacao> {
+    return this.enviar(fatia, () => this.injector.get(LiberacaoApiService).desligarFlag(fatia.aplicacaoId, fatia.codigo, motivo.trim()));
+  }
+
+  /**
+   * Um envio por vez (sem duplo clique). Erro vira resultado com texto em pt-BR por code. Ação aceita é sucesso mesmo que a
+   * recarga da lista falhe (o usuário não deve reenviar): o tempo real ou a próxima leitura alcança o estado.
+   */
+  private async enviar(fatia: FatiaAguardando, chamada: () => Promise<unknown>): Promise<ResultadoDaLiberacao> {
+    if (!this.abasNovasLigadas() || this.enviando$()) return { ok: false, codigo: null, mensagem: null };
+    this.enviando$.set(`${fatia.aplicacaoId}/${fatia.codigo}`);
+    try {
+      try {
+        await chamada();
+      } catch (erro) {
+        const primeiro = errosDaResposta(erro)[0];
+        const codigo = primeiro?.code ?? codigoDoErro(erro) ?? null;
+        if (codigo && CODES_DE_ESTADO_VELHO.includes(codigo)) await this.recarregarSemFalhar();
+        const mensagem = (codigo && MENSAGENS_DA_LIBERACAO[codigo]) || primeiro?.message || GENERICO_DA_LIBERACAO;
+        return { ok: false, codigo, mensagem };
+      }
+      await this.recarregarSemFalhar();
+      return { ok: true };
+    } finally {
+      this.enviando$.set(null);
+    }
+  }
+
+  private async recarregarSemFalhar(): Promise<void> {
+    try {
+      await this.carregar();
+    } catch {
+      // a ação já foi aceita
+    }
+    await this.carregarContagemAguardando();
+  }
+
   // gaveta
   private readonly gaveta$ = signal<Gaveta | null>(null);
   private readonly emCargaGaveta = signal(false);
@@ -140,8 +265,13 @@ export class FatiasService {
     }
   }
 
+  /** Sem `Features:E7b` a UI não oferece as abas Aguardando liberação e Liberadas e o serviço não as pede. */
+  readonly abasNovasLigadas = computed(() => this.flags.isEnabled(FLAG_AGUARDANDO));
+
   selecionarAba(aba: Aba): Promise<void> {
+    if (ABAS_DA_E7B.includes(aba) && !this.abasNovasLigadas()) return Promise.resolve();
     this.aba$.set(aba);
+    this.selecao$.set(null);
     this.pagina$.set(1);
     return this.carregar();
   }
@@ -162,6 +292,7 @@ export class FatiasService {
       else delete atual.aplicacoes;
     }
     this.filtro$.set(atual);
+    this.selecao$.set(null);
     this.pagina$.set(1);
     return this.carregar();
   }
@@ -311,6 +442,81 @@ export class FatiasService {
       return { ok: false, codigo, mensagem: errosDaResposta(erro)[0]?.message ?? null };
     }
   }
+
+  // Abertura por seleção (E1a)
+
+  /** Desligada (ou ausente), a aba Prontas não mostra caixa nem botão e nada chama a API da Abertura. */
+  readonly abrirEntregaLigada = computed(() => this.injector.get(FeatureFlagsService).isEnabled(FLAG_DA_ABERTURA));
+
+  /** Fatias marcadas à mão, de uma Aplicação só; as sem flag não entram (vão travadas na tela e no destino). */
+  private readonly selecao$ = signal<{ aplicacaoId: string; codigos: readonly string[] } | null>(null);
+  private readonly permissoesDeAbrir = signal<Readonly<Record<string, PermissaoDeAbrir>>>({});
+  readonly aplicacaoDaSelecao = computed(() => this.selecao$()?.aplicacaoId ?? null);
+  /** Chaves (`aplicacaoId + codigo`) das Fatias marcadas, como a tabela as procura. */
+  readonly chavesSelecionadas = computed<ReadonlySet<string>>(() => {
+    const s = this.selecao$();
+    return new Set((s?.codigos ?? []).map((c) => s!.aplicacaoId + c));
+  });
+
+  /** Só Fatia com flag e fora de Entrega é escolhível: a sem flag já vai travada e a em Entrega não se oferece. */
+  private selecionavel(f: FatiaDoPainel): boolean {
+    return f.flag !== false && !f.entregaId;
+  }
+
+  estaSelecionada(f: FatiaDoPainel): boolean {
+    return this.chavesSelecionadas().has(f.aplicacaoId + f.codigo);
+  }
+
+  alternarSelecao(f: FatiaDoPainel): void {
+    if (!this.abrirEntregaLigada() || this.aba$() !== 'prontas' || !this.selecionavel(f)) return;
+    const atual = this.selecao$();
+    if (atual && atual.aplicacaoId !== f.aplicacaoId) return;
+    const codigos = atual?.codigos ?? [];
+    const novos = codigos.includes(f.codigo) ? codigos.filter((c) => c !== f.codigo) : [...codigos, f.codigo];
+    this.selecao$.set(novos.length ? { aplicacaoId: f.aplicacaoId, codigos: novos } : null);
+    if (novos.length) void this.conferirPermissaoDeAbrir(f.aplicacaoId);
+  }
+
+  /** `podeAbrir` vem da leitura da Abertura da Aplicação (a API é a fonte do papel); uma pergunta por Aplicação. */
+  private async conferirPermissaoDeAbrir(aplicacaoId: string): Promise<void> {
+    const atual = this.permissoesDeAbrir()[aplicacaoId];
+    // 'falhou' (rede) não é veredito: a próxima marcação pergunta de novo.
+    if (atual && atual !== 'falhou') return;
+    this.permissoesDeAbrir.update((p) => ({ ...p, [aplicacaoId]: 'carregando' }));
+    let resultado: PermissaoDeAbrir;
+    try {
+      const abertura = await this.injector.get(AberturaApiService).obter(aplicacaoId);
+      resultado = abertura.permissoes.podeAbrir ? 'sim' : 'nao';
+    } catch {
+      resultado = 'falhou';
+    }
+    this.permissoesDeAbrir.update((p) => ({ ...p, [aplicacaoId]: resultado }));
+  }
+
+  readonly botaoAbrir = computed<BotaoAbrirEntrega>(() => {
+    if (!this.abrirEntregaLigada() || this.aba$() !== 'prontas') return { visivel: false, habilitado: false, motivo: null };
+    const s = this.selecao$();
+    const sem = (motivo: string): BotaoAbrirEntrega => ({ visivel: true, habilitado: false, motivo });
+    if (!s) return sem('Marque ao menos uma Fatia.');
+    switch (this.permissoesDeAbrir()[s.aplicacaoId]) {
+      case 'sim':
+        return { visivel: true, habilitado: true, motivo: null };
+      case 'nao':
+        return sem('Você não tem permissão para abrir Entrega nesta Aplicação.');
+      case 'falhou':
+        return sem('Não foi possível conferir a permissão para abrir Entrega.');
+      default:
+        return sem('Conferindo a permissão…');
+    }
+  });
+
+  /** Parâmetros da rota de Abertura: as marcadas mais as Fatias sem flag da mesma Aplicação que a lista traz. `null` sem seleção. */
+  readonly destinoDaAbertura = computed<{ aplicacao: string; fatias: string } | null>(() => {
+    const s = this.selecao$();
+    if (!s) return null;
+    const travadas = this.itens().filter((f) => f.aplicacaoId === s.aplicacaoId && f.flag === false && !f.entregaId).map((f) => f.codigo);
+    return { aplicacao: s.aplicacaoId, fatias: [...new Set([...s.codigos, ...travadas])].join(',') };
+  });
 
   // tempo real (T1)
 

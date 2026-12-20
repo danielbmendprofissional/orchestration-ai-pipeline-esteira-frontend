@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import type { AtalhoDecidido, Entrega, EntregaEtapa, EtapaDecidida, OrdemDoAtalho, PedidoDeCancelamentoDeEntrega, PedidoDeCancelamentoDeFluxo, PedidoDeRollback, PermissoesDoFluxo } from './entregas.tipos';
+import type { AtalhoDecidido, Entrega, EntregaEtapa, EtapaDecidida, LiberacaoDecidida, OrdemDoAtalho, PedidoDeCancelamentoDeEntrega, PedidoDeCancelamentoDeFluxo, PedidoDeRollback, PermissoesDoFluxo } from './entregas.tipos';
 
 const ENTREGAS = '/api/v1/entregas';
 const SEM_PERMISSAO: PermissoesDoFluxo = { podeAprovar: false, podeReprovar: false, podeConfirmarProducao: false, podeUsarAtalho: false, seraAutoaprovacao: false };
@@ -26,8 +26,10 @@ export class EntregasApiService {
         // E6: sem `Features:E6` a API omite cancelamento, rollback e as permissões novas; ausente vira "nada a fazer".
         cancelamento: f.cancelamento ?? null,
         rollback: f.rollback ?? null,
+        // E7: a API sem `Features:E7` omite `liberacao` e `flagsDeProducao`.
+        flagsDeProducao: f.flagsDeProducao ?? [],
         permissoes: permissoesDoFluxo(f.permissoes),
-        fatias: (f.fatias ?? []).map((x) => ({ ...x, flagLigadoNoQaAteOProximoDeploy: x.flagLigadoNoQaAteOProximoDeploy ?? false, comContract: x.comContract ?? false })),
+        fatias: (f.fatias ?? []).map((x) => ({ ...x, flagLigadoNoQaAteOProximoDeploy: x.flagLigadoNoQaAteOProximoDeploy ?? false, comContract: x.comContract ?? false, liberacao: x.liberacao ?? null })),
         etapas: (f.etapas ?? []).map(
           (e): EntregaEtapa => ({
             ...e,
@@ -104,12 +106,22 @@ export class EntregasApiService {
   async reexecutarRollback(entregaId: string, fluxoId: string): Promise<void> {
     await firstValueFrom(this.http.post<void>(`${ENTREGAS}/${encodeURIComponent(entregaId)}/fluxos/${encodeURIComponent(fluxoId)}/rollback/reexecutar`, null));
   }
+
+  /** E7c: libera as Fatias marcadas (lista vazia é permitida: conclui sem liberar nada). Motivo só na autoaprovação. 202. */
+  liberar(entregaId: string, fatias: string[], motivo?: string | null): Promise<LiberacaoDecidida> {
+    return firstValueFrom(this.http.post<LiberacaoDecidida>(`${ENTREGAS}/${encodeURIComponent(entregaId)}/liberacao`, motivo ? { fatias, motivo } : { fatias }));
+  }
+
+  /** E7c: reexecuta a Liberação da Fatia em `falha-ao-liberar`. 202. */
+  reexecutarLiberacao(entregaId: string, codigoFatia: string): Promise<LiberacaoDecidida> {
+    return firstValueFrom(this.http.post<LiberacaoDecidida>(`${ENTREGAS}/${encodeURIComponent(entregaId)}/fatias/${encodeURIComponent(codigoFatia)}/liberacao/reexecutar`, null));
+  }
 }
 
 function permissoesDoFluxo(p: PermissoesDoFluxo | undefined): PermissoesDoFluxo {
   if (!p) return SEM_PERMISSAO;
   return {
-    podeSubstituir: false, podeReexecutar: false, ...p,
+    podeSubstituir: false, podeReexecutar: false, podeLiberar: false, podeDesligar: false, podeReaplicar: false, ...p,
     podeCancelar: p.podeCancelar ?? false, podeReverter: p.podeReverter ?? false, podeVoltarEntrega: p.podeVoltarEntrega ?? false, motivoDeNaoPoder: p.motivoDeNaoPoder ?? {},
   };
 }
