@@ -86,7 +86,7 @@ function montarFatiasE7b(): FatiaDoPainel[] {
   return [
     linhaE7b('Q1', 'Exportação em CSV', ['api'], lib({ idadeDias: 3 }), true),
     linhaE7b('Q2', 'Filtro <b>avançado</b> de extrato', ['api', 'frontend'], lib({ idadeDias: 12 }), true),
-    linhaE7b('Q3', 'Tema escuro', ['frontend'], lib({ idadeDias: 41 }), true),
+    linhaE7b('Q3', 'Tema escuro', ['frontend'], lib({ idadeDias: 41, vencida: true, prazoDias: 30 }), true),
     linhaE7b('Q4', 'Relatório mensal (sem permissão)', ['api'], lib({ idadeDias: 5 }), false),
     linhaE7b('Q5', 'Atalhos de teclado', ['frontend'], lib({ estado: 'liberando', liberadaDepois: true, decididaPor: 'Rita Alves' }), false),
     linhaE7b('Q6', 'Resumo na tela inicial', ['api'], lib({ estado: 'liberada', liberadaDepois: true, decididaPor: 'Rita Alves' }), false),
@@ -114,6 +114,20 @@ function montarFatiasE8(): FatiaDoPainel[] {
     linhaE8('R3', 'Tema experimental', true, ISSUE_DO_PREVIEW),
   ];
 }
+
+/** E8b: Fatias excluídas com limpeza pendente (vencida com issue, dentro do prazo, vencida sem issue). Só entram na leitura grande que a aba Limpeza pendente faz. */
+function linhaE8b(codigo: string, titulo: string, idadeDias: number, vencida: boolean, issueDeLimpeza: IssueDeLimpeza | null): FatiaDoPainel {
+  const base = linhaE8(codigo, titulo, true, issueDeLimpeza);
+  return { ...base, exclusao: { ...base.exclusao!, idadeDias, vencida, prazoDias: 30, limpezaPendente: true, podePedirLimpeza: issueDeLimpeza === null } };
+}
+function montarFatiasE8b(): FatiaDoPainel[] {
+  return [
+    linhaE8b('S1', 'Painel antigo de cobrança', 45, true, ISSUE_DO_PREVIEW),
+    linhaE8b('S2', 'Relatório descontinuado', 5, false, ISSUE_DO_PREVIEW),
+    linhaE8b('S3', 'Tela de testes A/B', 33, true, null),
+  ];
+}
+const TAMANHO_DA_LEITURA_DE_LIMPEZA = 100;
 
 const NOVAS_ABAS = ['aguardando', 'liberadas'];
 const ABA_DA_LINHA = (f: FatiaDoPainel): string => (f.liberacao?.estado === 'aguardando' ? 'aguardando' : f.liberacao?.estado === 'excluida' ? 'excluida' : 'liberadas');
@@ -231,6 +245,7 @@ export class FatiasApiService {
   private readonly fatias = montarFatias();
   private readonly fatiasE7b = montarFatiasE7b();
   private readonly fatiasE8 = montarFatiasE8();
+  private readonly fatiasE8b = montarFatiasE8b();
   private readonly ciVerde = new Map<string, boolean>();
   private readonly pedidas = new Map<string, AcaoDaFatia[]>();
   private geradoEm = new Date(Date.now() - 3 * 60_000).toISOString();
@@ -244,7 +259,7 @@ export class FatiasApiService {
     const base = NOVAS_ABAS.includes(filtro.aba)
       ? this.fatiasE7b.filter((f) => ABA_DA_LINHA(f) === filtro.aba)
       : filtro.aba === 'todas'
-        ? [...this.fatias, ...(filtro.fatia ? [...this.fatiasE7b, ...this.fatiasE8] : [])]
+        ? [...this.fatias, ...(filtro.fatia ? [...this.fatiasE7b, ...this.fatiasE8] : []), ...(pedido.tamanho === TAMANHO_DA_LEITURA_DE_LIMPEZA ? this.fatiasE8b : [])]
         : this.fatias.filter((f) => (filtro.aba === 'prontas') === (f.estado === 'pronta-para-entrega'));
     let filtradas = base
       .filter((f) => !filtro.aplicacoes?.length || filtro.aplicacoes.includes(f.aplicacaoId))

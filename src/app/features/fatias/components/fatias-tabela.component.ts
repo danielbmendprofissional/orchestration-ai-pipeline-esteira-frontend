@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { fatiaTravada } from '../../entregas/abertura.apresentacao';
-import { lucideChevronRight, lucideClock, lucideMonitor, lucidePower, lucideRefreshCw, lucideRocket, lucideRotateCw, lucideServer, lucideTrash2 } from '@ng-icons/lucide';
-import { linkDaIssue, rotuloDoProjeto, textoDaIdade } from '../fatias.apresentacao';
+import { lucideChevronRight, lucideClock, lucideMonitor, lucidePower, lucideRefreshCw, lucideRocket, lucideRotateCw, lucideServer, lucideTrash2, lucideTriangleAlert } from '@ng-icons/lucide';
+import { linkDaIssue, rotuloDoProjeto, textoDaIdade, textoDaVencida, vencidaDaLinha } from '../fatias.apresentacao';
 import type { AcoesDaLinha } from '../fatias.service';
 import { liberacaoDaLinha, permissoesDaLiberacao, type ExclusaoDaFatia, type FatiaDoPainel } from '../fatias.tipos';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -22,7 +22,7 @@ export interface PedidoDeDecisao {
   selector: 'est-fatias-tabela',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgIcon, HlmButtonImports, EstadoBadgeComponent, FatiaAcoesComponent],
-  providers: [provideIcons({ lucideChevronRight, lucideClock, lucideMonitor, lucidePower, lucideRefreshCw, lucideRocket, lucideRotateCw, lucideServer, lucideTrash2 })],
+  providers: [provideIcons({ lucideChevronRight, lucideClock, lucideMonitor, lucidePower, lucideRefreshCw, lucideRocket, lucideRotateCw, lucideServer, lucideTrash2, lucideTriangleAlert })],
   template: `
     <div class="overflow-x-auto">
       <table class="w-full min-w-[44rem] border-collapse text-sm">
@@ -113,6 +113,12 @@ export interface PedidoDeDecisao {
                     @if (l.estado === 'aguardando') {
                       <span data-testid="fatia-idade" class="inline-flex items-center gap-1 text-2xs text-fg-muted"><ng-icon name="lucideClock" size="12" aria-hidden="true" />{{ idade(l.idadeDias) }}</span>
                     }
+                  }
+                  @if (vencida(f); as v) {
+                    <span data-testid="fatia-vencida" class="inline-flex max-w-72 flex-col gap-0.5 rounded-sm border border-bad-line bg-bad-soft px-1.5 py-0.5 text-2xs text-fg-2">
+                      <span class="inline-flex items-center gap-1 font-semibold"><ng-icon name="lucideTriangleAlert" size="12" class="text-bad-fg" aria-hidden="true" />{{ v.rotulo }}</span>
+                      <span class="text-fg-muted">{{ v.apoio }}</span>
+                    </span>
                   }
                   @if (podeExcluirPronta(f)) {
                     <button hlmBtn type="button" size="sm" variant="outline" data-testid="excluir-fatia" [attr.aria-label]="'Excluir ' + f.codigo" [disabled]="enviando()" (click)="$event.stopPropagation(); excluir.emit(f)">
@@ -257,6 +263,12 @@ export class FatiasTabelaComponent {
   protected readonly liberacao = liberacaoDaLinha;
   protected readonly permissoes = permissoesDaLiberacao;
   protected readonly idade = textoDaIdade;
+
+  /** E8b: badge com ícone e texto (nunca só cor); a API só manda `vencida` com a flag ligada. */
+  protected vencida(f: FatiaDoPainel): { rotulo: string; apoio: string } | null {
+    const v = vencidaDaLinha(f);
+    return v ? textoDaVencida(v) : null;
+  }
 
   protected rotulo(repositorio: string): string {
     return rotuloDoProjeto(repositorio);

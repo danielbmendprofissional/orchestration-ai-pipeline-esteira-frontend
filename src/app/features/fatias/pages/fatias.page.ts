@@ -26,6 +26,7 @@ const ABAS: { id: Aba; rotulo: string; vazio: string }[] = [
   { id: 'prontas', rotulo: 'Prontas para Entrega', vazio: 'Quando uma Fatia for mergeada, ela espera aqui pela Entrega.' },
   { id: 'aguardando', rotulo: 'Aguardando liberação', vazio: 'Quando uma Entrega for publicada sem liberar todas as Fatias, as que esperam aparecem aqui.' },
   { id: 'liberadas', rotulo: 'Liberadas', vazio: 'As Fatias liberadas, liberando ou com falha ao liberar aparecem aqui.' },
+  { id: 'limpeza', rotulo: 'Limpeza pendente', vazio: 'Nenhuma limpeza pendente' },
   { id: 'todas', rotulo: 'Todas', vazio: 'Nenhuma Fatia foi lida do GitLab ainda.' },
 ];
 const PROJETOS: { id: ProjetoFiltro; rotulo: string; icone: string }[] = [
@@ -119,7 +120,7 @@ const MAXIMO_RECENTES = 5;
               (click)="dominio.selecionarAba(a.id)"
               (keydown.arrowright)="moverAba(1, $event)"
               (keydown.arrowleft)="moverAba(-1, $event)"
-            >{{ a.rotulo }}@if (a.id === 'aguardando' && dominio.contagemAguardando() !== null) { ({{ dominio.contagemAguardando() }}) }</button>
+            >{{ a.rotulo }}@if (a.id === 'aguardando' && dominio.contagemAguardando() !== null) { ({{ dominio.contagemAguardando() }}) }@if (a.id === 'limpeza' && dominio.contagemLimpeza() !== null) { ({{ dominio.contagemLimpeza() }}) }</button>
           }
         </div>
         <est-atualizar-fatias
@@ -153,6 +154,12 @@ const MAXIMO_RECENTES = 5;
         <div data-testid="decisao-aviso" role="alert" class="m-5 flex items-start gap-2 rounded-lg border border-bad-line bg-bad-soft px-3.5 py-2.5 text-sm text-fg-2">
           <ng-icon name="lucideCircleAlert" size="16" class="mt-0.5 shrink-0 text-bad-fg" aria-hidden="true" />
           <span>{{ aviso }}</span>
+        </div>
+      }
+
+      @if (mostrarVencidas()) {
+        <div class="flex items-center gap-3 border-b border-line px-5 py-2.5">
+          <button hlmBtn type="button" size="sm" [variant]="dominio.soVencidas() ? 'default' : 'outline'" data-testid="filtro-vencidas" [attr.aria-pressed]="dominio.soVencidas()" (click)="dominio.filtrarVencidas(!dominio.soVencidas())">Vencidas</button>
         </div>
       }
 
@@ -299,7 +306,9 @@ export class FatiasPage implements OnInit {
   /** Só com `Features:X1` ligado a Auditoria existe: a gaveta mostra "ver na auditoria". */
   protected readonly auditoriaLigada = inject(FeatureFlagsService).isEnabled('X1');
   /** As abas novas (E7b) só existem com `Features:E7b`. */
-  protected readonly abasVisiveis = computed(() => ABAS.filter((a) => !ABAS_DA_E7B.includes(a.id) || this.dominio.abasNovasLigadas()));
+  protected readonly abasVisiveis = computed(() => ABAS.filter((a) => (!ABAS_DA_E7B.includes(a.id) || this.dominio.abasNovasLigadas()) && (a.id !== 'limpeza' || this.dominio.limpezaLigada())));
+  /** E8b: o filtro Vencidas vale na aba Limpeza pendente e em Aguardando liberação. */
+  protected readonly mostrarVencidas = computed(() => this.dominio.limpezaLigada() && (this.dominio.aba() === 'limpeza' || this.dominio.aba() === 'aguardando'));
   protected readonly projetos = PROJETOS;
   /** Aplicações escolhidas há pouco, só nesta sessão da página (nada no navegador). */
   protected readonly recentes = signal<string[]>([]);
@@ -526,6 +535,7 @@ export class FatiasPage implements OnInit {
   ngOnInit(): void {
     void this.dominio.carregar();
     void this.dominio.carregarContagemAguardando();
+    void this.dominio.carregarContagemLimpeza();
     this.dominio.acompanharTempoReal();
   }
 

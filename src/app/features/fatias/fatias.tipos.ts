@@ -49,7 +49,7 @@ export function permissoesDaLiberacao(f: { permissoes?: PermissoesDaLiberacao | 
 export type EstadoDaFatia = 'planejada' | 'com-spec' | 'em-execucao' | 'em-revisao' | 'pronta-para-entrega' | 'aguardando-liberacao' | 'liberada' | 'excluida';
 export type EstadoDoReview = 'nenhum' | 'pedido' | 'aberto' | 'falhou';
 export type DecisaoDaFatia = 'nenhuma' | 'aprovando' | 'reprovando' | 'reabrindo' | 'falhou';
-export type Aba = 'andamento' | 'prontas' | 'aguardando' | 'liberadas' | 'todas';
+export type Aba = 'andamento' | 'prontas' | 'aguardando' | 'liberadas' | 'limpeza' | 'todas';
 /** Abas que só existem com `Features:E7b`; sem a flag a API responde 400 `painel.aba-invalida`. */
 export const ABAS_DA_E7B: readonly Aba[] = ['aguardando', 'liberadas'];
 export type ProjetoFiltro = 'api' | 'frontend';

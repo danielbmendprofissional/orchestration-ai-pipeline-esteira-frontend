@@ -6873,6 +6873,10 @@ export interface components {
                 motivoExclusao?: null | string;
                 /** Format: uuid */
                 entregaId: string;
+                /** E8b: só com `Features:E8b` ligada. */
+                vencida?: boolean;
+                /** Format: int32 */
+                prazoDias?: number;
             };
             permissoes?: null | components["schemas"]["PermissoesDaLiberacaoDto"];
             /** E8: só nas linhas excluidas por Excluir de Fatia Pronta, com `Features:E8` ligada e `permissoes.podeExcluir`. */
@@ -7060,6 +7064,11 @@ export interface components {
             issueDeLimpeza: null | components["schemas"]["IssueDeLimpezaDto"];
             /** True só quando `issueDeLimpeza` é nula e a pessoa pode excluir (a linha Excluída vem com `permissoes.podeExcluir` falso). */
             podePedirLimpeza: boolean;
+            /** E8b: a linha `<código>-L` ainda não está `feito`; só com `Features:E8b` ligada. */
+            limpezaPendente?: boolean;
+            vencida?: boolean;
+            /** Format: int32 */
+            prazoDias?: number;
         };
         PermissoesDaLiberacaoDto: {
             podeLiberar: boolean;
