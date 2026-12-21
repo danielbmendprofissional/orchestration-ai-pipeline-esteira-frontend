@@ -25,3 +25,7 @@ Formato: `docs/agents/pendencias.md` do workspace (uma linha `- [ ]` por pendên
 - [ ] **Piso fixo duplicado no front:** a tabela de política trava Crítica, Alta e o modo fora de `review` (espelha o 11a da spec). A API continua sendo quem recusa; se o piso mudar, atualizar `politica-aba.component.ts`.
 - [ ] **Segredo em Destino (revisão de segurança da A1):** a API só recusa chave com nome de segredo; não pega `pwd`, `passwd`, `auth`, `bearer`, `private`, `cookie`, `cert`, nem segredo dentro do valor (`https://user:senha@host`, JWT, `glpat-`). O Destino aparece pra todo papel e vai inteiro pra auditoria. Endurecer `IndiciosDeSegredo` em `esteira-api` (`DestinoEntity`).
 - [ ] **Limite de tamanho de entrada (revisão de segurança da A1):** `Nome`, `Sigla`, `Usuario` e `Configuracao` do Destino não têm tamanho máximo nem as colunas `HasMaxLength`; um papel com acesso grava megabytes (e na auditoria). Acrescentar `MaximumLength`, máximo de chaves e limite de corpo nas rotas novas da `esteira-api`.
+
+## Da E8 (2026-12-21)
+
+- [ ] **`gitlabBase` no `APP_RUNTIME_CONFIG` de cada ambiente:** o link da issue de limpeza (gaveta, aba Todas, Abertura) só é montado se o `/config.json` trouxer `gitlabBase`; sem a chave a tela mostra só `#número`. Preencher em DEV/QA/HML/PRD no deploy (infra, fora do código da E8).
