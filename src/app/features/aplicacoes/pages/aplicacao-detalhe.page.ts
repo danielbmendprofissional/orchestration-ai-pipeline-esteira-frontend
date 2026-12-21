@@ -12,6 +12,7 @@ import type { AlterarPoliticaRequest, ProjetoGitLabItem } from '../aplicacoes.ti
 import { FeatureFlagsService } from '../../../core/config/feature-flags.service';
 import { WorkspaceCampoComponent } from '../components/workspace-campo.component';
 import { TetoCustoCampoComponent } from '../components/teto-custo-campo.component';
+import { PrazoLimpezaCampoComponent } from '../components/prazo-limpeza-campo.component';
 
 const ABAS = [
   { id: 'cadastro', rotulo: 'Cadastro' },
@@ -24,7 +25,7 @@ const ABAS = [
 @Component({
   selector: 'est-aplicacao-detalhe-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, HlmButtonImports, HlmTabsImports, AplicacaoGavetaComponent, ProjetosAbaComponent, AmbientesAbaComponent, PoliticaAbaComponent, PessoasAbaComponent, WorkspaceCampoComponent, TetoCustoCampoComponent],
+  imports: [RouterLink, HlmButtonImports, HlmTabsImports, AplicacaoGavetaComponent, ProjetosAbaComponent, AmbientesAbaComponent, PoliticaAbaComponent, PessoasAbaComponent, WorkspaceCampoComponent, TetoCustoCampoComponent, PrazoLimpezaCampoComponent],
   template: `
     @if (dominio.naoEncontrada()) {
       <h1 class="text-3xl font-semibold tracking-tight text-fg">Aplicação não encontrada</h1>
@@ -66,6 +67,9 @@ const ABAS = [
           }
           @if (flags.isEnabled('X3')) {
             <est-teto-custo-campo [teto]="a.tetoCusto" [podeEditar]="dominio.podeEditarTetoCusto()" [definir]="definirTetoCusto" />
+          }
+          @if (flags.isEnabled('E8b') && a.prazoDias !== undefined && a.prazoDias !== null) {
+            <est-prazo-limpeza-campo [prazoDias]="a.prazoDias" [podeEditar]="dominio.podeEditarTetoCusto()" [definir]="definirPrazoLimpeza" />
           }
         </div>
 
@@ -129,6 +133,7 @@ export class AplicacaoDetalhePage {
   protected readonly definirWorkspace = (projeto: ProjetoGitLabItem | null) =>
     this.dominio.definirWorkspace(this.dominio.detalhe()?.id ?? '', projeto);
   protected readonly definirTetoCusto = (valor: number | null) => this.dominio.definirTetoCusto(this.dominio.detalhe()?.id ?? '', valor);
+  protected readonly definirPrazoLimpeza = (valor: number | null) => this.dominio.definirPrazoLimpeza(this.dominio.detalhe()?.id ?? '', valor);
   protected readonly abas = ABAS;
   protected readonly aba = signal<string>('cadastro');
   protected readonly gavetaAberta = signal(false);

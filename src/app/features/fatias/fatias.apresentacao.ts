@@ -174,3 +174,19 @@ export function textoDaIdade(dias: number): string {
   if (dias <= 0) return 'hoje';
   return dias === 1 ? 'há 1 dia' : `há ${dias} dias`;
 }
+
+/** E8b: a Fatia vencida (exclusão com limpeza pendente ou aguardando liberação) além do prazo da Aplicação; sem o campo (flag desligada) = não vencida. */
+export function vencidaDaLinha(f: {
+  exclusao?: { vencida?: boolean; idadeDias: number; prazoDias?: number } | null;
+  liberacao?: { vencida?: boolean; idadeDias: number; prazoDias?: number } | null;
+}): { dias: number; prazoDias: number | null } | null {
+  const origem = f.exclusao?.vencida ? f.exclusao : f.liberacao?.vencida ? f.liberacao : null;
+  return origem ? { dias: origem.idadeDias, prazoDias: origem.prazoDias ?? null } : null;
+}
+
+export function textoDaVencida(v: { dias: number; prazoDias: number | null }): { rotulo: string; apoio: string | null } {
+  return {
+    rotulo: `Vencida há ${v.dias} ${v.dias === 1 ? 'dia' : 'dias'}`,
+    apoio: v.prazoDias == null ? null : `Prazo da Aplicação: ${v.prazoDias} ${v.prazoDias === 1 ? 'dia' : 'dias'}`,
+  };
+}

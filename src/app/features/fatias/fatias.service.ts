@@ -9,7 +9,7 @@ import { AberturaApiService } from '../entregas/abertura-api.service';
 import { EntregasApiService } from '../entregas/entregas-api.service';
 import { LiberacaoApiService } from '../entregas/liberacao-api.service';
 import { FatiasApiService } from './fatias-api.service';
-import { textoDoMotivo } from './fatias.apresentacao';
+import { textoDoMotivo, vencidaDaLinha } from './fatias.apresentacao';
 import { ABAS_DA_E7B } from './fatias.tipos';
 import type {
   Aba,
@@ -39,6 +39,11 @@ export const COMENTARIO_MAXIMO = 2000;
 export const FLAG_AGUARDANDO = 'E7b';
 /** Flag da exclusão de Fatia Pronta (E8); ausente = desligada. */
 export const FLAG_EXCLUIR_PRONTA = 'E8';
+/** Flag da aba Limpeza pendente, do destaque Vencida e do filtro (E8b); só vale com E8 e E7b ligadas. */
+export const FLAG_LIMPEZA = 'E8b';
+/** A API não tem aba de limpeza: a aba lê "todas" na maior página e filtra `exclusao.limpezaPendente` aqui. */
+const TAMANHO_DA_LIMPEZA = 100;
+const MAXIMO_DE_PAGINAS_DA_LEITURA = 50;
 export const MOTIVO_EXCLUSAO_MINIMO = 10;
 export const MOTIVO_EXCLUSAO_MAXIMO = 2000;
 const GENERICO_DA_LIBERACAO = 'Não foi possível concluir a ação. Tente de novo.';
@@ -322,9 +327,13 @@ export class FatiasService {
     this.emCarga.set(true);
     this.falhou.set(false);
     try {
-      const resposta = await this.api.listar({ aba: this.aba$(), ...this.filtro$() }, { pagina: this.pagina$(), tamanho: this.tamanho$() });
+      const limpeza = this.aba$() === 'limpeza';
+      const lerTudo = limpeza || (this.aba$() === 'aguardando' && this.vencidas$() && this.limpezaLigada());
+      const bruta = lerTudo
+        ? await this.lerTodas(limpeza ? 'todas' : this.aba$(), this.filtro$())
+        : await this.api.listar({ aba: this.aba$(), ...this.filtro$() }, { pagina: this.pagina$(), tamanho: this.tamanho$() });
       if (minha !== this.consulta) return;
-      this.lida.set(resposta);
+      this.lida.set(this.paraAAba(bruta, limpeza));
     } catch {
       if (minha !== this.consulta) return;
       this.falhou.set(true);
@@ -333,11 +342,65 @@ export class FatiasService {
     }
   }
 
+  // limpeza pendente e vencidas (E8b)
+
+  private readonly vencidas$ = signal(false);
+  private readonly contagemDaLimpeza$ = signal<number | null>(null);
+  /** Filtro "Vencidas" (só nas abas Limpeza pendente e Aguardando liberação); local, não vai para a API. */
+  readonly soVencidas = computed(() => this.vencidas$() && this.limpezaLigada());
+  /** Total da aba Limpeza pendente; `null` antes de ler ou com a flag desligada. */
+  readonly contagemLimpeza = this.contagemDaLimpeza$.asReadonly();
+
+  /** Sem `Features:E8b` (ou E8, ou E7b) não há aba, filtro, badge nem leitura nova. Método (não computed): a flag é lida na hora. */
+  limpezaLigada(): boolean {
+    return this.flags.isEnabled(FLAG_LIMPEZA) && this.flags.isEnabled(FLAG_EXCLUIR_PRONTA) && this.flags.isEnabled(FLAG_AGUARDANDO);
+  }
+
+  /** A API não filtra por limpeza nem por vencida: lê todas as páginas (sem o corte da 1ª página) e o filtro é local. */
+  private async lerTodas(aba: Aba, filtro: Omit<FiltroFatias, 'aba'>): Promise<PainelLista> {
+    let pagina = 1;
+    let acumulada = await this.api.listar({ aba, ...filtro }, { pagina, tamanho: TAMANHO_DA_LIMPEZA });
+    while (pagina < Number(acumulada.totalPaginas ?? 0) && pagina < MAXIMO_DE_PAGINAS_DA_LEITURA) {
+      pagina++;
+      const proxima = await this.api.listar({ aba, ...filtro }, { pagina, tamanho: TAMANHO_DA_LIMPEZA });
+      acumulada = { ...acumulada, itens: [...acumulada.itens, ...proxima.itens] };
+    }
+    return acumulada;
+  }
+
+  async carregarContagemLimpeza(): Promise<void> {
+    if (!this.limpezaLigada()) return;
+    try {
+      const r = await this.lerTodas('todas', {});
+      this.contagemDaLimpeza$.set(r.itens.filter((f) => f.exclusao?.limpezaPendente).length);
+    } catch {
+      // mantém a contagem anterior
+    }
+  }
+
+  filtrarVencidas(ligado: boolean): Promise<void> {
+    if (!this.limpezaLigada()) return Promise.resolve();
+    this.vencidas$.set(ligado);
+    return this.carregar();
+  }
+
+  private paraAAba(bruta: PainelLista, limpeza: boolean): PainelLista {
+    if (!this.limpezaLigada()) return bruta;
+    const aba = this.aba$();
+    if (!limpeza && aba !== 'aguardando') return bruta;
+    let itens = limpeza ? bruta.itens.filter((f) => f.exclusao?.limpezaPendente) : bruta.itens;
+    if (this.vencidas$()) itens = itens.filter((f) => vencidaDaLinha(f) !== null);
+    if (limpeza) this.contagemDaLimpeza$.set(bruta.itens.filter((f) => f.exclusao?.limpezaPendente).length);
+    if (!limpeza && !this.vencidas$()) return bruta;
+    return { ...bruta, itens, ...(limpeza || this.vencidas$() ? { pagina: 1, total: itens.length, totalPaginas: itens.length ? 1 : 0 } : {}) };
+  }
+
   /** Sem `Features:E7b` a UI não oferece as abas Aguardando liberação e Liberadas e o serviço não as pede. */
   readonly abasNovasLigadas = computed(() => this.flags.isEnabled(FLAG_AGUARDANDO));
 
   selecionarAba(aba: Aba): Promise<void> {
     if (ABAS_DA_E7B.includes(aba) && !this.abasNovasLigadas()) return Promise.resolve();
+    if (aba === 'limpeza' && !this.limpezaLigada()) return Promise.resolve();
     this.aba$.set(aba);
     this.selecao$.set(null);
     this.pagina$.set(1);

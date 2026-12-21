@@ -6504,6 +6504,11 @@ export interface components {
             projetos?: components["schemas"]["ProjetoResumoDto"][];
             papeis?: components["schemas"]["PapelResumoDto"][];
             tetoCusto?: components["schemas"]["TetoCustoDto"];
+            /**
+             * Format: int32
+             * @description E8b: prazo da limpeza em dias; omitido com `Features:E8b` desligada.
+             */
+            prazoDias?: null | number;
         };
         AplicacaoDoPainelDto: {
             /** Format: uuid */
@@ -6631,6 +6636,14 @@ export interface components {
             contagem: components["schemas"]["ContagemDto"];
             /** Format: date-time */
             decididaEm: string;
+        };
+        DefinirPrazoLimpezaRequest: {
+            /** Format: double */
+            prazoDias?: null | number | string;
+        };
+        PrazoLimpezaDto: {
+            /** Format: int32 */
+            prazoDias: number;
         };
         DefinirTetoCustoRequest: {
             /** Format: double */
@@ -6873,6 +6886,10 @@ export interface components {
                 motivoExclusao?: null | string;
                 /** Format: uuid */
                 entregaId: string;
+                /** E8b: só com `Features:E8b` ligada. */
+                vencida?: boolean;
+                /** Format: int32 */
+                prazoDias?: number;
             };
             permissoes?: null | components["schemas"]["PermissoesDaLiberacaoDto"];
             /** E8: só nas linhas excluidas por Excluir de Fatia Pronta, com `Features:E8` ligada e `permissoes.podeExcluir`. */
@@ -7060,6 +7077,11 @@ export interface components {
             issueDeLimpeza: null | components["schemas"]["IssueDeLimpezaDto"];
             /** True só quando `issueDeLimpeza` é nula e a pessoa pode excluir (a linha Excluída vem com `permissoes.podeExcluir` falso). */
             podePedirLimpeza: boolean;
+            /** E8b: a linha `<código>-L` ainda não está `feito`; só com `Features:E8b` ligada. */
+            limpezaPendente?: boolean;
+            vencida?: boolean;
+            /** Format: int32 */
+            prazoDias?: number;
         };
         PermissoesDaLiberacaoDto: {
             podeLiberar: boolean;
@@ -7074,6 +7096,10 @@ export interface components {
             fatia: string;
             bloqueia: boolean;
             issue?: null | components["schemas"]["IssueDeLimpezaDto"];
+            /** Format: int32 */
+            idadeDias?: number;
+            /** E8b: só com `Features:E8b` ligada. */
+            vencida?: boolean;
         };
         LimpezasDoProjetoDto: {
             /** Format: uuid */

@@ -33,13 +33,18 @@ export function fatiaTravada(f: { codigo: string; flag: boolean; emEntrega: bool
 }
 
 export interface IssueDaLimpeza { numero: number; link: string }
-export interface LimpezaDoProjeto { projeto: string; codigo: string; fatia: string; bloqueia: boolean; issue?: IssueDaLimpeza }
+export interface LimpezaDoProjeto { projeto: string; codigo: string; fatia: string; bloqueia: boolean; issue?: IssueDaLimpeza; idadeDias?: number; vencida?: boolean }
 
 /** Item da leitura da Abertura (E8): a `issue` entra só quando a API a traz (sem chave nula). */
 export function limpezaDoProjeto(
   projeto: string,
-  item: { codigo: string; fatia: string; bloqueia: boolean; issue?: IssueDaLimpeza | null },
+  item: { codigo: string; fatia: string; bloqueia: boolean; issue?: IssueDaLimpeza | null; idadeDias?: number; vencida?: boolean },
 ): LimpezaDoProjeto {
   const base: LimpezaDoProjeto = { projeto, codigo: item.codigo, fatia: item.fatia, bloqueia: item.bloqueia };
-  return item.issue ? { ...base, issue: item.issue } : base;
+  return {
+    ...base,
+    ...(item.issue ? { issue: item.issue } : {}),
+    ...(item.idadeDias !== undefined ? { idadeDias: item.idadeDias } : {}),
+    ...(item.vencida !== undefined ? { vencida: item.vencida } : {}),
+  };
 }

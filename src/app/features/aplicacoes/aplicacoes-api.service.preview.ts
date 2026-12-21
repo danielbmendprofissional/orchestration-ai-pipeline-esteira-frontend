@@ -17,6 +17,7 @@ import type {
   PermissoesGlobais,
   PessoaLista,
   Politica,
+  PrazoLimpeza,
   TetoCusto,
   ProjetoGitLabItem,
   ProjetoResumo,
@@ -94,6 +95,8 @@ export class AplicacoesApiService {
   private workspace: AplicacaoDetalhe['workspace'] = undefined;
   /** X3: a primeira Aplicação tem teto definido, a segunda usa o padrão da Esteira. */
   private readonly tetos = new Map<string, number>([[APLICACOES[0].id!, 5]]);
+  /** E8b: a primeira Aplicação usa 45 dias, a segunda o padrão (30). */
+  private readonly prazos = new Map<string, number>([[APLICACOES[0].id!, 45]]);
   private contador = 0;
 
   listar(filtro: FiltroApi, pedido: PedidoDePagina): Promise<Pagina<AplicacaoLista>> {
@@ -134,7 +137,7 @@ export class AplicacoesApiService {
   obter(id: string): Promise<AplicacaoDetalhe> {
     const a = this.dados.find((x) => x.id === id);
     if (!a) return Promise.reject(new Error('Aplicação do preview não encontrada.'));
-    return Promise.resolve({ id: a.id, nome: a.nome, sigla: a.sigla, grupo: a.grupo, ativa: a.ativa, ...(this.workspace ? { workspace: { ...this.workspace } } : {}), tetoCusto: this.tetoDe(id), politicas: structuredClone(this.politicas), projetos: this.projetos.map((p) => structuredClone(p)), papeis: structuredClone(this.papeis) });
+    return Promise.resolve({ id: a.id, nome: a.nome, sigla: a.sigla, grupo: a.grupo, ativa: a.ativa, ...(this.workspace ? { workspace: { ...this.workspace } } : {}), tetoCusto: this.tetoDe(id), prazoDias: this.prazos.get(id) ?? 30, politicas: structuredClone(this.politicas), projetos: this.projetos.map((p) => structuredClone(p)), papeis: structuredClone(this.papeis) });
   }
 
   criar(pedido: CriarAplicacaoRequest): Promise<AplicacaoLista> {
@@ -167,6 +170,14 @@ export class AplicacoesApiService {
     const definido = this.tetos.get(id);
     return { ...(definido === undefined ? {} : { tetoCustoUsd: definido }), padraoUsd: TETO_PADRAO_USD, efetivoUsd: definido ?? TETO_PADRAO_USD };
   };
+
+  definirPrazoLimpeza(id: string, prazoDias: number | null): Promise<PrazoLimpeza> {
+    if (prazoDias !== null && (!Number.isInteger(prazoDias) || prazoDias < 7 || prazoDias > 365)) {
+      return Promise.reject(new HttpErrorResponse({ status: 400, error: { errors: [{ code: 'aplicacao.prazo-limpeza-invalido', message: 'Informe um prazo de limpeza de 7 a 365 dias.', type: 'Validation' }] } }));
+    }
+    this.prazos.set(id, prazoDias ?? 30);
+    return Promise.resolve({ prazoDias: prazoDias ?? 30 });
+  }
 
   definirTetoCusto(id: string, tetoCustoUsd: number | null): Promise<TetoCusto> {
     if (tetoCustoUsd === null) this.tetos.delete(id);
