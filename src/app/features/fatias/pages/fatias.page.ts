@@ -472,15 +472,25 @@ export class FatiasPage implements OnInit {
     return !!f && f.estado === 'pronta-para-entrega' && this.dominio.excluirProntaLigada();
   }
 
-  /** `null` = Fatia aguardando (texto da E7b); `false`/`true` = Pronta com/sem flag. A leitura sem flag (`flag` ausente) conta como com flag: a API recusa se não souber. */
+  /** E8b: com a limpeza ligada, a exclusão da Fatia aguardando também cria a issue e mostra o resultado (link ou reenvio), como a da Pronta. */
+  private ehAguardandoComIssue(f: FatiaDoPainel | null): boolean {
+    return !!f && f.estado === 'aguardando-liberacao' && this.dominio.limpezaLigada();
+  }
+
+  private comResultadoDeExclusao(f: FatiaDoPainel | null): boolean {
+    return this.ehPronta(f) || this.ehAguardandoComIssue(f);
+  }
+
+  /** `null` = Fatia aguardando sem E8b (texto da E7b); `false`/`true` = com/sem flag. A leitura sem flag (`flag` ausente) conta como com flag: a API recusa se não souber. A aguardando é sempre com flag. */
   protected semFlagDaExclusao(): boolean | null {
     const f = this.alvoLiberacao();
+    if (this.ehAguardandoComIssue(f)) return false;
     return this.ehPronta(f) ? f!.flag === false : null;
   }
 
   protected async excluir(motivo: string): Promise<void> {
     const f = this.alvoLiberacao();
-    if (!this.ehPronta(f)) return this.concluir((x) => this.dominio.excluir(x, motivo));
+    if (!this.comResultadoDeExclusao(f)) return this.concluir((x) => this.dominio.excluir(x, motivo));
     if (this.dominio.enviando() !== null) return;
     this.erroDaLiberacao.set(null);
     const r = await this.dominio.excluirPronta(f!, motivo);
