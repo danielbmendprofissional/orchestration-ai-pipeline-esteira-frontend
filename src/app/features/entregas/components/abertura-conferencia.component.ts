@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { linkDaIssue } from '../../fatias/fatias.apresentacao';
 import type { LimpezaDoProjeto } from '../abertura.apresentacao';
-import { lucideChevronRight, lucideLock, lucideTriangleAlert } from '@ng-icons/lucide';
+import { lucideChevronRight, lucideClock, lucideLock, lucideTriangleAlert } from '@ng-icons/lucide';
 
 export interface FatiaQueVaiJunto { codigo: string; titulo: string; flag: boolean; projeto: string }
 export type { LimpezaDoProjeto };
@@ -12,7 +12,7 @@ export type { LimpezaDoProjeto };
   selector: 'est-abertura-conferencia',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgIcon],
-  providers: [provideIcons({ lucideChevronRight, lucideLock, lucideTriangleAlert })],
+  providers: [provideIcons({ lucideChevronRight, lucideClock, lucideLock, lucideTriangleAlert })],
   template: `
     @if (vaoJunto().length) {
       <details class="group mt-3 overflow-hidden rounded-xl border border-line bg-surface-1" data-testid="conferencia-vao-junto">
@@ -50,6 +50,14 @@ export type { LimpezaDoProjeto };
                 } @else {
                   <span [attr.data-testid]="'limpeza-issue-' + l.codigo + '-' + l.projeto" class="text-xs text-fg-muted">issue #{{ issue.numero }}</span>
                 }
+              }
+              @if (l.idadeDias !== undefined) {
+                <span class="text-xs text-fg-muted" [attr.data-testid]="'limpeza-idade-' + l.codigo + '-' + l.projeto">há {{ l.idadeDias }} {{ l.idadeDias === 1 ? 'dia' : 'dias' }}</span>
+              }
+              @if (l.vencida) {
+                <span class="inline-flex items-center gap-1 rounded-md border border-run-fg px-1.5 text-2xs text-run-fg" [attr.data-testid]="'limpeza-vencida-' + l.codigo + '-' + l.projeto">
+                  <ng-icon name="lucideClock" size="12" aria-hidden="true" />Vencida
+                </span>
               }
               <span class="ml-auto text-xs text-fg-muted">{{ l.bloqueia ? 'bloqueia nova Entrega do Projeto' : 'não bloqueia' }}</span>
             </li>

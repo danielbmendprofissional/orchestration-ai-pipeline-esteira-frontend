@@ -6504,6 +6504,11 @@ export interface components {
             projetos?: components["schemas"]["ProjetoResumoDto"][];
             papeis?: components["schemas"]["PapelResumoDto"][];
             tetoCusto?: components["schemas"]["TetoCustoDto"];
+            /**
+             * Format: int32
+             * @description E8b: prazo da limpeza em dias; omitido com `Features:E8b` desligada.
+             */
+            prazoDias?: null | number;
         };
         AplicacaoDoPainelDto: {
             /** Format: uuid */
@@ -6631,6 +6636,14 @@ export interface components {
             contagem: components["schemas"]["ContagemDto"];
             /** Format: date-time */
             decididaEm: string;
+        };
+        DefinirPrazoLimpezaRequest: {
+            /** Format: double */
+            prazoDias?: null | number | string;
+        };
+        PrazoLimpezaDto: {
+            /** Format: int32 */
+            prazoDias: number;
         };
         DefinirTetoCustoRequest: {
             /** Format: double */
@@ -7083,6 +7096,10 @@ export interface components {
             fatia: string;
             bloqueia: boolean;
             issue?: null | components["schemas"]["IssueDeLimpezaDto"];
+            /** Format: int32 */
+            idadeDias?: number;
+            /** E8b: só com `Features:E8b` ligada. */
+            vencida?: boolean;
         };
         LimpezasDoProjetoDto: {
             /** Format: uuid */

@@ -36,7 +36,7 @@ export interface FormEdicaoAplicacao {
 }
 
 /** Erro de negócio que cabe num campo vem com `campo` e `mensagem`; outro erro já virou toast no interceptor. */
-export type ResultadoComando = { ok: true } | { ok: false; campo?: CampoDoForm | 'workspace' | 'tetoCusto'; mensagem?: string };
+export type ResultadoComando = { ok: true } | { ok: false; campo?: CampoDoForm | 'workspace' | 'tetoCusto' | 'prazoLimpeza'; mensagem?: string };
 
 /** Códigos estáveis da API (ADR-0003) que a gaveta mostra junto do campo (A1, critérios 2 a 4). */
 const ERROS_DE_CAMPO: Record<string, { campo: CampoDoForm; mensagem: string }> = {
@@ -85,6 +85,11 @@ const ERROS_DO_WORKSPACE: Record<string, string> = {
 /** Recusas do teto de custo dos agentes (X3, critérios 2 e 11): sempre junto do campo, em pt-BR. */
 const ERROS_DO_TETO_CUSTO: Record<string, string> = {
   'aplicacao.teto-invalido': 'O teto precisa ficar entre 0,10 e 50,00 dólares, com no máximo duas casas decimais.',
+  'aplicacao.conflito-de-gravacao': 'Outra pessoa alterou essa aplicação ao mesmo tempo. Recarregue a página e tente de novo.',
+};
+/** Recusas do prazo da limpeza (E8b, critério 14): junto do campo, em pt-BR. */
+const ERROS_DO_PRAZO_LIMPEZA: Record<string, string> = {
+  'aplicacao.prazo-limpeza-invalido': 'Informe um prazo de limpeza de 7 a 365 dias.',
   'aplicacao.conflito-de-gravacao': 'Outra pessoa alterou essa aplicação ao mesmo tempo. Recarregue a página e tente de novo.',
 };
 const ERRO_GITLAB_DO_WORKSPACE = 'Não foi possível falar com o GitLab agora. Tente de novo em instantes.';
@@ -355,6 +360,19 @@ export class AplicacoesService {
       return projeto ? { ...resto, workspace: { projetoGitLabId: projeto.projetoGitLabId, caminho: projeto.caminho } } : resto;
     });
     return { ok: true };
+  }
+
+  /** E8b: `null` restaura 30. Depois do 200 o detalhe guarda o prazo devolvido pela API. */
+  async definirPrazoLimpeza(aplicacaoId: string, prazoDias: number | null): Promise<ResultadoComando> {
+    try {
+      const r = await this.api.definirPrazoLimpeza(aplicacaoId, prazoDias);
+      this.detalhe$.update((d) => (d ? { ...d, prazoDias: r.prazoDias } : d));
+      return { ok: true };
+    } catch (erro) {
+      const codigo = codigoDoErro(erro);
+      const mensagem = codigo ? ERROS_DO_PRAZO_LIMPEZA[codigo] : undefined;
+      return mensagem ? { ok: false, campo: 'prazoLimpeza', mensagem } : { ok: false };
+    }
   }
 
   /** `null` volta ao padrão da Esteira. Depois do 200 o detalhe guarda o teto devolvido pela API. */
