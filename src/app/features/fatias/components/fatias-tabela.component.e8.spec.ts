@@ -45,7 +45,7 @@ describe('[E8] FatiasTabelaComponent Excluir Fatia Pronta', () => {
     const { el } = montar([
       fatia({
         codigo: 'V16', estado: 'excluida',
-        exclusao: { excluidaPor: 'Rita Alves', motivo: 'Escopo <b>cancelado</b>', idadeDias: 3, semFlag: true, issueDeLimpeza: { numero: 9, link: '/ws/-/issues/9' } },
+        exclusao: { excluidaPor: 'Rita Alves', motivo: 'Escopo <b>cancelado</b>', idadeDias: 3, semFlag: true, issueDeLimpeza: { numero: 9, link: '/ws/-/issues/9' }, podePedirLimpeza: false },
       }),
     ]);
     expect(el.textContent).toContain('Excluída');
@@ -61,7 +61,7 @@ describe('[E8] FatiasTabelaComponent Excluir Fatia Pronta', () => {
 
   it('Excluída com flag não avisa bloqueio; sem issue oferece Pedir a limpeza de novo e emite', () => {
     const { f, el } = montar([
-      fatia({ codigo: 'V17', estado: 'excluida', exclusao: { excluidaPor: 'Rita', motivo: 'não vai mais', idadeDias: 0, semFlag: false, issueDeLimpeza: null } }),
+      fatia({ codigo: 'V17', estado: 'excluida', permissoes: { podeLiberar: false, podeExcluir: false }, exclusao: { excluidaPor: 'Rita', motivo: 'não vai mais', idadeDias: 0, semFlag: false, issueDeLimpeza: null, podePedirLimpeza: true } }),
     ]);
     expect(ids(el, 'exclusao-bloqueia')).toHaveLength(0);
     expect(ids(el, 'exclusao-issue')).toHaveLength(0);
@@ -73,7 +73,7 @@ describe('[E8] FatiasTabelaComponent Excluir Fatia Pronta', () => {
 
   it('sem permissão não há Pedir a limpeza de novo', () => {
     const { el } = montar([
-      fatia({ estado: 'excluida', permissoes: { podeLiberar: false, podeExcluir: false }, exclusao: { excluidaPor: 'Rita', motivo: 'não vai mais', idadeDias: 2, semFlag: true, issueDeLimpeza: null } }),
+      fatia({ estado: 'excluida', permissoes: { podeLiberar: false, podeExcluir: false }, exclusao: { excluidaPor: 'Rita', motivo: 'não vai mais', idadeDias: 2, semFlag: true, issueDeLimpeza: null, podePedirLimpeza: false } }),
     ]);
     expect(ids(el, 'pedir-limpeza-linha')).toHaveLength(0);
   });

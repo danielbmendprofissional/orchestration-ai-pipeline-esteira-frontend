@@ -96,22 +96,22 @@ function montarFatiasE7b(): FatiaDoPainel[] {
 }
 
 /** E8: Fatias já excluídas enquanto Pronta, em "Todas" (busca por R1, R2 ou R3): sem flag com issue, sem flag sem issue, com flag. */
-function linhaE8(codigo: string, titulo: string, flag: boolean, issueDeLimpeza: IssueDeLimpeza | null, podeExcluir: boolean): FatiaDoPainel {
+function linhaE8(codigo: string, titulo: string, flag: boolean, issueDeLimpeza: IssueDeLimpeza | null): FatiaDoPainel {
   const aplicacao = APLICACOES[0];
   return {
     aplicacaoId: aplicacao.id, aplicacao: aplicacao.nome, sigla: aplicacao.sigla, codigo, titulo, estado: 'excluida',
     progresso: null, emCorrecao: false, formatoAnterior: false, risco: 'medio', status: 'aprovada', statusReconhecido: true,
     repositorios: ['api'], specDisponivel: true, flag, dependeDe: [], entregaId: null,
-    permissoes: { podeLiberar: false, podeExcluir },
-    exclusao: { excluidaPor: 'Rita Alves', motivo: 'Escopo <b>cancelado</b> pela área.', idadeDias: 4, semFlag: !flag, issueDeLimpeza },
+    permissoes: { podeLiberar: false, podeExcluir: false },
+    exclusao: { excluidaPor: 'Rita Alves', motivo: 'Escopo <b>cancelado</b> pela área.', idadeDias: 4, semFlag: !flag, issueDeLimpeza, podePedirLimpeza: issueDeLimpeza === null },
   };
 }
 const ISSUE_DO_PREVIEW: IssueDeLimpeza = { numero: 312, link: '/workspace/-/issues/312' };
 function montarFatiasE8(): FatiaDoPainel[] {
   return [
-    linhaE8('R1', 'Módulo legado de boleto', false, ISSUE_DO_PREVIEW, true),
-    linhaE8('R2', 'Exportação antiga', false, null, true),
-    linhaE8('R3', 'Tema experimental', true, ISSUE_DO_PREVIEW, false),
+    linhaE8('R1', 'Módulo legado de boleto', false, ISSUE_DO_PREVIEW),
+    linhaE8('R2', 'Exportação antiga', false, null),
+    linhaE8('R3', 'Tema experimental', true, ISSUE_DO_PREVIEW),
   ];
 }
 
@@ -222,7 +222,7 @@ function excluirPronta(f: FatiaDoPainel, motivo: string): Promise<FatiaExcluida>
   const semFlag = f.flag === false;
   const issueDeLimpeza = motivo.toLowerCase().includes('sem issue') ? null : (() => { const numero = 400 + (hash(f.codigo) % 100); return { numero, link: `/workspace/-/issues/${numero}` }; })();
   f.estado = 'excluida';
-  f.exclusao = { excluidaPor: 'Você', motivo, idadeDias: 0, semFlag, issueDeLimpeza };
+  f.exclusao = { excluidaPor: 'Você', motivo, idadeDias: 0, semFlag, issueDeLimpeza, podePedirLimpeza: issueDeLimpeza === null };
   return Promise.resolve({ codigoFatia: f.codigo, estado: 'excluida', semFlag, issueDeLimpeza });
 }
 
@@ -427,7 +427,7 @@ export class FatiasApiService {
   pedirLimpeza(aplicacaoId: string, codigo: string): Promise<FatiaExcluida> {
     const f = [...this.fatias, ...this.fatiasE8].find((x) => x.aplicacaoId === aplicacaoId && x.codigo === codigo && x.exclusao);
     if (!f?.exclusao) return Promise.reject(new Error('Fatia do preview não foi excluída.'));
-    f.exclusao = { ...f.exclusao, issueDeLimpeza: f.exclusao.issueDeLimpeza ?? ISSUE_DO_PREVIEW };
+    f.exclusao = { ...f.exclusao, issueDeLimpeza: f.exclusao.issueDeLimpeza ?? ISSUE_DO_PREVIEW, podePedirLimpeza: false };
     return Promise.resolve({ codigoFatia: codigo, estado: 'excluida', semFlag: f.exclusao.semFlag, issueDeLimpeza: f.exclusao.issueDeLimpeza });
   }
 

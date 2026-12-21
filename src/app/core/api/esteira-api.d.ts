@@ -7058,6 +7058,8 @@ export interface components {
             idadeDias: number;
             semFlag: boolean;
             issueDeLimpeza: null | components["schemas"]["IssueDeLimpezaDto"];
+            /** True só quando `issueDeLimpeza` é nula e a pessoa pode excluir (a linha Excluída vem com `permissoes.podeExcluir` falso). */
+            podePedirLimpeza: boolean;
         };
         PermissoesDaLiberacaoDto: {
             podeLiberar: boolean;

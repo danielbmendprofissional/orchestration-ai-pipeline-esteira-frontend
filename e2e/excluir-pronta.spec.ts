@@ -45,10 +45,11 @@ async function preparar(page: Page, fatias: Fatia[], issueNula = false) {
       const semFlag = f.flag === false;
       const issueDeLimpeza = issueNula ? null : ISSUE;
       f.estado = 'excluida';
-      f.exclusao = { excluidaPor: 'Rita Alves', motivo: rota.request().postDataJSON().motivo, idadeDias: 0, semFlag, issueDeLimpeza };
+      f.exclusao = { excluidaPor: 'Rita Alves', motivo: rota.request().postDataJSON().motivo, idadeDias: 0, semFlag, issueDeLimpeza, podePedirLimpeza: issueDeLimpeza === null };
+      f.permissoes = { podeLiberar: false, podeExcluir: false };
       return json(rota, 200, { codigoFatia: codigo, estado: 'excluida', semFlag, issueDeLimpeza });
     }
-    f.exclusao = { ...f.exclusao!, issueDeLimpeza: ISSUE };
+    f.exclusao = { ...f.exclusao!, issueDeLimpeza: ISSUE, podePedirLimpeza: false };
     return json(rota, 200, { codigoFatia: codigo, estado: 'excluida', semFlag: f.exclusao.semFlag, issueDeLimpeza: ISSUE });
   });
   return posts;

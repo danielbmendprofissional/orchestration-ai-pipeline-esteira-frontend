@@ -129,7 +129,7 @@ export interface PedidoDeDecisao {
                         <span>Limpeza #{{ x.issueDeLimpeza.numero }}</span>
                       } @else {
                         <span>A issue de limpeza ainda não foi criada.</span>
-                        @if (excluirProntaLigada() && permissoes(f).podeExcluir) {
+                        @if (excluirProntaLigada() && x.podePedirLimpeza && !x.issueDeLimpeza) {
                           <button hlmBtn type="button" size="sm" variant="outline" data-testid="pedir-limpeza-linha" [attr.aria-label]="'Pedir a limpeza de ' + f.codigo + ' de novo'" [disabled]="enviando()" (click)="$event.stopPropagation(); pedirLimpeza.emit(f)">
                             <ng-icon name="lucideRotateCw" size="14" aria-hidden="true" />Pedir a limpeza de novo
                           </button>
