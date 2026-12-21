@@ -4,6 +4,8 @@ import { firstValueFrom } from 'rxjs';
 
 /** Configuração de ambiente lida em runtime (ADR-0006). Pública: nunca segredo aqui. */
 export interface AppConfig {
+  /** Base do GitLab (E8): compõe o link da issue de limpeza; ausente = só o número da issue, sem link. */
+  gitlabBase?: string;
   /** Rótulo do ambiente mostrado no header (DEV, QA, HML, PRD). */
   ambiente: string;
 }
@@ -25,6 +27,11 @@ export class AppConfigService {
     }
     return config;
   };
+
+  /** Base do GitLab (E8) ou `null` quando a config não a traz ou ainda não carregou; nunca lança. */
+  gitlabBase(): string | null {
+    return this.carregada()?.gitlabBase ?? null;
+  }
 
   async carregar(): Promise<void> {
     this.carregada.set(await firstValueFrom(this.http.get<AppConfig>('/config.json')));

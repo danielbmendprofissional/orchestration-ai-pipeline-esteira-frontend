@@ -12,6 +12,7 @@ import type {
   FatiaExcluida,
   FatiaLiberadaDepois,
   Hotfixes,
+  IssueDeLimpeza,
   LiberacaoDaLinha,
   PainelLista,
   PedidoDePagina,
@@ -61,6 +62,8 @@ function montarFatias(): FatiaDoPainel[] {
       flag: !(estado === 'pronta-para-entrega' && Math.floor(n / 5) % 4 === 1),
       dependeDe: n % 6 === 0 && n > 0 ? [`${LETRAS[(n - 1) % LETRAS.length]}${Math.floor((n - 1) / LETRAS.length) + 1}`] : [],
       entregaId: estado === 'pronta-para-entrega' && Math.floor(n / 5) % 9 === 2 ? ENTREGA_DO_PREVIEW : null,
+      // E8: Aprovador de negócio pode excluir a Pronta; uma a cada 3 simula quem só lê (sem botão).
+      ...(estado === 'pronta-para-entrega' ? { permissoes: { podeLiberar: false, podeExcluir: n % 3 !== 0 } } : {}),
     } satisfies FatiaDoPainel;
   });
 }
@@ -89,6 +92,26 @@ function montarFatiasE7b(): FatiaDoPainel[] {
     linhaE7b('Q6', 'Resumo na tela inicial', ['api'], lib({ estado: 'liberada', liberadaDepois: true, decididaPor: 'Rita Alves' }), false),
     linhaE7b('Q7', 'Busca por CPF', ['api'], lib({ estado: 'falha-ao-liberar', liberadaDepois: true, decididaPor: 'Rita Alves' }), false),
     linhaE7b('Q8', 'Importação legada', ['api'], lib({ estado: 'excluida', excluidaPor: 'Rita Alves', motivoExclusao: 'Escopo cancelado: <i>não vai mais</i> a produção.' }), false),
+  ];
+}
+
+/** E8: Fatias já excluídas enquanto Pronta, em "Todas" (busca por R1, R2 ou R3): sem flag com issue, sem flag sem issue, com flag. */
+function linhaE8(codigo: string, titulo: string, flag: boolean, issueDeLimpeza: IssueDeLimpeza | null, podeExcluir: boolean): FatiaDoPainel {
+  const aplicacao = APLICACOES[0];
+  return {
+    aplicacaoId: aplicacao.id, aplicacao: aplicacao.nome, sigla: aplicacao.sigla, codigo, titulo, estado: 'excluida',
+    progresso: null, emCorrecao: false, formatoAnterior: false, risco: 'medio', status: 'aprovada', statusReconhecido: true,
+    repositorios: ['api'], specDisponivel: true, flag, dependeDe: [], entregaId: null,
+    permissoes: { podeLiberar: false, podeExcluir },
+    exclusao: { excluidaPor: 'Rita Alves', motivo: 'Escopo <b>cancelado</b> pela área.', idadeDias: 4, semFlag: !flag, issueDeLimpeza },
+  };
+}
+const ISSUE_DO_PREVIEW: IssueDeLimpeza = { numero: 312, link: '/workspace/-/issues/312' };
+function montarFatiasE8(): FatiaDoPainel[] {
+  return [
+    linhaE8('R1', 'Módulo legado de boleto', false, ISSUE_DO_PREVIEW, true),
+    linhaE8('R2', 'Exportação antiga', false, null, true),
+    linhaE8('R3', 'Tema experimental', true, ISSUE_DO_PREVIEW, false),
   ];
 }
 
@@ -192,10 +215,22 @@ const COMPARADORES: Record<NonNullable<FiltroFatias['sort']>, (a: FatiaDoPainel,
   risco: (a, b) => (ORDEM_DE_RISCO[a.risco ?? ''] ?? 0) - (ORDEM_DE_RISCO[b.risco ?? ''] ?? 0),
 };
 
+/** E8 em memória: a Pronta vira Excluída (sai de Prontas, aparece em Todas). Motivo com "sem issue" simula o GitLab fora do ar. */
+function excluirPronta(f: FatiaDoPainel, motivo: string): Promise<FatiaExcluida> {
+  if (f.entregaId) return Promise.reject(new Error('Fatia do preview está numa Entrega.'));
+  if (!f.permissoes?.podeExcluir) return Promise.reject(new Error('Sem permissão no preview.'));
+  const semFlag = f.flag === false;
+  const issueDeLimpeza = motivo.toLowerCase().includes('sem issue') ? null : (() => { const numero = 400 + (hash(f.codigo) % 100); return { numero, link: `/workspace/-/issues/${numero}` }; })();
+  f.estado = 'excluida';
+  f.exclusao = { excluidaPor: 'Você', motivo, idadeDias: 0, semFlag, issueDeLimpeza };
+  return Promise.resolve({ codigoFatia: f.codigo, estado: 'excluida', semFlag, issueDeLimpeza });
+}
+
 @Injectable({ providedIn: 'root' })
 export class FatiasApiService {
   private readonly fatias = montarFatias();
   private readonly fatiasE7b = montarFatiasE7b();
+  private readonly fatiasE8 = montarFatiasE8();
   private readonly ciVerde = new Map<string, boolean>();
   private readonly pedidas = new Map<string, AcaoDaFatia[]>();
   private geradoEm = new Date(Date.now() - 3 * 60_000).toISOString();
@@ -209,7 +244,7 @@ export class FatiasApiService {
     const base = NOVAS_ABAS.includes(filtro.aba)
       ? this.fatiasE7b.filter((f) => ABA_DA_LINHA(f) === filtro.aba)
       : filtro.aba === 'todas'
-        ? [...this.fatias, ...(filtro.fatia ? this.fatiasE7b : [])]
+        ? [...this.fatias, ...(filtro.fatia ? [...this.fatiasE7b, ...this.fatiasE8] : [])]
         : this.fatias.filter((f) => (filtro.aba === 'prontas') === (f.estado === 'pronta-para-entrega'));
     let filtradas = base
       .filter((f) => !filtro.aplicacoes?.length || filtro.aplicacoes.includes(f.aplicacaoId))
@@ -378,12 +413,22 @@ export class FatiasApiService {
   }
 
   excluir(aplicacaoId: string, codigo: string, motivo: string): Promise<FatiaExcluida> {
+    const pronta = this.fatias.find((x) => x.aplicacaoId === aplicacaoId && x.codigo === codigo && x.estado === 'pronta-para-entrega');
+    if (pronta) return excluirPronta(pronta, motivo);
     const f = this.fatiasE7b.find((x) => x.aplicacaoId === aplicacaoId && x.codigo === codigo && x.liberacao?.estado === 'aguardando' && x.permissoes?.podeExcluir);
     if (!f?.liberacao) return Promise.reject(new Error('Fatia do preview não pode ser excluída.'));
     f.estado = 'excluida';
     f.liberacao = { ...f.liberacao, estado: 'excluida', excluidaPor: 'Você', motivoExclusao: motivo };
     f.permissoes = { podeLiberar: false, podeExcluir: false };
     return Promise.resolve({ codigoFatia: codigo, estado: 'excluida' });
+  }
+
+  /** Reenvio da issue de limpeza (E8): idempotente; devolve a mesma issue se já existe. */
+  pedirLimpeza(aplicacaoId: string, codigo: string): Promise<FatiaExcluida> {
+    const f = [...this.fatias, ...this.fatiasE8].find((x) => x.aplicacaoId === aplicacaoId && x.codigo === codigo && x.exclusao);
+    if (!f?.exclusao) return Promise.reject(new Error('Fatia do preview não foi excluída.'));
+    f.exclusao = { ...f.exclusao, issueDeLimpeza: f.exclusao.issueDeLimpeza ?? ISSUE_DO_PREVIEW };
+    return Promise.resolve({ codigoFatia: codigo, estado: 'excluida', semFlag: f.exclusao.semFlag, issueDeLimpeza: f.exclusao.issueDeLimpeza });
   }
 
   hotfixes(aplicacaoId: string): Promise<Hotfixes> {

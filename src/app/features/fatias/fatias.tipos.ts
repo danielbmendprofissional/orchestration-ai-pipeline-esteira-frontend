@@ -30,6 +30,8 @@ export type PermissoesDaLiberacao = Esquemas['PermissoesDaLiberacaoDto'];
 export type LiberacaoDaLinha = NonNullable<FatiaDoPainel['liberacao']>;
 export type FatiaLiberadaDepois = Esquemas['FatiaLiberadaDepoisDto'];
 export type FatiaExcluida = Esquemas['FatiaExcluidaDto'];
+export type ExclusaoDaFatia = Esquemas['ExclusaoDaFatiaDto'];
+export type IssueDeLimpeza = Esquemas['IssueDeLimpezaDto'];
 export type EstadoDaLiberacao = 'aguardando' | 'liberando' | 'liberada' | 'falha-ao-liberar' | 'excluida';
 
 /** Campos E7b ausentes (flag desligada ou linha de outro estado) viram `null`; nunca `undefined`. */

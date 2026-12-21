@@ -72,6 +72,11 @@ export class FatiasApiService {
     return firstValueFrom(this.http.post<FatiaExcluida>(`${APLICACOES}/${aplicacaoId}/fatias/${encodeURIComponent(codigo)}/excluir`, { motivo }));
   }
 
+  /** Pedir a limpeza de novo (E8): POST sem corpo; a Esteira reenvia (idempotente) a issue "Limpeza da Fatia <código>". */
+  pedirLimpeza(aplicacaoId: string, codigo: string): Promise<FatiaExcluida> {
+    return firstValueFrom(this.http.post<FatiaExcluida>(`${APLICACOES}/${aplicacaoId}/fatias/${encodeURIComponent(codigo)}/limpeza`, null));
+  }
+
   hotfixes(aplicacaoId: string): Promise<Hotfixes> {
     return firstValueFrom(this.http.get<Hotfixes>(`${APLICACOES}/${aplicacaoId}/hotfixes`));
   }

@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
+import { linkDaIssue } from '../../fatias/fatias.apresentacao';
+import type { LimpezaDoProjeto } from '../abertura.apresentacao';
 import { lucideChevronRight, lucideLock, lucideTriangleAlert } from '@ng-icons/lucide';
 
 export interface FatiaQueVaiJunto { codigo: string; titulo: string; flag: boolean; projeto: string }
-export interface LimpezaDoProjeto { projeto: string; codigo: string; fatia: string; bloqueia: boolean }
+export type { LimpezaDoProjeto };
 
 /** Conferência de escopo (E1a): blocos recolhidos que só avisam. "MRs mergeadas sem Fatia" fica fora até o item 9 do template. */
 @Component({
@@ -42,6 +44,13 @@ export interface LimpezaDoProjeto { projeto: string; codigo: string; fatia: stri
             <li class="flex flex-wrap items-center gap-x-2.5 gap-y-1 px-4 py-2 text-sm text-fg-2" [attr.data-testid]="'limpeza-' + l.codigo + '-' + l.projeto">
               <span class="min-w-16 font-mono text-xs">{{ l.codigo }}</span>
               <span>Limpeza da Fatia {{ l.fatia }} em {{ l.projeto }}</span>
+              @if (l.issue; as issue) {
+                @if (linkDaIssue(issue.link, gitlabBase()); as href) {
+                  <a [attr.data-testid]="'limpeza-issue-' + l.codigo + '-' + l.projeto" class="text-xs text-brand-fg underline" [href]="href" target="_blank" rel="noopener noreferrer">issue #{{ issue.numero }}</a>
+                } @else {
+                  <span [attr.data-testid]="'limpeza-issue-' + l.codigo + '-' + l.projeto" class="text-xs text-fg-muted">issue #{{ issue.numero }}</span>
+                }
+              }
               <span class="ml-auto text-xs text-fg-muted">{{ l.bloqueia ? 'bloqueia nova Entrega do Projeto' : 'não bloqueia' }}</span>
             </li>
           }
@@ -53,4 +62,7 @@ export interface LimpezaDoProjeto { projeto: string; codigo: string; fatia: stri
 export class AberturaConferenciaComponent {
   readonly vaoJunto = input.required<FatiaQueVaiJunto[]>();
   readonly limpezas = input.required<LimpezaDoProjeto[]>();
+  /** Base do GitLab (config de runtime) para linkar a issue da limpeza; sem ela, só o número. */
+  readonly gitlabBase = input<string | null>(null);
+  protected readonly linkDaIssue = linkDaIssue;
 }

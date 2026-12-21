@@ -71,6 +71,19 @@ export function linkSeguro(valor: string | null | undefined): string | null {
   }
 }
 
+/**
+ * Link da issue de limpeza (E8): a API manda o caminho a partir da raiz do GitLab (`/<workspace>/-/issues/<n>`); a base vem da
+ * configuração de runtime. Sem base segura ou com caminho estranho (`//host`, esquema perigoso) não há link.
+ */
+export function linkDaIssue(link: string | null | undefined, base: string | null | undefined): string | null {
+  const caminho = link?.trim();
+  if (!caminho) return null;
+  if (!caminho.startsWith('/')) return linkSeguro(caminho);
+  if (caminho.startsWith('//')) return null;
+  const raiz = linkSeguro(base)?.replace(/\/+$/, '');
+  return raiz ? raiz + caminho : null;
+}
+
 /** `1 2 … 5 6 7 … 59 60`: duas primeiras, a atual com vizinhas e duas últimas (páginas de 1 a `total`). */
 export function janelaDePaginas(atual: number, total: number): (number | '…')[] {
   const visiveis = [...new Set([1, 2, atual - 1, atual, atual + 1, total - 1, total].filter((p) => p >= 1 && p <= total))].sort((a, b) => a - b);

@@ -18,7 +18,7 @@ import { AprovarDialogoComponent } from '../components/aprovar-dialogo.component
 import type { ErroDaDecisao, MrParaAprovar } from '../components/decisao-dialogo.tipos';
 import { ReabrirDialogoComponent } from '../components/reabrir-dialogo.component';
 import { ReprovarDialogoComponent } from '../components/reprovar-dialogo.component';
-import { FatiasService, type ResultadoDaDecisao, type ResultadoDaLiberacao } from '../fatias.service';
+import { FatiasService, type DadosDaExclusao, type ResultadoDaDecisao, type ResultadoDaLiberacao } from '../fatias.service';
 import { ABAS_DA_E7B, type Aba, type AcaoDaFatia, type FatiaDoPainel, type ProjetoFiltro } from '../fatias.tipos';
 
 const ABAS: { id: Aba; rotulo: string; vazio: string }[] = [
@@ -181,6 +181,9 @@ const MAXIMO_RECENTES = 5;
               [enviando]="dominio.enviando() !== null"
               (liberar)="abrirLiberacao('liberar', $event)"
               (excluir)="abrirLiberacao('excluir', $event)"
+              [excluirProntaLigada]="dominio.excluirProntaLigada()"
+              [gitlabBase]="dominio.gitlabBase()"
+              (pedirLimpeza)="pedirLimpezaDaLinha($event)"
               (desligar)="abrirLiberacao('desligar', $event)"
               (reexecutarLiberacao)="gesto($event, 'reexecutar')"
               (reaplicar)="gesto($event, 'reaplicar')"
@@ -248,7 +251,11 @@ const MAXIMO_RECENTES = 5;
       [titulo]="alvoLiberacao()?.titulo ?? ''"
       [enviando]="dominio.enviando() !== null"
       [erro]="erroDaLiberacao()"
+      [semFlag]="semFlagDaExclusao()"
+      [resultado]="resultadoDaExclusao()"
+      [gitlabBase]="dominio.gitlabBase()"
       (confirmar)="excluir($event)"
+      (pedirLimpeza)="pedirLimpezaDaGaveta()"
       (cancelar)="fecharLiberacao()"
     />
     <est-desligar-gaveta
@@ -434,6 +441,7 @@ export class FatiasPage implements OnInit {
     this.avisoDeDecisao.set(null);
     this.erroDaLiberacao.set(null);
     this.pedeMotivo.set(false);
+    this.resultadoDaExclusao.set(null);
     this.alvoLiberacao.set(fatia);
     this.gavetaDeLiberacao.set(tipo);
   }
@@ -448,8 +456,43 @@ export class FatiasPage implements OnInit {
     });
   }
 
-  protected excluir(motivo: string): Promise<void> {
-    return this.concluir((f) => this.dominio.excluir(f, motivo));
+  // excluir Fatia Pronta (E8): a gaveta fica aberta com o resultado (link da issue de limpeza ou reenvio)
+  protected readonly resultadoDaExclusao = signal<DadosDaExclusao | null>(null);
+
+  private ehPronta(f: FatiaDoPainel | null): boolean {
+    return !!f && f.estado === 'pronta-para-entrega' && this.dominio.excluirProntaLigada();
+  }
+
+  /** `null` = Fatia aguardando (texto da E7b); `false`/`true` = Pronta com/sem flag. A leitura sem flag (`flag` ausente) conta como com flag: a API recusa se não souber. */
+  protected semFlagDaExclusao(): boolean | null {
+    const f = this.alvoLiberacao();
+    return this.ehPronta(f) ? f!.flag === false : null;
+  }
+
+  protected async excluir(motivo: string): Promise<void> {
+    const f = this.alvoLiberacao();
+    if (!this.ehPronta(f)) return this.concluir((x) => this.dominio.excluir(x, motivo));
+    if (this.dominio.enviando() !== null) return;
+    this.erroDaLiberacao.set(null);
+    const r = await this.dominio.excluirPronta(f!, motivo);
+    if (r.ok) this.resultadoDaExclusao.set(r.dados);
+    else if (r.mensagem) this.erroDaLiberacao.set(r.mensagem);
+  }
+
+  protected async pedirLimpezaDaGaveta(): Promise<void> {
+    const f = this.alvoLiberacao();
+    if (!f || this.dominio.enviando() !== null) return;
+    this.erroDaLiberacao.set(null);
+    const r = await this.dominio.pedirLimpeza(f);
+    if (r.ok) this.resultadoDaExclusao.set(r.dados);
+    else if (r.mensagem) this.erroDaLiberacao.set(r.mensagem);
+  }
+
+  /** Reenvio direto da linha Excluída em "Todas": o erro vira o aviso da página. */
+  protected async pedirLimpezaDaLinha(fatia: FatiaDoPainel): Promise<void> {
+    this.avisoDeDecisao.set(null);
+    const r = await this.dominio.pedirLimpeza(fatia);
+    if (!r.ok) this.avisoDeDecisao.set(r.mensagem ?? 'Não foi possível concluir a ação. Tente de novo.');
   }
 
   protected desligar(motivo: string): Promise<void> {

@@ -59,7 +59,7 @@ function montar(cenario: Cenario): Abertura {
         {
           projetoId: API,
           itens: [
-            ...(cenario === 'limpeza' ? [{ codigo: 'V16-L', fatia: 'V16', bloqueia: true }] : []),
+            ...(cenario === 'limpeza' ? [{ codigo: 'V16-L', fatia: 'V16', bloqueia: true, issue: { numero: 312, link: '/workspace/-/issues/312' } }] : []),
             { codigo: 'V14-L', fatia: 'V14', bloqueia: false },
           ],
         },

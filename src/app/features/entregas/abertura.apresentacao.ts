@@ -31,3 +31,15 @@ export function ordemDosFluxos<T extends { id: string; dependeDe: readonly strin
 export function fatiaTravada(f: { codigo: string; flag: boolean; emEntrega: boolean }): boolean {
   return !f.flag && !f.emEntrega && !/-L$/i.test(f.codigo);
 }
+
+export interface IssueDaLimpeza { numero: number; link: string }
+export interface LimpezaDoProjeto { projeto: string; codigo: string; fatia: string; bloqueia: boolean; issue?: IssueDaLimpeza }
+
+/** Item da leitura da Abertura (E8): a `issue` entra só quando a API a traz (sem chave nula). */
+export function limpezaDoProjeto(
+  projeto: string,
+  item: { codigo: string; fatia: string; bloqueia: boolean; issue?: IssueDaLimpeza | null },
+): LimpezaDoProjeto {
+  const base: LimpezaDoProjeto = { projeto, codigo: item.codigo, fatia: item.fatia, bloqueia: item.bloqueia };
+  return item.issue ? { ...base, issue: item.issue } : base;
+}

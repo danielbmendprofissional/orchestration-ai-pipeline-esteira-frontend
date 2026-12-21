@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideTrash2, lucideX } from '@ng-icons/lucide';
+import { lucideRotateCw, lucideTrash2, lucideX } from '@ng-icons/lucide';
 import { BrnDialogState } from '@spartan-ng/brain/dialog';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmSheetImports } from '@spartan-ng/helm/sheet';
-import { MOTIVO_EXCLUSAO_MAXIMO, MOTIVO_EXCLUSAO_MINIMO } from '../fatias.service';
+import { linkDaIssue } from '../fatias.apresentacao';
+import { MOTIVO_EXCLUSAO_MAXIMO, MOTIVO_EXCLUSAO_MINIMO, type DadosDaExclusao } from '../fatias.service';
 
 const CAMPO =
   'w-full rounded-lg border border-line-strong bg-surface-1 px-3 py-2 text-sm text-fg shadow-edge focus-visible:border-brand-hover focus-visible:shadow-focus focus-visible:outline-none';
@@ -17,7 +18,7 @@ const CAMPO =
   selector: 'est-excluir-gaveta',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgIcon, HlmSheetImports, HlmButtonImports],
-  providers: [provideIcons({ lucideTrash2, lucideX })],
+  providers: [provideIcons({ lucideRotateCw, lucideTrash2, lucideX })],
   template: `
     <hlm-sheet side="right" [state]="aberta() ? 'open' : 'closed'" autoFocus="[data-foco-inicial]" (stateChanged)="aoMudarEstado($event)">
       <hlm-sheet-content *hlmSheetPortal [showCloseButton]="false" class="w-full gap-0 border-line bg-surface-1 p-0 shadow-drawer sm:max-w-[32rem]">
@@ -33,7 +34,49 @@ const CAMPO =
           </header>
 
           <div class="min-h-0 flex-1 overflow-y-auto px-6 py-5">
-            <p data-testid="excluir-texto" class="text-sm text-fg-2">A Fatia fica Excluída; o flag segue desligado e a limpeza do código vira uma Fatia.</p>
+            @if (resultado(); as r) {
+              <div data-testid="excluir-resultado" role="status" class="flex flex-col items-start gap-3 text-sm text-fg-2">
+                <p>A Fatia {{ codigo() }} foi excluída.</p>
+                @if (r.issueDeLimpeza; as issue) {
+                  <p data-testid="excluir-issue">
+                    Issue de limpeza:
+                    @if (hrefDaIssue(); as href) {
+                      <a data-testid="excluir-issue-link" class="text-brand-fg underline" [href]="href" target="_blank" rel="noopener noreferrer">#{{ issue.numero }}</a>
+                    } @else {
+                      #{{ issue.numero }}
+                    }
+                  </p>
+                } @else {
+                  <p data-testid="excluir-sem-issue" role="alert" class="rounded-lg border border-bad-line bg-bad-soft px-3.5 py-2.5">
+                    A Fatia foi excluída, mas a Esteira não conseguiu criar a issue de limpeza no GitLab.
+                  </p>
+                  <button hlmBtn type="button" variant="outline" data-testid="pedir-limpeza" [disabled]="enviando()" (click)="pedirLimpeza.emit()">
+                    <ng-icon name="lucideRotateCw" size="16" aria-hidden="true" />{{ enviando() ? 'Pedindo…' : 'Pedir a limpeza de novo' }}
+                  </button>
+                }
+                @if (r.semFlag) {
+                  <p data-testid="excluir-aviso-sem-flag-resultado">Nenhuma Entrega nova que toque o Projeto abre até a limpeza ser feita.</p>
+                }
+                @if (erro(); as mensagem) {
+                  <p data-testid="excluir-erro" role="alert" class="rounded-lg border border-bad-line bg-bad-soft px-3.5 py-2.5">{{ mensagem }}</p>
+                }
+                <button hlmBtn type="button" variant="outline" data-testid="excluir-concluir" (click)="cancelar.emit()">Fechar</button>
+              </div>
+            } @else {
+            <p data-testid="excluir-texto" class="text-sm text-fg-2">
+              @if (semFlag() === null) {
+                A Fatia fica Excluída; o flag segue desligado e a limpeza do código vira uma Fatia.
+              } @else if (semFlag()) {
+                A Fatia fica Excluída, a seleção destrava e nenhuma Entrega nova que toque o Projeto abre até a limpeza ser feita. A Esteira cria a issue de limpeza. Hotfix continua permitido.
+              } @else {
+                A Fatia fica Excluída e o código segue inerte na main. A Esteira cria a issue de limpeza.
+              }
+            </p>
+            @if (semFlag()) {
+              <p data-testid="excluir-aviso-sem-flag" class="mt-3 rounded-lg border border-line-strong bg-surface-2 px-3.5 py-2.5 text-sm font-semibold text-fg-2">
+                Fatia sem flag: bloqueia abrir Entrega do Projeto até a limpeza.
+              </p>
+            }
             <div class="mt-4 flex flex-col gap-1.5">
               <label for="excluir-motivo" class="text-sm font-semibold text-fg">Motivo</label>
               <textarea
@@ -69,6 +112,7 @@ const CAMPO =
                 <ng-icon name="lucideTrash2" size="16" aria-hidden="true" />{{ enviando() ? 'Excluindo…' : 'Excluir' }}
               </button>
             </div>
+            }
           </div>
         </div>
       </hlm-sheet-content>
@@ -82,10 +126,18 @@ export class ExcluirGavetaComponent {
   readonly enviando = input(false);
   /** Mensagem da API do último envio; ausente = sem erro. */
   readonly erro = input<string | null>(null);
+  /** E8: `null` = Fatia aguardando (E7b, texto próprio); `false`/`true` = Pronta com/sem flag. */
+  readonly semFlag = input<boolean | null>(null);
+  /** E8: exclusão aceita; troca o formulário pelo link da issue de limpeza (ou pelo reenvio quando ela é nula). */
+  readonly resultado = input<DadosDaExclusao | null>(null);
+  readonly gitlabBase = input<string | null>(null);
 
   /** Motivo aparado. */
   readonly confirmar = output<string>();
   readonly cancelar = output<void>();
+  /** "Pedir a limpeza de novo" (E8). */
+  readonly pedirLimpeza = output<void>();
+  protected readonly hrefDaIssue = computed(() => linkDaIssue(this.resultado()?.issueDeLimpeza?.link, this.gitlabBase()));
 
   protected readonly campo = CAMPO;
   protected readonly motivoMinimo = MOTIVO_EXCLUSAO_MINIMO;
