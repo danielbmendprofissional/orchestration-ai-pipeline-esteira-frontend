@@ -117,7 +117,9 @@ export interface PedidoDeDecisao {
                   @if (vencida(f); as v) {
                     <span data-testid="fatia-vencida" class="inline-flex max-w-72 flex-col gap-0.5 rounded-sm border border-bad-line bg-bad-soft px-1.5 py-0.5 text-2xs text-fg-2">
                       <span class="inline-flex items-center gap-1 font-semibold"><ng-icon name="lucideTriangleAlert" size="12" class="text-bad-fg" aria-hidden="true" />{{ v.rotulo }}</span>
-                      <span class="text-fg-muted">{{ v.apoio }}</span>
+                      @if (v.apoio) {
+                        <span class="text-fg-muted">{{ v.apoio }}</span>
+                      }
                     </span>
                   }
                   @if (podeExcluirPronta(f)) {
@@ -265,7 +267,7 @@ export class FatiasTabelaComponent {
   protected readonly idade = textoDaIdade;
 
   /** E8b: badge com ícone e texto (nunca só cor); a API só manda `vencida` com a flag ligada. */
-  protected vencida(f: FatiaDoPainel): { rotulo: string; apoio: string } | null {
+  protected vencida(f: FatiaDoPainel): { rotulo: string; apoio: string | null } | null {
     const v = vencidaDaLinha(f);
     return v ? textoDaVencida(v) : null;
   }

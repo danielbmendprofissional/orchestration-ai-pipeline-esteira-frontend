@@ -14,4 +14,10 @@ describe('[E8b] apresentação da Fatia vencida', () => {
     expect(textoDaVencida({ dias: 31, prazoDias: 1 }).rotulo).toBe('Vencida há 31 dias');
     expect(textoDaVencida({ dias: 1, prazoDias: 30 }).rotulo).toBe('Vencida há 1 dia');
   });
+
+  it('[E8b] sem prazoDias da API não inventa "0 dias": omite a linha de apoio', () => {
+    const v = vencidaDaLinha({ exclusao: { vencida: true, idadeDias: 45 } } as never);
+    expect(v).toEqual({ dias: 45, prazoDias: null });
+    expect(textoDaVencida(v!).apoio).toBeNull();
+  });
 });

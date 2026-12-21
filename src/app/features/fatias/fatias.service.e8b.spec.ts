@@ -47,6 +47,30 @@ describe('[E8b] FatiasService: aba Limpeza pendente e filtro Vencidas', () => {
     expect(servico.total()).toBe(2);
   });
 
+  it('a aba lê todas as páginas: Fatia pendente além da 1ª página (100 itens) aparece e entra no contador', async () => {
+    const p1 = { ...lista(Array.from({ length: 100 }, (_, i) => fatia('N' + i, { exclusao: null, estado: 'em-execucao' }))), totalPaginas: 2, total: 101 };
+    const p2 = { ...lista([fatia('Z9', { exclusao: exclusao({ vencida: true, idadeDias: 60 }) })]), pagina: 2, totalPaginas: 2, total: 101 };
+    api.listar.mockImplementation(async (_f: unknown, pg: { pagina: number }) => (pg.pagina === 1 ? p1 : p2));
+
+    await servico.selecionarAba('limpeza');
+
+    expect(servico.itens().map((f) => f.codigo)).toEqual(['Z9']);
+    expect(servico.contagemLimpeza()).toBe(1);
+  });
+
+  it('Vencidas em Aguardando liberação olha todas as páginas e zera a paginação', async () => {
+    const lib = (c: string, vencida: boolean) => fatia(c, { estado: 'aguardando-liberacao', exclusao: null, liberacao: { estado: 'aguardando', idadeDias: 40, liberadaDepois: false, entregaId: 'e', vencida, prazoDias: 30 } });
+    const p1 = { ...lista([lib('G1', false)]), totalPaginas: 2, total: 2 };
+    const p2 = { ...lista([lib('G2', true)]), pagina: 2, totalPaginas: 2, total: 2 };
+    api.listar.mockImplementation(async (_f: unknown, pg: { pagina: number }) => (pg.pagina === 1 ? p1 : p2));
+    await servico.selecionarAba('aguardando');
+
+    await servico.filtrarVencidas(true);
+
+    expect(servico.itens().map((f) => f.codigo)).toEqual(['G2']);
+    expect(servico.total()).toBe(1);
+  });
+
   it('critério 2: a Fatia com limpeza concluída (limpezaPendente=false) não aparece na aba', async () => {
     await servico.selecionarAba('limpeza');
     expect(servico.itens().map((f) => f.codigo)).not.toContain('L3');
