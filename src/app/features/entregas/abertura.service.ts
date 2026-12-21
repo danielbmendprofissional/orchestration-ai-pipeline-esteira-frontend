@@ -1,9 +1,10 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, Injector, computed, inject, signal } from '@angular/core';
 import { AplicacoesApiService } from '../aplicacoes/aplicacoes-api.service';
 import { errosDaResposta } from '../../core/http/erro-api';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AberturaApiService } from './abertura-api.service';
-import { fatiaTravada, ordemDosFluxos, versaoPrevista } from './abertura.apresentacao';
+import { AppConfigService } from '../../core/config/app-config.service';
+import { limpezaDoProjeto, fatiaTravada, ordemDosFluxos, versaoPrevista } from './abertura.apresentacao';
 import { AberturaSemLocalizacao } from './abertura.tipos';
 import type { Abertura, BloqueioDaAbertura, FatiaDaAbertura, FluxoDaAbertura } from './abertura.tipos';
 
@@ -30,6 +31,16 @@ const NOME_MAXIMO = 80;
 export class AberturaService {
   private readonly api = inject(AberturaApiService);
   private readonly aplicacoesApi = inject(AplicacoesApiService);
+  private readonly injector = inject(Injector);
+
+  /** Base do GitLab (E8) para linkar a issue da limpeza; sem config carregada, `null` (só o número). */
+  gitlabBase(): string | null {
+    try {
+      return this.injector.get(AppConfigService).gitlabBase();
+    } catch {
+      return null;
+    }
+  }
 
   readonly aplicacoes = signal<{ id: string; nome: string }[]>([]);
   readonly aplicacaoId = signal<string | null>(null);
@@ -193,7 +204,7 @@ export class AberturaService {
     const noFluxo = new Set(this.fluxos().map((f) => f.projeto.id));
     return (a?.avisos.limpezasPendentes ?? [])
       .filter((l) => noFluxo.has(l.projetoId))
-      .flatMap((l) => l.itens.map((i) => ({ projeto: a?.projetos.find((p) => p.id === l.projetoId)?.nome ?? '', codigo: i.codigo, fatia: i.fatia, bloqueia: i.bloqueia })));
+      .flatMap((l) => l.itens.map((i) => limpezaDoProjeto(a?.projetos.find((p) => p.id === l.projetoId)?.nome ?? '', i)));
   });
 
   readonly faltas = computed(() => {

@@ -15,4 +15,4 @@ npm run test:ci
 npm run e2e        # primeira vez: npx playwright install chromium
 ```
 
-Publicação: imagem nginx do `template-ci` (`nginx/`), que serve o `/config.json` a partir da variável `APP_RUNTIME_CONFIG` de cada ambiente.
+Publicação: imagem nginx do `template-ci` (`nginx/`), que serve o `/config.json` a partir da variável `APP_RUNTIME_CONFIG` de cada ambiente. Chaves lidas: `ambiente` e, opcional, `gitlabBase` (origem http(s) do GitLab; sem ela, a issue de limpeza da E8 aparece só como `#número`, sem link).

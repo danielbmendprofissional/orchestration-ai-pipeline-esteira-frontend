@@ -1,5 +1,6 @@
 import { Injectable, Injector, computed, inject, signal } from '@angular/core';
 import { Subscription, debounceTime, filter } from 'rxjs';
+import { AppConfigService } from '../../core/config/app-config.service';
 import { FeatureFlagsService } from '../../core/config/feature-flags.service';
 import { codigoDoErro, errosDaResposta } from '../../core/http/erro-api';
 import { TempoRealService } from '../../core/tempo-real/tempo-real.service';
@@ -18,9 +19,11 @@ import type {
   ColunaOrdenavel,
   DecisaoDaFatia,
   FatiaDoPainel,
+  FatiaExcluida,
   FiltroFatias,
   Gaveta,
   Hotfixes,
+  IssueDeLimpeza,
   PainelLista,
   ProjetoFiltro,
   ReviewDaFatia,
@@ -34,6 +37,8 @@ export const FLAG_DA_ABERTURA = 'E1a';
 export const COMENTARIO_MAXIMO = 2000;
 /** Flag do menu Aguardando liberação (abas novas, Liberar depois, Excluir); ausente = desligada. */
 export const FLAG_AGUARDANDO = 'E7b';
+/** Flag da exclusão de Fatia Pronta (E8); ausente = desligada. */
+export const FLAG_EXCLUIR_PRONTA = 'E8';
 export const MOTIVO_EXCLUSAO_MINIMO = 10;
 export const MOTIVO_EXCLUSAO_MAXIMO = 2000;
 const GENERICO_DA_LIBERACAO = 'Não foi possível concluir a ação. Tente de novo.';
@@ -46,12 +51,24 @@ const MENSAGENS_DA_LIBERACAO: Record<string, string> = {
   'liberacao.conflito': 'Outra pessoa alterou esta Fatia ao mesmo tempo. A lista foi atualizada; confira e tente de novo.',
   'aprovacao.quem-abriu-nao-decide': 'Quem abriu a Entrega de origem não libera a própria Fatia.',
   'liberacao.motivo-invalido': 'Informe o motivo da autoaprovação.',
+  'exclusao.fatia-em-entrega': 'Esta Fatia está numa Entrega aberta. Cancele a Entrega antes de excluí-la.',
+  'exclusao.fatia-nao-pronta': 'Esta Fatia não está mais Pronta para Entrega. A lista foi atualizada.',
+  'exclusao.conflito': 'Outra pessoa alterou esta Fatia ao mesmo tempo. A lista foi atualizada; confira e tente de novo.',
+  'exclusao.flag-desconhecido': 'A spec desta Fatia não deixa saber se ela tem flag; por isso ela não pode ser excluída agora.',
+  'gitlab.indisponivel': 'O GitLab está indisponível. Nada foi alterado; tente de novo daqui a pouco.',
   'exclusao.motivo-invalido': `O motivo é obrigatório e deve ter de ${MOTIVO_EXCLUSAO_MINIMO} a ${MOTIVO_EXCLUSAO_MAXIMO} caracteres.`,
 };
 /** Estado mudado por outra pessoa ou pelo bot: recarrega para mostrar o estado real. */
-const CODES_DE_ESTADO_VELHO = ['liberacao.fatia-nao-aguarda', 'liberacao.conflito', 'liberacao.fatia-invalida'];
+const CODES_DE_ESTADO_VELHO = ['exclusao.fatia-nao-pronta', 'exclusao.conflito', 'liberacao.fatia-nao-aguarda', 'liberacao.conflito', 'liberacao.fatia-invalida'];
 
 export type ResultadoDaLiberacao = { ok: true } | { ok: false; codigo: string | null; mensagem: string | null };
+
+export interface DadosDaExclusao {
+  semFlag: boolean;
+  issueDeLimpeza: IssueDeLimpeza | null;
+}
+export type ResultadoDaExclusao = { ok: true; dados: DadosDaExclusao } | { ok: false; codigo: string | null; mensagem: string | null };
+const RECUSA_SILENCIOSA: ResultadoDaExclusao = { ok: false, codigo: null, mensagem: null };
 
 /** O que a ação sobre a linha precisa saber dela. */
 export interface FatiaAguardando {
@@ -185,6 +202,57 @@ export class FatiasService {
     }
     return this.enviar(fatia, () => this.api.excluir(fatia.aplicacaoId, fatia.codigo, texto));
   }
+
+  // Excluir Fatia Pronta para Entrega (E8)
+
+  /** Sem `Features:E8` (ausente = desligada) a UI não oferece Excluir na Pronta, nem o reenvio da limpeza, e nada chama a API. */
+  readonly excluirProntaLigada = computed(() => this.flags.isEnabled(FLAG_EXCLUIR_PRONTA));
+
+  /** Base do GitLab (config de runtime) para compor o link da issue; sem ela, a issue aparece só como número. */
+  gitlabBase(): string | null {
+    try {
+      return this.injector.get(AppConfigService).gitlabBase();
+    } catch {
+      return null;
+    }
+  }
+
+  async excluirPronta(fatia: FatiaAguardando, motivo: string): Promise<ResultadoDaExclusao> {
+    const texto = motivo.trim();
+    if (!this.excluirProntaLigada() || this.enviando$()) return RECUSA_SILENCIOSA;
+    if (texto.length < MOTIVO_EXCLUSAO_MINIMO || texto.length > MOTIVO_EXCLUSAO_MAXIMO) {
+      return { ok: false, codigo: 'exclusao.motivo-invalido', mensagem: MENSAGENS_DA_LIBERACAO['exclusao.motivo-invalido'] };
+    }
+    return this.enviarE8(fatia, () => this.api.excluir(fatia.aplicacaoId, fatia.codigo, texto));
+  }
+
+  /** "Pedir a limpeza de novo": reenvio idempotente da issue quando a primeira tentativa do GitLab falhou. */
+  async pedirLimpeza(fatia: FatiaAguardando): Promise<ResultadoDaExclusao> {
+    if (!this.excluirProntaLigada() || this.enviando$()) return RECUSA_SILENCIOSA;
+    return this.enviarE8(fatia, () => this.api.pedirLimpeza(fatia.aplicacaoId, fatia.codigo));
+  }
+
+  /** Ação aceita é sucesso mesmo que a recarga falhe; erro vira texto pt-BR por code (a mensagem da API só entra sem texto próprio). */
+  private async enviarE8(fatia: FatiaAguardando, chamada: () => Promise<FatiaExcluida>): Promise<ResultadoDaExclusao> {
+    this.enviando$.set(`${fatia.aplicacaoId}/${fatia.codigo}`);
+    try {
+      let resposta: FatiaExcluida;
+      try {
+        resposta = await chamada();
+      } catch (erro) {
+        const primeiro = errosDaResposta(erro)[0];
+        const codigo = primeiro?.code ?? codigoDoErro(erro) ?? null;
+        if (codigo && CODES_DE_ESTADO_VELHO.includes(codigo)) await this.recarregarSemFalhar();
+        const mensagem = (codigo && MENSAGENS_DA_LIBERACAO[codigo]) || primeiro?.message || GENERICO_DA_LIBERACAO;
+        return { ok: false, codigo, mensagem };
+      }
+      await this.recarregarSemFalhar();
+      return { ok: true, dados: { semFlag: resposta.semFlag ?? false, issueDeLimpeza: resposta.issueDeLimpeza ?? null } };
+    } finally {
+      this.enviando$.set(null);
+    }
+  }
+
 
   /** Falha ao liberar: mesma rota da E7 (por Entrega de origem). */
   reexecutarLiberacao(fatia: FatiaAguardando): Promise<ResultadoDaLiberacao> {

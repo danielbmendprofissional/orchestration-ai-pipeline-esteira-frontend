@@ -185,7 +185,7 @@ const MOTIVO_DO_HOTFIX = 'Hotfix é aberto pela tela de Entregas, quando a MR ch
               </dd>
             </div>
           </dl>
-          <est-abertura-conferencia [vaoJunto]="abertura.vaoJunto()" [limpezas]="abertura.limpezas()" />
+          <est-abertura-conferencia [vaoJunto]="abertura.vaoJunto()" [limpezas]="abertura.limpezas()" [gitlabBase]="abertura.gitlabBase()" />
         </section>
 
         <div class="flex items-center justify-end gap-3 border-t border-line pt-4">

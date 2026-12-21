@@ -6875,6 +6875,8 @@ export interface components {
                 entregaId: string;
             };
             permissoes?: null | components["schemas"]["PermissoesDaLiberacaoDto"];
+            /** E8: só nas linhas excluidas por Excluir de Fatia Pronta, com `Features:E8` ligada e `permissoes.podeExcluir`. */
+            exclusao?: null | components["schemas"]["ExclusaoDaFatiaDto"];
         };
         FiltrosDeAuditoriaDto: {
             aplicacoes: components["schemas"]["AplicacaoDoRegistroDto"][];
@@ -7040,6 +7042,24 @@ export interface components {
         FatiaExcluidaDto: {
             codigoFatia: string;
             estado: string;
+            semFlag?: boolean;
+            issueDeLimpeza?: null | components["schemas"]["IssueDeLimpezaDto"];
+        };
+        IssueDeLimpezaDto: {
+            /** Format: int32 */
+            numero: number;
+            /** Caminho a partir da raiz da instância do GitLab (`/<workspace>/-/issues/<n>`). */
+            link: string;
+        };
+        ExclusaoDaFatiaDto: {
+            excluidaPor: string;
+            motivo: string;
+            /** Format: int32 */
+            idadeDias: number;
+            semFlag: boolean;
+            issueDeLimpeza: null | components["schemas"]["IssueDeLimpezaDto"];
+            /** True só quando `issueDeLimpeza` é nula e a pessoa pode excluir (a linha Excluída vem com `permissoes.podeExcluir` falso). */
+            podePedirLimpeza: boolean;
         };
         PermissoesDaLiberacaoDto: {
             podeLiberar: boolean;
@@ -7053,6 +7073,7 @@ export interface components {
             codigo: string;
             fatia: string;
             bloqueia: boolean;
+            issue?: null | components["schemas"]["IssueDeLimpezaDto"];
         };
         LimpezasDoProjetoDto: {
             /** Format: uuid */

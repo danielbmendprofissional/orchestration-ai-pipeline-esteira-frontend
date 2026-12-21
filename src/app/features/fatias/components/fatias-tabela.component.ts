@@ -2,9 +2,9 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { fatiaTravada } from '../../entregas/abertura.apresentacao';
 import { lucideChevronRight, lucideClock, lucideMonitor, lucidePower, lucideRefreshCw, lucideRocket, lucideRotateCw, lucideServer, lucideTrash2 } from '@ng-icons/lucide';
-import { rotuloDoProjeto, textoDaIdade } from '../fatias.apresentacao';
+import { linkDaIssue, rotuloDoProjeto, textoDaIdade } from '../fatias.apresentacao';
 import type { AcoesDaLinha } from '../fatias.service';
-import { liberacaoDaLinha, permissoesDaLiberacao, type FatiaDoPainel } from '../fatias.tipos';
+import { liberacaoDaLinha, permissoesDaLiberacao, type ExclusaoDaFatia, type FatiaDoPainel } from '../fatias.tipos';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { EstadoBadgeComponent } from './estado-badge.component';
 import { FatiaAcoesComponent } from './fatia-acoes.component';
@@ -114,6 +114,32 @@ export interface PedidoDeDecisao {
                       <span data-testid="fatia-idade" class="inline-flex items-center gap-1 text-2xs text-fg-muted"><ng-icon name="lucideClock" size="12" aria-hidden="true" />{{ idade(l.idadeDias) }}</span>
                     }
                   }
+                  @if (podeExcluirPronta(f)) {
+                    <button hlmBtn type="button" size="sm" variant="outline" data-testid="excluir-fatia" [attr.aria-label]="'Excluir ' + f.codigo" [disabled]="enviando()" (click)="$event.stopPropagation(); excluir.emit(f)">
+                      <ng-icon name="lucideTrash2" size="14" aria-hidden="true" />Excluir
+                    </button>
+                  }
+                  @if (exclusaoDaLinha(f); as x) {
+                    <div data-testid="fatia-exclusao-e8" class="flex max-w-72 flex-col items-start gap-1 text-2xs text-fg-muted [overflow-wrap:anywhere]">
+                      <span>Excluída por {{ x.excluidaPor }} · {{ idade(x.idadeDias) }}</span>
+                      <span>Motivo: {{ x.motivo }}</span>
+                      @if (linkDaIssue(x.issueDeLimpeza?.link, gitlabBase()); as href) {
+                        <a data-testid="exclusao-issue" class="text-brand-fg underline" [href]="href" target="_blank" rel="noopener noreferrer" (click)="$event.stopPropagation()">Limpeza #{{ x.issueDeLimpeza?.numero }}</a>
+                      } @else if (x.issueDeLimpeza) {
+                        <span>Limpeza #{{ x.issueDeLimpeza.numero }}</span>
+                      } @else {
+                        <span>A issue de limpeza ainda não foi criada.</span>
+                        @if (excluirProntaLigada() && x.podePedirLimpeza && !x.issueDeLimpeza) {
+                          <button hlmBtn type="button" size="sm" variant="outline" data-testid="pedir-limpeza-linha" [attr.aria-label]="'Pedir a limpeza de ' + f.codigo + ' de novo'" [disabled]="enviando()" (click)="$event.stopPropagation(); pedirLimpeza.emit(f)">
+                            <ng-icon name="lucideRotateCw" size="14" aria-hidden="true" />Pedir a limpeza de novo
+                          </button>
+                        }
+                      }
+                      @if (x.semFlag) {
+                        <span data-testid="exclusao-bloqueia" class="font-semibold text-run-fg">Bloqueia abrir Entrega do Projeto até a limpeza</span>
+                      }
+                    </div>
+                  }
                 </div>
               </td>
               <td class="px-3 py-3 text-fg-muted">{{ f.progresso ?? '' }}</td>
@@ -210,6 +236,20 @@ export class FatiasTabelaComponent {
   readonly reexecutarLiberacao = output<FatiaDoPainel>();
   readonly reaplicar = output<FatiaDoPainel>();
   readonly desligar = output<FatiaDoPainel>();
+  /** E8: com `Features:E8` ligada, a Fatia Pronta fora de Entrega ganha Excluir (só com `podeExcluir`). */
+  readonly excluirProntaLigada = input(false);
+  /** Base do GitLab (config de runtime) para o link da issue de limpeza. */
+  readonly gitlabBase = input<string | null>(null);
+  readonly pedirLimpeza = output<FatiaDoPainel>();
+  protected readonly linkDaIssue = linkDaIssue;
+
+  protected podeExcluirPronta(f: FatiaDoPainel): boolean {
+    return this.excluirProntaLigada() && f.estado === 'pronta-para-entrega' && !f.entregaId && permissoesDaLiberacao(f).podeExcluir;
+  }
+
+  protected exclusaoDaLinha(f: FatiaDoPainel): ExclusaoDaFatia | null {
+    return f.estado === 'excluida' ? (f.exclusao ?? null) : null;
+  }
 
   protected readonly comAcoes = computed(() => this.itens().some((f) => !!this.acoes().get(f.aplicacaoId + f.codigo)));
 
