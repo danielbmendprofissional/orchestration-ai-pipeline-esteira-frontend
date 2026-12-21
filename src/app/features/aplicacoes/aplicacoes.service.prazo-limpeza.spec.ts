@@ -40,4 +40,13 @@ describe('[E8b] AplicacoesService — prazo da limpeza', () => {
     expect((r as { mensagem: string }).mensagem).toMatch(/7 a 365/);
     expect(servico.detalhe()?.prazoDias).toBe(30);
   });
+
+  it('conflito de gravação (409 aplicacao.conflito) vira mensagem ligada ao campo', async () => {
+    api['definirPrazoLimpeza'].mockRejectedValue(erroDaApi('aplicacao.conflito', 409));
+
+    const r = await servico.definirPrazoLimpeza('a1', 60);
+
+    expect(r).toMatchObject({ ok: false, campo: 'prazoLimpeza' });
+    expect((r as { mensagem: string }).mensagem).toMatch(/ao mesmo tempo/);
+  });
 });

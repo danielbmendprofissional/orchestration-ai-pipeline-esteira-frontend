@@ -90,7 +90,7 @@ const ERROS_DO_TETO_CUSTO: Record<string, string> = {
 /** Recusas do prazo da limpeza (E8b, critério 14): junto do campo, em pt-BR. */
 const ERROS_DO_PRAZO_LIMPEZA: Record<string, string> = {
   'aplicacao.prazo-limpeza-invalido': 'Informe um prazo de limpeza de 7 a 365 dias.',
-  'aplicacao.conflito-de-gravacao': 'Outra pessoa alterou essa aplicação ao mesmo tempo. Recarregue a página e tente de novo.',
+  'aplicacao.conflito': 'Outra pessoa alterou essa aplicação ao mesmo tempo. Recarregue a página e tente de novo.',
 };
 const ERRO_GITLAB_DO_WORKSPACE = 'Não foi possível falar com o GitLab agora. Tente de novo em instantes.';
 
