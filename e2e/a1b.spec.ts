@@ -55,7 +55,8 @@ async function comCadastro(page: Page, { podeVer, podeCriar }: { podeVer: boolea
 }
 
 async function semViolacoes(page: Page) {
-  // o toast do errorInterceptor (sonner) não é parte da gaveta: fica de fora enquanto anima
+  // o axe mede o contraste errado no meio da animação do toast: espera as animações finitas terminarem
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => null))));
   const resultado = await new AxeBuilder({ page }).withTags(WCAG).analyze();
   expect(resultado.violations).toEqual([]);
 }
