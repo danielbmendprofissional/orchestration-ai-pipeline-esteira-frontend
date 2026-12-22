@@ -26,15 +26,15 @@ const LIBERACAO: Record<string, RotuloDeEstado> = {
   falha: { texto: 'Falhou', icone: 'lucideCircleX', tom: 'vermelho' },
 };
 
-/** Abertura → QA → HML → PRD → Liberação de um Fluxo. No superado, o que ficou pendente aparece cancelado, como na tela da Entrega. */
+/** Abertura → QA → HML → PRD → Liberação de um Fluxo. No superado e no cancelado, o que ficou pendente aparece cancelado, como na tela da Entrega. */
 export function passosDoFluxo(fluxo: FluxoNaLista, liberacao: string | null | undefined): PassoDoFluxo[] {
-  const superado = fluxo.estado === 'superado';
+  const encerrado = fluxo.estado === 'superado' || fluxo.cancelado;
   const passos = fluxo.etapas.map(({ etapa, estado }) => ({
     etapa,
     nome: nomeDaEtapa(etapa),
-    ...rotuloDaEtapa(superado && ETAPAS_PENDENTES.includes(estado) ? 'cancelada' : estado),
+    ...rotuloDaEtapa(encerrado && ETAPAS_PENDENTES.includes(estado) ? 'cancelada' : estado),
   }));
   if (!liberacao) return passos;
-  const rotulo = superado ? rotuloDaEtapa('cancelada') : (LIBERACAO[liberacao] ?? rotuloDaEtapa(liberacao));
+  const rotulo = encerrado ? rotuloDaEtapa('cancelada') : (LIBERACAO[liberacao] ?? rotuloDaEtapa(liberacao));
   return [...passos, { etapa: 'liberacao', nome: 'Liberação', ...rotulo }];
 }

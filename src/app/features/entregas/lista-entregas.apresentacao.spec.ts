@@ -3,7 +3,7 @@ import type { FluxoNaLista } from './lista-entregas.tipos';
 
 const AGORA = new Date('2026-12-21T12:00:00Z');
 const fluxo = (estado: string, ...estados: string[]): FluxoNaLista => ({
-  projeto: { id: 'p', nome: 'valuto-api' }, estado, versao: null,
+  projeto: { id: 'p', nome: 'valuto-api' }, estado, versao: null, cancelado: false,
   etapas: ['abertura', 'qa', 'hml', 'prd'].map((etapa, i) => ({ etapa, estado: estados[i] })),
 });
 
@@ -34,5 +34,11 @@ describe('[E1c] apresentação da lista de Entregas', () => {
     const passos = passosDoFluxo(fluxo('superado', 'concluido', 'aguardando-aprovacao', 'nao-iniciado', 'nao-iniciado'), 'nao-iniciada');
 
     expect(passos.map((p) => p.texto)).toEqual(['Concluído', 'Cancelada', 'Cancelada', 'Cancelada', 'Cancelada']);
+  });
+
+  it('Fluxo cancelado mostra as Etapas pendentes como canceladas, como na tela da Entrega', () => {
+    const cancelado = { ...fluxo('em-andamento', 'concluido', 'executando', 'nao-iniciado', 'nao-iniciado'), cancelado: true };
+
+    expect(passosDoFluxo(cancelado, 'nao-iniciada').map((p) => p.texto)).toEqual(['Concluído', 'Cancelada', 'Cancelada', 'Cancelada', 'Cancelada']);
   });
 });

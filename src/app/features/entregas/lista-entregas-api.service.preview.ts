@@ -14,7 +14,7 @@ const haMinutos = (m: number) => new Date(Date.now() - m * 60_000).toISOString()
 /** `passos`: uma letra por Etapa (Abertura, QA, HML, PRD): o concluído, r executando, w aguardando, f falhou, b bloqueada, n não iniciado. */
 const ESTADO_DO_PASSO: Record<string, string> = { o: 'concluido', r: 'executando', w: 'aguardando-aprovacao', f: 'falhou', b: 'bloqueada', n: 'nao-iniciado' };
 const fluxo = (projeto: string, versao: string | null, passos: string, estado = 'em-andamento'): FluxoNaLista => ({
-  projeto: { id: 'p-' + projeto, nome: projeto }, estado, versao,
+  projeto: { id: 'p-' + projeto, nome: projeto }, estado, versao, cancelado: false,
   etapas: ['abertura', 'qa', 'hml', 'prd'].map((etapa, i) => ({ etapa, estado: ESTADO_DO_PASSO[passos[i]] })),
 });
 

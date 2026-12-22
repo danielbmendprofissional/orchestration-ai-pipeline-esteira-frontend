@@ -16,8 +16,8 @@ const entrega = (extra: Partial<EntregaNaLista> = {}): EntregaNaLista => ({
   id: ID, nome: 'Pix agendado', aplicacao: { id: 'a', nome: 'Valuto' }, situacao: 'aberta', estado: 'aguardando-aprovacao', vezDe: 'aprovador-tecnico',
   atualizadaEm: new Date(Date.now() - 3 * 3_600_000).toISOString(), liberacao: 'nao-iniciada', fatias: ['V11', 'V12'],
   fluxos: [
-    { projeto: { id: 'p1', nome: 'valuto-api' }, estado: 'aguardando-aprovacao', versao: '3.8.0', etapas: [{ etapa: 'abertura', estado: 'concluido' }, { etapa: 'qa', estado: 'aguardando-aprovacao' }, { etapa: 'hml', estado: 'nao-iniciado' }, { etapa: 'prd', estado: 'nao-iniciado' }] },
-    { projeto: { id: 'p2', nome: 'valuto-frontend' }, estado: 'em-andamento', versao: null, etapas: [{ etapa: 'abertura', estado: 'concluido' }, { etapa: 'qa', estado: 'executando' }, { etapa: 'hml', estado: 'nao-iniciado' }, { etapa: 'prd', estado: 'nao-iniciado' }] },
+    { projeto: { id: 'p1', nome: 'valuto-api' }, cancelado: false, estado: 'aguardando-aprovacao', versao: '3.8.0', etapas: [{ etapa: 'abertura', estado: 'concluido' }, { etapa: 'qa', estado: 'aguardando-aprovacao' }, { etapa: 'hml', estado: 'nao-iniciado' }, { etapa: 'prd', estado: 'nao-iniciado' }] },
+    { projeto: { id: 'p2', nome: 'valuto-frontend' }, cancelado: false, estado: 'em-andamento', versao: null, etapas: [{ etapa: 'abertura', estado: 'concluido' }, { etapa: 'qa', estado: 'executando' }, { etapa: 'hml', estado: 'nao-iniciado' }, { etapa: 'prd', estado: 'nao-iniciado' }] },
   ],
   ...extra,
 });

@@ -6799,6 +6799,7 @@ export interface components {
             estado: string;
             versao: null | string;
             etapas: components["schemas"]["EtapaNaListaDto"][];
+            cancelado: boolean;
         };
         PrazoLimpezaDto: {
             /** Format: int32 */
