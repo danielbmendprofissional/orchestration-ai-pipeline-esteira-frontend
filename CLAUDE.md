@@ -44,7 +44,7 @@ src/app/
 ```bash
 npm start                    # ng serve com proxy de /api → http://localhost:5105
 npm run test:ci              # Vitest, sem watch
-npm run e2e                  # Playwright + axe (sobe o ng serve sozinho; E2E_PORT=4311 npm run e2e roda ao lado de um ng serve já aberto)
+npm run e2e                  # Playwright + axe (ng serve próprio na 4310, sem API: e2e/proxy.conf.json; E2E_PORT troca a porta)
 npx ng lint
 npx ng build
 npx ng build --configuration preview   # build estático com sessão falsa
