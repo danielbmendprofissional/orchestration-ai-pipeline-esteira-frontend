@@ -41,7 +41,7 @@ const ENTREGA: Record<string, RotuloDeEstado> = {
   concluida: { texto: 'Concluída', icone: 'lucideCircleCheck', tom: 'verde' },
 };
 
-const VEZ: Record<string, string> = { 'aprovador-de-negocio': 'Aprovador de negócio' };
+const VEZ: Record<string, string> = { 'aprovador-tecnico': 'Aprovador técnico', publicador: 'Publicador', 'aprovador-de-negocio': 'Aprovador de negócio' };
 /** Quem tem a vez de agir (E7c traz `aprovador-de-negocio`); o que não é conhecido aparece como veio. */
 export const rotuloDaVez = (vez: string): string => VEZ[vez] ?? vez;
 

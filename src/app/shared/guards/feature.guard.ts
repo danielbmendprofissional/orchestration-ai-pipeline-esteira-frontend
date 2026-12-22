@@ -8,6 +8,9 @@ import type { RotaData } from './rota-data';
  * como se a tela não existisse (critério 17 da A1).
  */
 export const featureGuard: CanMatchFn = (route) => {
-  const feature = (route.data as RotaData | undefined)?.feature;
-  return !feature || inject(FeatureFlagsService).isEnabled(feature);
+  const { feature, requer } = (route.data ?? {}) as RotaData;
+  const exigidas = [feature, requer].filter((c) => c !== undefined);
+  if (!exigidas.length) return true;
+  const flags = inject(FeatureFlagsService);
+  return exigidas.every((c) => flags.isEnabled(c));
 };

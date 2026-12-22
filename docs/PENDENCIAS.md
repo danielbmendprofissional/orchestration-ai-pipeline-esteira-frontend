@@ -29,3 +29,8 @@ Formato: `docs/agents/pendencias.md` do workspace (uma linha `- [ ]` por pendên
 ## Da E8 (2026-12-21)
 
 - [ ] **`gitlabBase` no `APP_RUNTIME_CONFIG` de cada ambiente:** o link da issue de limpeza (gaveta, aba Todas, Abertura) só é montado se o `/config.json` trouxer `gitlabBase`; sem a chave a tela mostra só `#número`. Preencher em DEV/QA/HML/PRD no deploy (infra, fora do código da E8).
+
+## Da E1c (2026-12-21)
+
+- [ ] **Toast global reprova a regra `list` do axe:** `ol[data-sonner-toaster]` tem filho que não é `<li>`; os E2E excluem o toaster da varredura. Corrigir em `shared/ui` (sonner).
+- [ ] **Regeneração de `esteira-api.d.ts` quebra o build:** colisão de schemas no OpenAPI (ex.: `FatiaDoPainel.liberacao` perde campos, `number` vira `number | string`); na E1c os paths da lista foram enxertados à mão. Corrigir os nomes de schema na `esteira-api` e regenerar.
