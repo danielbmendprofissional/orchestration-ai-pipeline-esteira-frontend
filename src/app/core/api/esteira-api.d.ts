@@ -6961,6 +6961,8 @@ export interface components {
             vezDe: null | string;
             fluxos: components["schemas"]["FluxoDaEntregaDto"][];
             nome?: null | string;
+            /** E3c: `normal` ou `hotfix` (enxertado à mão) */
+            tipo?: string;
         };
         ErroNaResposta: {
             code: string;

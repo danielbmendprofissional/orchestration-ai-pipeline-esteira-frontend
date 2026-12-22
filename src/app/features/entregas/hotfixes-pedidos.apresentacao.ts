@@ -32,3 +32,17 @@ const MENSAGENS: Record<string, string> = {
 
 /** Mensagem da decisão pelo `code` da API (nunca pelo status). */
 export const mensagemDoErroDeHotfix = (codigo: string | null): string => (codigo && MENSAGENS[codigo]) || 'Não foi possível concluir. Tente de novo.';
+
+const MENSAGENS_DA_ABERTURA: Record<string, string> = {
+  'hotfix.nao-pronto': 'O pedido ainda não está Pronto para Entrega: a MR precisa estar mergeada. A lista foi atualizada.',
+  'hotfix.correcao-sem-pipeline-verde': 'A pipeline da main ainda não contém a correção. Espere ficar verde e abra de novo.',
+  'hotfix.entrega-ja-aberta': 'Este pedido já tem uma Entrega aberta. A lista foi atualizada.',
+  'entrega.main-vermelha': 'A main está vermelha. Corrija a pipeline antes de abrir a Entrega.',
+  'hotfix.nao-encontrado': 'O pedido não existe mais. A lista foi atualizada.',
+  'acesso.papel-insuficiente': 'Você não tem papel para abrir Entrega nesta Aplicação.',
+  'hotfix.projeto-invalido': 'O Projeto do pedido não pode ter Entrega de hotfix.',
+  'ambiente.desabilitado': 'Um ambiente do Fluxo está desabilitado. Peça a quem administra a Aplicação para habilitá-lo.',
+};
+/** Códigos em que o pedido mudou de estado por baixo: a lista é lida de novo. */
+export const MUDOU_O_PEDIDO_NA_ABERTURA = new Set(['hotfix.nao-pronto', 'hotfix.entrega-ja-aberta', 'hotfix.nao-encontrado']);
+export const mensagemDaAberturaDeHotfix = (codigo: string | null): string => (codigo && MENSAGENS_DA_ABERTURA[codigo]) || 'Não foi possível abrir a Entrega. Tente de novo em instantes.';

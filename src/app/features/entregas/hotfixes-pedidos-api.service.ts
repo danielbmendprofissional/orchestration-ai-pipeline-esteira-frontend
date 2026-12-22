@@ -43,6 +43,12 @@ export class HotfixesPedidosApiService {
     return firstValueFrom(this.http.post<AcoesPedidas>(`${aplicacao(aplicacaoId)}/${issue}/reprovar`, { comentario }));
   }
 
+  /** Abre a Entrega do pedido Pronto (sem corpo). 201 `{ id }`. */
+  async abrirEntrega(aplicacaoId: string, issue: number | string): Promise<string> {
+    const c = await firstValueFrom(this.http.post<{ id: string }>(`${aplicacao(aplicacaoId)}/${issue}/entrega`, null));
+    return c.id;
+  }
+
   /** Reabre a MR fechada por reprovação (sem corpo). 202. */
   reabrir(aplicacaoId: string, issue: number | string): Promise<AcoesPedidas> {
     return firstValueFrom(this.http.post<AcoesPedidas>(`${aplicacao(aplicacaoId)}/${issue}/reabrir`, null));
