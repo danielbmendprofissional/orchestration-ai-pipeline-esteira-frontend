@@ -6,9 +6,10 @@ export interface PontoDoGrafico { semana: string; valores: number[] }
 const L = 320, A = 150, TOPO = 14, BASE = 24, ESQ = 8;
 
 const rotuloSemana = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+let proximoId = 0;
 
 /**
- * Gráfico de colunas por semana em SVG puro (X2), reutilizado nas publicações e no gate. Valor e rótulo em texto (não só cor), `role="img"`,
+ * Gráfico de colunas por semana em SVG puro (X2), reutilizado nas publicações e no gate. Valor e rótulo em texto (não só cor), svg `role="group"` com colunas `role="img"` focáveis (nada focável dentro de `role="img"`),
  * tabela equivalente só para leitor de tela e tooltip também no foco do teclado.
  */
 @Component({
@@ -19,10 +20,10 @@ const rotuloSemana = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
       <p class="py-10 text-center text-sm text-fg-muted">{{ mensagemVazia() }}</p>
     } @else {
       <div class="relative">
-        <svg [attr.viewBox]="'0 0 ' + largura + ' ' + altura" role="img" [attr.aria-label]="rotuloAria()" class="h-auto w-full">
+        <svg [attr.viewBox]="'0 0 ' + largura + ' ' + altura" role="group" [attr.aria-label]="rotuloAria()" class="h-auto w-full">
           <line [attr.x1]="esq" [attr.x2]="largura" [attr.y1]="altura - base" [attr.y2]="altura - base" style="stroke: var(--color-line-strong)" />
           @for (g of grupos(); track g.semana; let i = $index) {
-            <g data-testid="coluna" tabindex="0" class="outline-none focus-visible:[&>rect.foco]:opacity-100" [attr.aria-label]="g.texto"
+            <g data-testid="coluna" role="img" tabindex="0" [attr.aria-describedby]="ativa() === i ? idDica : null" class="outline-none focus-visible:[&>rect.foco]:opacity-100" [attr.aria-label]="g.texto"
                (focus)="ativa.set(i)" (blur)="ativa.set(null)" (mouseenter)="ativa.set(i)" (mouseleave)="ativa.set(null)">
               <rect class="foco" [attr.x]="g.x - 1" y="0" [attr.width]="g.largura + 2" [attr.height]="altura" opacity="0" fill="none" style="stroke: var(--color-ring)" stroke-width="1.5" rx="3" />
               @for (b of g.barras; track $index) {
@@ -36,7 +37,7 @@ const rotuloSemana = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
           }
         </svg>
         @if (dicaAtiva(); as dica) {
-          <div role="tooltip" class="pointer-events-none absolute right-0 top-0 rounded-md border border-line-strong bg-surface-2 px-2 py-1 text-xs text-fg shadow-md">{{ dica }}</div>
+          <div role="tooltip" [id]="idDica" class="pointer-events-none absolute right-0 top-0 rounded-md border border-line-strong bg-surface-2 px-2 py-1 text-xs text-fg shadow-md">{{ dica }}</div>
         }
         <table class="sr-only">
           <caption>{{ titulo() }}</caption>
@@ -52,6 +53,7 @@ const rotuloSemana = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
   `,
 })
 export class GraficoColunasComponent {
+  protected readonly idDica = `grafico-dica-${proximoId++}`;
   readonly titulo = input.required<string>();
   readonly series = input.required<SerieDoGrafico[]>();
   readonly pontos = input.required<PontoDoGrafico[]>();

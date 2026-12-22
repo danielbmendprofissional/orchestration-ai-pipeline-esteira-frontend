@@ -51,8 +51,8 @@ test.describe('[X2] painel de indicadores das Entregas', () => {
     await expect(page.getByTestId('cartao-abertas')).toContainText('9');
     await expect(page.getByTestId('cartao-aguardando')).toBeVisible();
     await expect(page.getByTestId('cartao-tempo-medio')).toContainText('2,2 dias');
-    await expect(page.getByRole('img', { name: /Publicações em produção por semana/ })).toBeVisible();
-    await expect(page.getByRole('img', { name: /Resultado do gate por semana/ })).toBeVisible();
+    await expect(page.getByRole('group', { name: /Publicações em produção por semana/ })).toBeVisible();
+    await expect(page.getByRole('group', { name: /Resultado do gate por semana/ })).toBeVisible();
     await expect(page.getByTestId('tempo-etapas')).toContainText('sem dado');
     await expect(page.getByTestId('ambiente-celula')).toHaveCount(3);
 
