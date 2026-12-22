@@ -80,7 +80,7 @@ function linhaE7b(codigo: string, titulo: string, repositorios: string[], libera
   };
 }
 const ENTREGA_E7B = '019c0000-0000-7000-8000-000000000001';
-const lib = (parcial: Partial<LiberacaoDaLinha>): LiberacaoDaLinha => ({ estado: 'aguardando', idadeDias: 3, liberadaDepois: false, decididaPor: null, excluidaPor: null, motivoExclusao: null, entregaId: ENTREGA_E7B, ...parcial });
+const lib = (parcial: Partial<LiberacaoDaLinha>): LiberacaoDaLinha => ({ estado: 'aguardando', idadeDias: 3, liberadaDepois: false, entregaId: ENTREGA_E7B, ...parcial });
 
 function montarFatiasE7b(): FatiaDoPainel[] {
   return [

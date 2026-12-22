@@ -10,7 +10,7 @@ import { FatiasPage } from './fatias.page';
 const aguardando: FatiaDoPainel = {
   aplicacaoId: 'a1', aplicacao: 'Valuto', sigla: 'VLT', codigo: 'Q1', titulo: 'Fatia Q1', estado: 'aguardando-liberacao', progresso: null, emCorrecao: false,
   formatoAnterior: false, risco: 'medio', status: 'aprovada', statusReconhecido: true, repositorios: ['api'], specDisponivel: true, flag: true,
-  liberacao: { estado: 'aguardando', idadeDias: 3, liberadaDepois: false, decididaPor: null, excluidaPor: null, motivoExclusao: null, entregaId: 'e1' },
+  liberacao: { estado: 'aguardando', idadeDias: 3, liberadaDepois: false, entregaId: 'e1' },
   permissoes: { podeLiberar: true, podeExcluir: true },
 } as FatiaDoPainel;
 const lista = (itens: FatiaDoPainel[]): PainelLista => ({

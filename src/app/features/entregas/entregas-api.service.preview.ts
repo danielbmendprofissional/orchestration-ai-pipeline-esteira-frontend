@@ -317,7 +317,7 @@ export class EntregasApiService {
     const agora = new Date().toISOString();
     for (const x of alvos) {
       x.estado = 'pulada';
-      x.pulada = { por: ordem.ordenadoPor, motivo: ordem.motivo };
+      x.pulada = { por: ordem.ordenadoPor ?? null, motivo: ordem.motivo ?? null };
       x.atualizadaEm = agora;
     }
     const prd = f.etapas.find((x) => x.etapa === 'prd')!;

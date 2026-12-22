@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import type { FatiaDoPainel, LiberacaoDaLinha } from '../fatias.tipos';
 import { FatiasTabelaComponent } from './fatias-tabela.component';
 
-const lib = (parcial: Partial<LiberacaoDaLinha> = {}): LiberacaoDaLinha => ({ estado: 'aguardando', idadeDias: 3, liberadaDepois: false, decididaPor: null, excluidaPor: null, motivoExclusao: null, entregaId: 'e1', ...parcial });
+const lib = (parcial: Partial<LiberacaoDaLinha> = {}): LiberacaoDaLinha => ({ estado: 'aguardando', idadeDias: 3, liberadaDepois: false, entregaId: 'e1', ...parcial });
 const linha = (codigo: string, liberacao: LiberacaoDaLinha, pode = true, estado = 'aguardando-liberacao', titulo = 'Título'): FatiaDoPainel => ({
   aplicacaoId: 'a1', aplicacao: 'Valuto', sigla: 'VLT', codigo, titulo, estado, progresso: null, emCorrecao: false, formatoAnterior: false,
   risco: 'medio', status: 'aprovada', statusReconhecido: true, repositorios: ['api'], specDisponivel: true, liberacao, permissoes: { podeLiberar: pode, podeExcluir: pode },

@@ -14,7 +14,7 @@ export type ExcecaoDetalhe = Esquemas['ExcecaoDetalheDto'] & Required<Pick<Esque
 export type OndeAparece = Esquemas['OcorrenciaDoAchadoDto'];
 export type Contagens = Esquemas['ContagensDeExcecaoDto'];
 export type PedidoDeExcecao = Esquemas['PedirExcecaoRequest'];
-export type MotivoDaDecisao = Esquemas['MotivoRequest'];
+export type MotivoDaDecisao = Esquemas['MotivoDaExcecaoRequest'];
 export type PermissoesDaAplicacao = Esquemas['PermissoesAplicacao'];
 export type AplicacaoDaLista = Esquemas['AplicacaoListaDto'];
 

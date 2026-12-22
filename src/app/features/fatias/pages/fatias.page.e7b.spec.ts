@@ -8,7 +8,7 @@ import { FatiasApiService } from '../fatias-api.service';
 import type { FatiaDoPainel, LiberacaoDaLinha, PainelLista } from '../fatias.tipos';
 import { FatiasPage } from './fatias.page';
 
-const lib = (parcial: Partial<LiberacaoDaLinha> = {}): LiberacaoDaLinha => ({ estado: 'aguardando', idadeDias: 3, liberadaDepois: false, decididaPor: null, excluidaPor: null, motivoExclusao: null, entregaId: 'e1', ...parcial });
+const lib = (parcial: Partial<LiberacaoDaLinha> = {}): LiberacaoDaLinha => ({ estado: 'aguardando', idadeDias: 3, liberadaDepois: false, entregaId: 'e1', ...parcial });
 const linha = (codigo: string, parcial: Partial<FatiaDoPainel> = {}): FatiaDoPainel => ({
   aplicacaoId: 'a1', aplicacao: 'Valuto', sigla: 'VLT', codigo, titulo: `Fatia ${codigo}`, estado: 'aguardando-liberacao', progresso: null, emCorrecao: false,
   formatoAnterior: false, risco: 'medio', status: 'aprovada', statusReconhecido: true, repositorios: ['api'], specDisponivel: true,
