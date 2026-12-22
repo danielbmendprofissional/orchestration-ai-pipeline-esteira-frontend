@@ -9,7 +9,7 @@ import type { ResultadoComando } from '../aplicacoes.service';
 import type { ProjetoGitLabItem, ProjetoResumo, WebhookProjeto } from '../aplicacoes.tipos';
 
 export interface NovoProjeto {
-  projetoGitLabId: number | string;
+  projetoGitLabId: number;
   stack: string;
 }
 
@@ -171,7 +171,7 @@ export class ProjetosAbaComponent {
   protected readonly gavetaAberta = signal(false);
   protected readonly enviando = signal(false);
   protected readonly mensagem = signal<string | null>(null);
-  protected readonly marcados = signal<ReadonlySet<number | string>>(new Set());
+  protected readonly marcados = signal<ReadonlySet<number>>(new Set());
   private readonly stacks = signal<Record<string, string>>({});
 
   protected rotuloWebhook(w: WebhookProjeto): string {
@@ -210,14 +210,14 @@ export class ProjetosAbaComponent {
   }
 
   protected marcado(g: ProjetoGitLabItem): boolean {
-    return this.marcados().has(g.projetoGitLabId ?? '');
+    return this.marcados().has(g.projetoGitLabId ?? 0);
   }
 
   protected marcar(g: ProjetoGitLabItem, ligado: boolean): void {
     this.marcados.update((atual) => {
       const novo = new Set(atual);
-      if (ligado) novo.add(g.projetoGitLabId ?? '');
-      else novo.delete(g.projetoGitLabId ?? '');
+      if (ligado) novo.add(g.projetoGitLabId ?? 0);
+      else novo.delete(g.projetoGitLabId ?? 0);
       return novo;
     });
   }
@@ -233,7 +233,7 @@ export class ProjetosAbaComponent {
   protected async cadastrarMarcados(): Promise<void> {
     const itens = this.disponiveis()
       .filter((g) => this.marcado(g))
-      .map((g) => ({ projetoGitLabId: g.projetoGitLabId ?? '', stack: this.stack(g) }));
+      .map((g) => ({ projetoGitLabId: g.projetoGitLabId ?? 0, stack: this.stack(g) }));
     this.enviando.set(true);
     this.mensagem.set(null);
     try {

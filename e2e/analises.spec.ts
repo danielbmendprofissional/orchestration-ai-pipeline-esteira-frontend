@@ -33,7 +33,7 @@ const achado = (n: number, over: Partial<Esquemas['AchadoDto']> = {}): Esquemas[
 });
 
 const semViolacoes = async (page: Page) => {
-  expect((await new AxeBuilder({ page }).withTags(WCAG).exclude('[data-sonner-toaster]').analyze()).violations).toEqual([]);
+  expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
 };
 
 async function preparar(page: Page, flags: Record<string, boolean>, analises: () => { status: number; json: unknown } = () => ({ status: 200, json: ANALISES })) {

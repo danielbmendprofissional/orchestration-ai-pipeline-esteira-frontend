@@ -161,6 +161,8 @@ export class EntregasListaPage {
 
   /** Visão e Aplicações da última carga do Painel; busca e página não recarregam. */
   private chaveDoPainel: string | null = null;
+  /** X7: última consulta vista na Lista; o Painel sobrescreve a do serviço com a URL dele, que só tem as Aplicações. */
+  private consultaDaLista: ConsultaDaLista | null = null;
   private readonly router = inject(Router);
   private readonly rota = inject(ActivatedRoute);
 
@@ -185,6 +187,7 @@ export class EntregasListaPage {
         }
       } else {
         this.chaveDoPainel = null;
+        this.consultaDaLista = consulta;
         void this.entregas.aplicar(consulta);
       }
     });
@@ -206,7 +209,17 @@ export class EntregasListaPage {
 
   protected irParaVisao(visao: VisaoDasEntregas): Promise<boolean> {
     if (visao === this.visao()) return Promise.resolve(true);
-    return this.router.navigate([], { relativeTo: this.rota, queryParams: { ...paraParams(visao === 'painel' ? { ...CONSULTA_PADRAO, aplicacaoIds: this.entregas.consulta().aplicacaoIds } : this.entregas.consulta()), ...visaoParaParams(visao) } });
+    const consulta = visao === 'painel' ? { ...CONSULTA_PADRAO, aplicacaoIds: this.entregas.consulta().aplicacaoIds } : this.consultaAoVoltar();
+    return this.router.navigate([], { relativeTo: this.rota, queryParams: { ...paraParams(consulta), ...visaoParaParams(visao) } });
+  }
+
+  /** Busca, aba e página de antes do Painel; com outro filtro de Aplicação, o filtro novo na página 1. */
+  private consultaAoVoltar(): ConsultaDaLista {
+    const atual = this.entregas.consulta();
+    const antes = this.consultaDaLista;
+    if (!antes) return atual; // o Painel foi aberto direto pela URL
+    const mesmoFiltro = [...antes.aplicacaoIds].sort().join() === [...atual.aplicacaoIds].sort().join();
+    return { ...antes, aplicacaoIds: atual.aplicacaoIds, pagina: mesmoFiltro ? antes.pagina : 1 };
   }
 
   protected recarregarPainel(): void {

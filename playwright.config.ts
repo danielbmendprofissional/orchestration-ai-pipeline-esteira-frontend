@@ -1,9 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
 
 // E2E + acessibilidade (ADR-0005: Playwright + axe-core, WCAG 2.1 AA).
-// E2E_PORT permite rodar ao lado de um `ng serve` já aberto na 4200 sem reaproveitar o servidor dele
-// (que pode estar com código antigo).
-const porta = process.env['E2E_PORT'] ?? '4200';
+// O E2E é isolado da máquina: servidor próprio, em porta própria (nunca um `ng serve` de desenvolvimento,
+// que pode estar com código antigo), e proxy que não alcança API nenhuma (chamada sem mock falha).
+// E2E_PORT troca a porta (ex.: duas suítes ao mesmo tempo).
+const porta = process.env['E2E_PORT'] ?? '4310';
 const url = `http://localhost:${porta}`;
 
 export default defineConfig({
@@ -18,9 +19,9 @@ export default defineConfig({
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
-    command: `npm start -- --port ${porta}`,
+    command: `npm start -- --port ${porta} --proxy-config e2e/proxy.conf.json`,
     url,
-    reuseExistingServer: !process.env['CI'],
+    reuseExistingServer: false,
     timeout: 120_000,
   },
 });

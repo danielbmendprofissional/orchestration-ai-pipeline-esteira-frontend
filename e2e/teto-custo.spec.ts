@@ -39,10 +39,10 @@ async function comTeto(page: Page, mor: boolean) {
   });
 }
 
-/** `semToast`: o toast do interceptor anima a entrada (contraste transitório), então o estado de erro é medido sem ele. */
-async function semViolacoes(page: Page, semToast = false) {
-  const axe = new AxeBuilder({ page }).withTags(WCAG);
-  const resultado = await (semToast ? axe.exclude('[data-sonner-toast]') : axe).analyze();
+/** Espera as animações (a entrada do toast tem contraste transitório) antes de varrer. */
+async function semViolacoes(page: Page) {
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => null))));
+  const resultado = await new AxeBuilder({ page }).withTags(WCAG).analyze();
   expect(resultado.violations).toEqual([]);
 }
 
@@ -65,7 +65,7 @@ test.describe('teto de custo dos agentes (X3)', () => {
     await page.getByLabel('Teto (US$ por execução)').fill('99');
     await page.getByRole('button', { name: 'Salvar', exact: true }).click();
     await expect(page.getByRole('alert').filter({ hasText: 'entre 0,10 e 50,00' })).toBeVisible();
-    await semViolacoes(page, true);
+    await semViolacoes(page);
 
     await page.getByLabel('Teto (US$ por execução)').fill('5,5');
     await page.getByRole('button', { name: 'Salvar', exact: true }).click();

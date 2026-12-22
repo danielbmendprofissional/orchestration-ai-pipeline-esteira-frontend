@@ -60,7 +60,7 @@ test.describe('[X2] painel de indicadores das Entregas', () => {
     await coluna.focus();
     await expect(page.getByRole('tooltip')).toBeVisible();
 
-    const { violations } = await new AxeBuilder({ page }).withTags(WCAG).exclude('[data-sonner-toaster]').analyze();
+    const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze();
     expect(violations).toEqual([]);
   });
 
@@ -73,5 +73,28 @@ test.describe('[X2] painel de indicadores das Entregas', () => {
     await page.goBack();
     await page.getByTestId('ambiente-celula').first().getByRole('link').click();
     await expect(page).toHaveURL(new RegExp(`/entregas/${ID}$`));
+  });
+});
+
+test.describe('[X7] ida e volta no Painel', { tag: '@X7' }, () => {
+  test('voltar pela alternância restaura busca, aba e página da Lista', async ({ page }) => {
+    await comPainel(page);
+    // Lista com 3 páginas, para a página 2 existir (a rota registrada depois vence).
+    await page.route(
+      (url) => url.pathname === '/api/v1/entregas',
+      (rota) => json(rota, 200, [], { 'X-Total-Count': '25', 'X-Total-Pages': '3', 'X-Page': rota.request().headers()['x-page'], 'X-Page-Size': '10' }),
+    );
+    await page.goto('/entregas?aba=todas&busca=pix&pagina=2');
+    await expect(page.getByRole('searchbox', { name: 'Buscar Entrega' })).toHaveValue('pix');
+
+    await page.getByRole('button', { name: 'Painel', exact: true }).click();
+    await expect(page.getByTestId('painel-ok')).toBeVisible();
+    await expect(page).toHaveURL(/\/entregas\?visao=painel$/);
+    await page.getByRole('button', { name: 'Lista', exact: true }).click();
+
+    await expect(page).toHaveURL(/\/entregas\?aba=todas&busca=pix&pagina=2$/);
+    await expect(page.getByRole('searchbox', { name: 'Buscar Entrega' })).toHaveValue('pix');
+    await expect(page.getByTestId('aba').filter({ hasText: 'Todas' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'Página 2' })).toHaveAttribute('aria-current', 'page');
   });
 });

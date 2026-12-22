@@ -58,7 +58,7 @@ async function comMenu(page: Page, fatias: Fatia[]) {
 
 const semViolacoes = async (page: Page) => {
   await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => null))));
-  expect((await new AxeBuilder({ page }).withTags(WCAG).exclude('[data-sonner-toaster]').analyze()).violations).toEqual([]);
+  expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
 };
 
 test.describe('[E7b] Aguardando liberação', () => {

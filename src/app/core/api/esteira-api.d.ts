@@ -173,6 +173,341 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/aguardando": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    aplicacao?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ItemDaCaixaDto"][];
+                        "application/json": components["schemas"]["ItemDaCaixaDto"][];
+                        "text/json": components["schemas"]["ItemDaCaixaDto"][];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aguardando/contagem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ContagemDaCaixaDto"];
+                        "application/json": components["schemas"]["ContagemDaCaixaDto"];
+                        "text/json": components["schemas"]["ContagemDaCaixaDto"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aplicacoes/{aplicacaoId}/fatias/{codigoFatia}/liberar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    aplicacaoId: string;
+                    codigoFatia: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json-patch+json": null | components["schemas"]["LiberarDepoisRequest"];
+                    "application/json": null | components["schemas"]["LiberarDepoisRequest"];
+                    "text/json": null | components["schemas"]["LiberarDepoisRequest"];
+                    "application/*+json": null | components["schemas"]["LiberarDepoisRequest"];
+                };
+            };
+            responses: {
+                /** @description Accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FatiaLiberadaDepoisDto"];
+                        "application/json": components["schemas"]["FatiaLiberadaDepoisDto"];
+                        "text/json": components["schemas"]["FatiaLiberadaDepoisDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Unprocessable Entity */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aplicacoes/{aplicacaoId}/fatias/{codigoFatia}/excluir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    aplicacaoId: string;
+                    codigoFatia: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json-patch+json": null | components["schemas"]["ExcluirFatiaRequest"];
+                    "application/json": null | components["schemas"]["ExcluirFatiaRequest"];
+                    "text/json": null | components["schemas"]["ExcluirFatiaRequest"];
+                    "application/*+json": null | components["schemas"]["ExcluirFatiaRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FatiaExcluidaDto"];
+                        "application/json": components["schemas"]["FatiaExcluidaDto"];
+                        "text/json": components["schemas"]["FatiaExcluidaDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Unprocessable Entity */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/entregas/{entregaId}/fluxos/{fluxoId}/etapas/{etapa}/analises": {
         parameters: {
             query?: never;
@@ -928,6 +1263,107 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/aplicacoes/{id}/prazo-limpeza": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json-patch+json": null | components["schemas"]["DefinirPrazoLimpezaRequest"];
+                    "application/json": null | components["schemas"]["DefinirPrazoLimpezaRequest"];
+                    "text/json": null | components["schemas"]["DefinirPrazoLimpezaRequest"];
+                    "application/*+json": null | components["schemas"]["DefinirPrazoLimpezaRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PrazoLimpezaDto"];
+                        "application/json": components["schemas"]["PrazoLimpezaDto"];
+                        "text/json": components["schemas"]["PrazoLimpezaDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/aplicacoes/{id}/gitlab/projetos": {
         parameters: {
             query?: never;
@@ -1584,7 +2020,7 @@ export interface paths {
                     aplicacaoId?: string;
                     quem?: string;
                     categoria?: string;
-                    periodoDias?: number | string;
+                    periodoDias?: number;
                     objeto?: string;
                     busca?: string;
                 };
@@ -1650,7 +2086,7 @@ export interface paths {
                     aplicacaoId?: string;
                     quem?: string;
                     categoria?: string;
-                    periodoDias?: number | string;
+                    periodoDias?: number;
                     objeto?: string;
                     busca?: string;
                 };
@@ -1961,181 +2397,6 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/entregas": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: {
-                    grupo?: string;
-                    aplicacaoId?: string[];
-                    busca?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["EntregaNaListaDto"][];
-                        "application/json": components["schemas"]["EntregaNaListaDto"][];
-                        "text/json": components["schemas"]["EntregaNaListaDto"][];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["RespostaDeErro"];
-                        "application/json": components["schemas"]["RespostaDeErro"];
-                        "text/json": components["schemas"]["RespostaDeErro"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["RespostaDeErro"];
-                        "application/json": components["schemas"]["RespostaDeErro"];
-                        "text/json": components["schemas"]["RespostaDeErro"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/entregas/contagens": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: {
-                    aplicacaoId?: string[];
-                    busca?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["ContagensDeEntregaDto"];
-                        "application/json": components["schemas"]["ContagensDeEntregaDto"];
-                        "text/json": components["schemas"]["ContagensDeEntregaDto"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["RespostaDeErro"];
-                        "application/json": components["schemas"]["RespostaDeErro"];
-                        "text/json": components["schemas"]["RespostaDeErro"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["RespostaDeErro"];
-                        "application/json": components["schemas"]["RespostaDeErro"];
-                        "text/json": components["schemas"]["RespostaDeErro"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/entregas/painel": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: {
-                    aplicacaoId?: string[];
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["PainelDeEntregasDto"];
-                        "application/json": components["schemas"]["PainelDeEntregasDto"];
-                        "text/json": components["schemas"]["PainelDeEntregasDto"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["RespostaDeErro"];
-                        "application/json": components["schemas"]["RespostaDeErro"];
-                        "text/json": components["schemas"]["RespostaDeErro"];
-                    };
                 };
             };
         };
@@ -4439,10 +4700,10 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json-patch+json": null | components["schemas"]["MotivoRequest"];
-                    "application/json": null | components["schemas"]["MotivoRequest"];
-                    "text/json": null | components["schemas"]["MotivoRequest"];
-                    "application/*+json": null | components["schemas"]["MotivoRequest"];
+                    "application/json-patch+json": null | components["schemas"]["MotivoDaExcecaoRequest"];
+                    "application/json": null | components["schemas"]["MotivoDaExcecaoRequest"];
+                    "text/json": null | components["schemas"]["MotivoDaExcecaoRequest"];
+                    "application/*+json": null | components["schemas"]["MotivoDaExcecaoRequest"];
                 };
             };
             responses: {
@@ -4540,10 +4801,10 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json-patch+json": null | components["schemas"]["MotivoRequest"];
-                    "application/json": null | components["schemas"]["MotivoRequest"];
-                    "text/json": null | components["schemas"]["MotivoRequest"];
-                    "application/*+json": null | components["schemas"]["MotivoRequest"];
+                    "application/json-patch+json": null | components["schemas"]["MotivoDaExcecaoRequest"];
+                    "application/json": null | components["schemas"]["MotivoDaExcecaoRequest"];
+                    "text/json": null | components["schemas"]["MotivoDaExcecaoRequest"];
+                    "application/*+json": null | components["schemas"]["MotivoDaExcecaoRequest"];
                 };
             };
             responses: {
@@ -4641,10 +4902,10 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json-patch+json": null | components["schemas"]["MotivoRequest"];
-                    "application/json": null | components["schemas"]["MotivoRequest"];
-                    "text/json": null | components["schemas"]["MotivoRequest"];
-                    "application/*+json": null | components["schemas"]["MotivoRequest"];
+                    "application/json-patch+json": null | components["schemas"]["MotivoDaExcecaoRequest"];
+                    "application/json": null | components["schemas"]["MotivoDaExcecaoRequest"];
+                    "text/json": null | components["schemas"]["MotivoDaExcecaoRequest"];
+                    "application/*+json": null | components["schemas"]["MotivoDaExcecaoRequest"];
                 };
             };
             responses: {
@@ -4940,98 +5201,6 @@ export interface paths {
                         "text/json": components["schemas"]["RespostaDeErro"];
                     };
                 };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    /** E3c.7 (enxertado à mão: regenerar quebra o build por colisão de schemas) */
-    "/api/v1/hotfixes": {
-        parameters: { query?: never; header?: never; path?: never; cookie?: never; };
-        get: {
-            parameters: { query?: { aplicacaoId?: string; }; header?: never; path?: never; cookie?: never; };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: { headers: { [name: string]: unknown; }; content: { "application/json": components["schemas"]["ListaDeHotfixesDto"]; }; };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    /** E3c.8 (enxertado à mão): pedir hotfix */
-    "/api/v1/aplicacoes/{aplicacaoId}/hotfixes": {
-        parameters: { query?: never; header?: never; path?: never; cookie?: never; };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: { query?: never; header?: never; path: { aplicacaoId: string; }; cookie?: never; };
-            requestBody?: { content: { "application/json": components["schemas"]["PedirHotfixRequest"]; }; };
-            responses: {
-                /** @description OK */
-                200: { headers: { [name: string]: unknown; }; content: { "application/json": components["schemas"]["HotfixPedidoDto"]; }; };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/aplicacoes/{aplicacaoId}/hotfixes/{issue}/aprovar": {
-        parameters: { query?: never; header?: never; path?: never; cookie?: never; };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: { query?: never; header?: never; path: { aplicacaoId: string; issue: number | string; }; cookie?: never; };
-            requestBody?: { content: { "application/json": { motivo?: null | string; }; }; };
-            responses: {
-                /** @description Accepted */
-                202: { headers: { [name: string]: unknown; }; content: { "application/json": components["schemas"]["AcoesPedidasDto"]; }; };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/aplicacoes/{aplicacaoId}/hotfixes/{issue}/reprovar": {
-        parameters: { query?: never; header?: never; path?: never; cookie?: never; };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: { query?: never; header?: never; path: { aplicacaoId: string; issue: number | string; }; cookie?: never; };
-            requestBody?: { content: { "application/json": { comentario?: null | string; }; }; };
-            responses: {
-                /** @description Accepted */
-                202: { headers: { [name: string]: unknown; }; content: { "application/json": components["schemas"]["AcoesPedidasDto"]; }; };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/aplicacoes/{aplicacaoId}/hotfixes/{issue}/reabrir": {
-        parameters: { query?: never; header?: never; path?: never; cookie?: never; };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: { query?: never; header?: never; path: { aplicacaoId: string; issue: number | string; }; cookie?: never; };
-            requestBody?: never;
-            responses: {
-                /** @description Accepted */
-                202: { headers: { [name: string]: unknown; }; content: { "application/json": components["schemas"]["AcoesPedidasDto"]; }; };
             };
         };
         delete?: never;
@@ -5815,6 +5984,865 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aplicacoes/{aplicacaoId}/hotfixes/{issue}/aprovar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    aplicacaoId: string;
+                    issue: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json-patch+json": null | components["schemas"]["AprovarHotfixRequest"];
+                    "application/json": null | components["schemas"]["AprovarHotfixRequest"];
+                    "text/json": null | components["schemas"]["AprovarHotfixRequest"];
+                    "application/*+json": null | components["schemas"]["AprovarHotfixRequest"];
+                };
+            };
+            responses: {
+                /** @description Accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AcoesPedidasDto"];
+                        "application/json": components["schemas"]["AcoesPedidasDto"];
+                        "text/json": components["schemas"]["AcoesPedidasDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Unprocessable Entity */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aplicacoes/{aplicacaoId}/hotfixes/{issue}/reprovar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    aplicacaoId: string;
+                    issue: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json-patch+json": null | components["schemas"]["ReprovarHotfixRequest"];
+                    "application/json": null | components["schemas"]["ReprovarHotfixRequest"];
+                    "text/json": null | components["schemas"]["ReprovarHotfixRequest"];
+                    "application/*+json": null | components["schemas"]["ReprovarHotfixRequest"];
+                };
+            };
+            responses: {
+                /** @description Accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AcoesPedidasDto"];
+                        "application/json": components["schemas"]["AcoesPedidasDto"];
+                        "text/json": components["schemas"]["AcoesPedidasDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Unprocessable Entity */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aplicacoes/{aplicacaoId}/hotfixes/{issue}/reabrir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    aplicacaoId: string;
+                    issue: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AcoesPedidasDto"];
+                        "application/json": components["schemas"]["AcoesPedidasDto"];
+                        "text/json": components["schemas"]["AcoesPedidasDto"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Unprocessable Entity */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aplicacoes/{aplicacaoId}/hotfixes/{issue}/entrega": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    aplicacaoId: string;
+                    issue: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EntregaDeHotfixAbertaDto"];
+                        "application/json": components["schemas"]["EntregaDeHotfixAbertaDto"];
+                        "text/json": components["schemas"]["EntregaDeHotfixAbertaDto"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Unprocessable Entity */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hotfixes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    aplicacaoId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ListaDeHotfixesDto"];
+                        "application/json": components["schemas"]["ListaDeHotfixesDto"];
+                        "text/json": components["schemas"]["ListaDeHotfixesDto"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aplicacoes/{aplicacaoId}/hotfixes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    aplicacaoId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json-patch+json": null | components["schemas"]["PedirHotfixRequest"];
+                    "application/json": null | components["schemas"]["PedirHotfixRequest"];
+                    "text/json": null | components["schemas"]["PedirHotfixRequest"];
+                    "application/*+json": null | components["schemas"]["PedirHotfixRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["HotfixPedidoDto"];
+                        "application/json": components["schemas"]["HotfixPedidoDto"];
+                        "text/json": components["schemas"]["HotfixPedidoDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aplicacoes/{aplicacaoId}/fatias/{codigoFatia}/limpeza": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    aplicacaoId: string;
+                    codigoFatia: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FatiaExcluidaDto"];
+                        "application/json": components["schemas"]["FatiaExcluidaDto"];
+                        "text/json": components["schemas"]["FatiaExcluidaDto"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Unprocessable Entity */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/entregas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    grupo?: string;
+                    aplicacaoId?: string[];
+                    busca?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EntregaNaListaDto"][];
+                        "application/json": components["schemas"]["EntregaNaListaDto"][];
+                        "text/json": components["schemas"]["EntregaNaListaDto"][];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/entregas/contagens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    aplicacaoId?: string[];
+                    busca?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ContagensDeEntregaDto"];
+                        "application/json": components["schemas"]["ContagensDeEntregaDto"];
+                        "text/json": components["schemas"]["ContagensDeEntregaDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/entregas/painel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    aplicacaoId?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PainelDeEntregasDto"];
+                        "application/json": components["schemas"]["PainelDeEntregasDto"];
+                        "text/json": components["schemas"]["PainelDeEntregasDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6646,6 +7674,12 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AbertasDto: {
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            aplicacoes: number;
+        };
         AberturaDto: {
             /** Format: uuid */
             aplicacaoId: string;
@@ -6655,8 +7689,8 @@ export interface components {
             avisos: components["schemas"]["AvisosDaAberturaDto"];
         };
         AbrirEntregaRequest: {
-            nome: null | string;
-            fluxos: null | components["schemas"]["FluxoDaAberturaRequest"][];
+            nome?: null | string;
+            fluxos?: null | components["schemas"]["FluxoDaAberturaRequest"][];
         };
         AcaoDaFatiaDto: {
             /** Format: uuid */
@@ -6665,7 +7699,7 @@ export interface components {
             estado: string;
             repositorio: null | string;
             /** Format: int64 */
-            mrIid: number | string;
+            mrIid: number;
             pedidaPor: null | string;
             /** Format: date-time */
             pedidaEm: string;
@@ -6682,7 +7716,7 @@ export interface components {
             estado: string;
             repositorio: string;
             /** Format: int64 */
-            mrIid: number | string;
+            mrIid: number;
         };
         AchadoDto: {
             severidade: string;
@@ -6690,17 +7724,15 @@ export interface components {
             regraId: null | string;
             arquivo: null | string;
             /** Format: int32 */
-            linha: null | number | string;
+            linha: null | number;
             descricao: null | string;
-            /** @default  */
             chaveDoTipo: string;
-            /** @default false */
-            coberto: boolean;
+            coberto?: boolean;
             /** Format: uuid */
             excecaoId?: null | string;
         };
         AchadoRequest: {
-            chaveDoTipo: null | string;
+            chaveDoTipo?: null | string;
         };
         AcoesDaFatiaDto: {
             podeAbrirReview: components["schemas"]["PermissaoDaAcaoDto"];
@@ -6711,28 +7743,49 @@ export interface components {
         AcoesPedidasDto: {
             acoes: components["schemas"]["AcaoPedidaDto"][];
         };
+        AguardandoPorTipoDto: {
+            tipo: string;
+            /** Format: int32 */
+            total: number;
+        };
+        AguardandoVoceDto: {
+            /** Format: int32 */
+            total: number;
+            porTipo: components["schemas"]["AguardandoPorTipoDto"][];
+        };
         AlterarAmbienteRequest: {
-            habilitado: null | boolean;
+            habilitado?: null | boolean;
         };
         AlterarAplicacaoRequest: {
-            nome: null | string;
-            sigla: null | string;
-            ativa: null | boolean;
+            nome?: null | string;
+            sigla?: null | string;
+            ativa?: null | boolean;
         };
         AlterarPoliticaRequest: {
             /** Format: int32 */
-            critica: null | number | string;
+            critica?: null | number;
             /** Format: int32 */
-            alta: null | number | string;
+            alta?: null | number;
             /** Format: int32 */
-            media: null | number | string;
+            media?: null | number;
             /** Format: int32 */
-            baixa: null | number | string;
-            modo: null | string;
+            baixa?: null | number;
+            modo?: null | string;
         };
         AlterarProjetoRequest: {
-            stack: null | string;
-            ativo: null | boolean;
+            stack?: null | string;
+            ativo?: null | boolean;
+        };
+        AlvoDoRollbackDto: {
+            sha: string;
+            versao: null | string;
+        };
+        AmbienteDoPainelDto: {
+            estado: string;
+            /** Format: uuid */
+            entregaId?: string;
+            entregaNome?: string;
+            versao?: string;
         };
         AmbienteProjetoDto: {
             /** Format: uuid */
@@ -6750,7 +7803,7 @@ export interface components {
             veredito: string;
             destino: null | string;
             /** Format: double */
-            custoUsd: null | number | string;
+            custoUsd: null | number;
             /** Format: date-time */
             recebidaEm: string;
             contagem: components["schemas"]["ContagemDaAnaliseDto"];
@@ -6771,10 +7824,7 @@ export interface components {
             projetos?: components["schemas"]["ProjetoResumoDto"][];
             papeis?: components["schemas"]["PapelResumoDto"][];
             tetoCusto?: components["schemas"]["TetoCustoDto"];
-            /**
-             * Format: int32
-             * @description E8b: prazo da limpeza em dias; omitido com `Features:E8b` desligada.
-             */
+            /** Format: int32 */
             prazoDias?: null | number;
         };
         AplicacaoDoPainelDto: {
@@ -6798,20 +7848,28 @@ export interface components {
             sigla?: string;
             grupo?: string;
             /** Format: int32 */
-            quantidadeProjetos?: number | string;
+            quantidadeProjetos?: number;
             ativa?: boolean;
+        };
+        AprovarHotfixRequest: {
+            motivo?: null | string;
         };
         AtalhoDto: {
             etapas: components["schemas"]["EtapaDecididaDto"][];
             /** Format: int32 */
-            excecoesCriadas: number | string;
+            excecoesCriadas: number;
         };
         AtalhoRequest: {
-            ordenadoPor: null | string;
-            motivo: null | string;
+            ordenadoPor?: null | string;
+            motivo?: null | string;
             aceitarBloqueantes: boolean;
             /** Format: date */
-            validaAte: null | string;
+            validaAte?: null | string;
+        };
+        AvisoDaListaDeHotfixDto: {
+            aplicacao: components["schemas"]["IdNomeDto"];
+            codigo: string;
+            mensagem: string;
         };
         AvisoDeHotfixDto: {
             codigo: string;
@@ -6829,10 +7887,15 @@ export interface components {
             limpezasPendentes: components["schemas"]["LimpezasDoProjetoDto"][];
             dependenciaNaoPublicada: components["schemas"]["DependenciaNaoPublicadaDto"][];
         };
+        BloqueadasOuComFalhaDto: {
+            /** Format: int32 */
+            total: number;
+            entregas: components["schemas"]["EntregaBloqueadaDto"][];
+        };
         CadastrarProjetoRequest: {
             /** Format: int64 */
-            projetoGitLabId: null | number | string;
-            stack: null | string;
+            projetoGitLabId?: null | number;
+            stack?: null | string;
         };
         CancelamentoDoFluxoDto: {
             destino: string;
@@ -6842,69 +7905,75 @@ export interface components {
             em: string;
         };
         CancelarEntregaRequest: {
-            destino: null | string;
-            motivo: null | string;
+            destino?: null | string;
+            motivo?: null | string;
         };
         CancelarFluxoRequest: {
-            destino: null | string;
-            motivo: null | string;
-            escopo: null | string;
+            destino?: null | string;
+            motivo?: null | string;
+            escopo?: null | string;
         };
         CategoriaContagemDto: {
             categoria: string;
             /** Format: int32 */
-            total: number | string;
+            total: number;
         };
         ContagemDaAnaliseDto: {
             /** Format: int32 */
-            critica: number | string;
+            critica: number;
             /** Format: int32 */
-            alta: number | string;
+            alta: number;
             /** Format: int32 */
-            media: number | string;
+            media: number;
             /** Format: int32 */
-            baixa: number | string;
+            baixa: number;
             /** Format: int32 */
-            info: number | string;
+            info: number;
+        };
+        ContagemDaCaixaDto: {
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            decisoes: number;
         };
         ContagemDto: {
             /** Format: int32 */
-            critica: number | string;
+            critica: number;
             /** Format: int32 */
-            alta: number | string;
+            alta: number;
             /** Format: int32 */
-            media: number | string;
+            media: number;
             /** Format: int32 */
-            baixa: number | string;
+            baixa: number;
         };
         ContagensDeEntregaDto: {
             /** Format: int32 */
-            abertas: number | string;
+            abertas: number;
             /** Format: int32 */
-            concluidas: number | string;
+            concluidas: number;
             /** Format: int32 */
-            canceladas: number | string;
+            canceladas: number;
             /** Format: int32 */
-            todas: number | string;
+            todas: number;
         };
         ContagensDeExcecaoDto: {
             /** Format: int32 */
-            pendentes: number | string;
+            pendentes: number;
             /** Format: int32 */
-            ativas: number | string;
+            ativas: number;
             /** Format: int32 */
-            vencendo: number | string;
+            vencendo: number;
             /** Format: int32 */
-            vencidas: number | string;
+            vencidas: number;
             /** Format: int32 */
-            encerradas: number | string;
+            encerradas: number;
             /** Format: int32 */
-            todas: number | string;
+            todas: number;
         };
         CriarAplicacaoRequest: {
-            nome: null | string;
-            sigla: null | string;
-            grupoGitLab: null | string;
+            nome?: null | string;
+            sigla?: null | string;
+            grupoGitLab?: null | string;
         };
         DecisaoDaEtapaDto: {
             momento: string;
@@ -6916,60 +7985,29 @@ export interface components {
         };
         DefinirPrazoLimpezaRequest: {
             /** Format: double */
-            prazoDias?: null | number | string;
-        };
-        EntregaNaListaDto: {
-            /** Format: uuid */
-            id: string;
-            nome: null | string;
-            aplicacao: components["schemas"]["IdNomeDto"];
-            situacao: string;
-            estado: string;
-            vezDe: null | string;
-            /** Format: date-time */
-            atualizadaEm: string;
-            liberacao: null | string;
-            fatias: string[];
-            fluxos: components["schemas"]["FluxoNaListaDto"][];
-            /** E3c: `normal` ou `hotfix` (enxertado à mão) */
-            tipo?: string;
-        };
-        EtapaNaListaDto: {
-            etapa: string;
-            estado: string;
-        };
-        FluxoNaListaDto: {
-            projeto: components["schemas"]["IdNomeDto"];
-            estado: string;
-            versao: null | string;
-            etapas: components["schemas"]["EtapaNaListaDto"][];
-            cancelado: boolean;
-        };
-        PrazoLimpezaDto: {
-            /** Format: int32 */
-            prazoDias: number;
+            prazoDias?: null | number;
         };
         DefinirTetoCustoRequest: {
             /** Format: double */
-            tetoCustoUsd: null | number | string;
+            tetoCustoUsd?: null | number;
         };
         DefinirWorkspaceRequest: {
             /** Format: int64 */
-            projetoGitLabId: null | number | string;
+            projetoGitLabId?: null | number;
         };
         DependenciaNaoPublicadaDto: {
             fatia: string;
             dependencia: string;
         };
         DependenciasRequest: {
-            dependeDe: null | string[];
+            dependeDe?: null | string[];
         };
         DeployDto: {
             destino: string;
             estado: string;
         };
         DesligarRequest: {
-            motivo: null | string;
+            motivo?: null | string;
         };
         DestinoDto: {
             /** Format: uuid */
@@ -6979,26 +8017,36 @@ export interface components {
                 [key: string]: string;
             };
             /** Format: int32 */
-            ordem?: number | string;
+            ordem?: number;
         };
         DestinoRequest: {
-            nome: null | string;
-            configuracao: null | {
+            nome?: null | string;
+            configuracao?: null | {
                 [key: string]: string;
             };
             /** Format: int32 */
-            ordem: null | number | string;
+            ordem?: null | number;
         };
         EditarNotaRequest: {
-            texto: null | string;
+            texto?: null | string;
             /** Format: int32 */
-            versao: null | number | string;
+            versao?: null | number;
         };
         EndpointMudadoDto: {
             metodo: string;
             caminho: string;
             mudanca: string;
             resumo: null | string;
+        };
+        EntregaBloqueadaDto: {
+            /** Format: uuid */
+            id: string;
+            nome: null | string;
+            motivo: string;
+        };
+        EntregaDeHotfixAbertaDto: {
+            /** Format: uuid */
+            id: string;
         };
         EntregaDto: {
             /** Format: uuid */
@@ -7011,14 +8059,23 @@ export interface components {
             vezDe: null | string;
             fluxos: components["schemas"]["FluxoDaEntregaDto"][];
             nome?: null | string;
-            /** E3c: `normal` ou `hotfix` (enxertado à mão) */
             tipo?: string;
-            /** E3c: o pedido que originou a Entrega de hotfix (enxertado à mão; omitido nas demais) */
-            hotfix?: {
-                /** Format: int64 */
-                issue: number | string;
-                motivo: string;
-            } | null;
+            hotfix?: components["schemas"]["HotfixDaEntregaDto"];
+        };
+        EntregaNaListaDto: {
+            /** Format: uuid */
+            id: string;
+            nome: null | string;
+            aplicacao: components["schemas"]["IdNomeDto"];
+            situacao: string;
+            estado: string;
+            vezDe: null | string;
+            /** Format: date-time */
+            atualizadaEm: string;
+            liberacao?: string;
+            fatias: string[];
+            fluxos: components["schemas"]["FluxoNaListaDto"][];
+            tipo?: string;
         };
         ErroNaResposta: {
             code: string;
@@ -7054,9 +8111,13 @@ export interface components {
             /** Format: date-time */
             confirmadaEm: null | string;
             /** Format: int32 */
-            tentativas: number | string;
+            tentativas: number;
             deploys: components["schemas"]["DeployDto"][];
             podeReexecutar: boolean;
+        };
+        EtapaNaListaDto: {
+            etapa: string;
+            estado: string;
         };
         ExcecaoDetalheDto: {
             ondeAparece?: components["schemas"]["OcorrenciaDoAchadoDto"][];
@@ -7132,9 +8193,25 @@ export interface components {
             fluxoId?: null | string;
         };
         ExcecaoEmLoteRequest: {
-            ordenadoPor: null | string;
-            motivo: null | string;
-            validaAte: null | string;
+            ordenadoPor?: null | string;
+            motivo?: null | string;
+            validaAte?: null | string;
+        };
+        ExcluirFatiaRequest: {
+            motivo?: null | string;
+        };
+        ExclusaoDaFatiaDto: {
+            excluidaPor: string;
+            motivo: string;
+            /** Format: int32 */
+            idadeDias: number;
+            semFlag: boolean;
+            issueDeLimpeza: null | components["schemas"]["IssueDeLimpezaDto"];
+            podePedirLimpeza?: boolean;
+            limpezaPendente?: boolean;
+            vencida?: boolean;
+            /** Format: int32 */
+            prazoDias?: number;
         };
         FatiaArrastadaDto: {
             codigo: string;
@@ -7157,10 +8234,9 @@ export interface components {
         FatiaDaEntregaDto: {
             codigo: string;
             comFlag: boolean;
-            /** @default false */
-            flagLigadoNoQaAteOProximoDeploy: boolean;
-            liberacao?: null | components["schemas"]["LiberacaoDaFatiaDto"];
-            comContract?: null | boolean;
+            flagLigadoNoQaAteOProximoDeploy?: boolean;
+            liberacao?: components["schemas"]["LiberacaoDaFatiaDto"];
+            comContract?: boolean;
         };
         FatiaDoPainelDto: {
             /** Format: uuid */
@@ -7181,31 +8257,24 @@ export interface components {
             acoes?: null | components["schemas"]["AcoesDaFatiaDto"];
             review?: null | components["schemas"]["ReviewDaFatiaDto"];
             decisao?: null | string;
-            /** @default true */
-            flag: boolean;
+            flag?: boolean;
             dependeDe?: null | string[];
             /** Format: uuid */
             entregaId?: null | string;
-            /** E7b: só nas linhas aguardando-liberacao/liberada/excluida, com `Features:E7b` ligada. */
-            liberacao?: null | {
-                /** aguardando | liberando | liberada | falha-ao-liberar | excluida */
-                estado: string;
-                /** Format: int32 */
-                idadeDias: number;
-                liberadaDepois: boolean;
-                decididaPor?: null | string;
-                excluidaPor?: null | string;
-                motivoExclusao?: null | string;
-                /** Format: uuid */
-                entregaId: string;
-                /** E8b: só com `Features:E8b` ligada. */
-                vencida?: boolean;
-                /** Format: int32 */
-                prazoDias?: number;
-            };
+            liberacao?: null | components["schemas"]["LiberacaoDoPainelDto"];
             permissoes?: null | components["schemas"]["PermissoesDaLiberacaoDto"];
-            /** E8: só nas linhas excluidas por Excluir de Fatia Pronta, com `Features:E8` ligada e `permissoes.podeExcluir`. */
+            contract?: boolean;
             exclusao?: null | components["schemas"]["ExclusaoDaFatiaDto"];
+        };
+        FatiaExcluidaDto: {
+            codigoFatia: string;
+            estado: string;
+            semFlag?: null | boolean;
+            issueDeLimpeza?: null | components["schemas"]["IssueDeLimpezaDto"];
+        };
+        FatiaLiberadaDepoisDto: {
+            codigoFatia: string;
+            estado: string;
         };
         FiltrosDeAuditoriaDto: {
             aplicacoes: components["schemas"]["AplicacaoDoRegistroDto"][];
@@ -7225,8 +8294,8 @@ export interface components {
         FluxoDaAberturaRequest: {
             /** Format: uuid */
             projetoId: string;
-            tipoMudanca: null | string;
-            fatias: null | string[];
+            tipoMudanca?: null | string;
+            fatias?: null | string[];
         };
         FluxoDaEntregaDto: {
             /** Format: uuid */
@@ -7239,15 +8308,30 @@ export interface components {
             permissoes: components["schemas"]["PermissoesDoFluxoDto"];
             estado: string;
             /** Format: int32 */
-            posicaoNaFila: null | number | string;
+            posicaoNaFila: null | number;
             /** Format: uuid */
             ocupadoPor: null | string;
             /** Format: uuid */
             superadoPor: null | string;
             versao?: null | components["schemas"]["VersaoDoFluxoDto"];
-            flagsDeProducao?: null | components["schemas"]["FlagDeProducaoDto"][];
-            cancelamento?: null | components["schemas"]["CancelamentoDoFluxoDto"];
-            rollback?: null | components["schemas"]["RollbackDoFluxoDto"];
+            flagsDeProducao?: components["schemas"]["FlagDeProducaoDto"][];
+            cancelamento?: components["schemas"]["CancelamentoDoFluxoDto"];
+            rollback?: components["schemas"]["RollbackDoFluxoDto"];
+            alvoDoRollback?: components["schemas"]["AlvoDoRollbackDto"];
+        };
+        FluxoNaListaDto: {
+            projeto: components["schemas"]["IdNomeDto"];
+            estado: string;
+            versao: null | string;
+            etapas: components["schemas"]["EtapaNaListaDto"][];
+            cancelado: boolean;
+        };
+        GateDaSemanaDto: {
+            semana: string;
+            /** Format: int32 */
+            liberado: number;
+            /** Format: int32 */
+            bloqueado: number;
         };
         GavetaDto: {
             /** Format: uuid */
@@ -7270,14 +8354,14 @@ export interface components {
         };
         GavetaIssueDto: {
             /** Format: int64 */
-            numero: number | string;
+            numero: number;
             titulo: null | string;
             estado: null | string;
             link: null | string;
         };
         GavetaMrDto: {
             /** Format: int64 */
-            iid: number | string;
+            iid: number;
             titulo: string;
             estado: string;
             branch: string;
@@ -7301,9 +8385,9 @@ export interface components {
         GavetaTaskDto: {
             codigo: string;
             /** Format: int32 */
-            numero: number | string;
+            numero: number;
             /** Format: int64 */
-            issue: number | string;
+            issue: number;
             linkIssue: null | string;
             feita: boolean;
             emAndamento: boolean;
@@ -7318,71 +8402,14 @@ export interface components {
             nome: string;
             jaVinculado: boolean;
         };
-        /** E3c.8 (enxertado à mão) */
-        PedirHotfixRequest: {
-            /** Format: uuid */
-            projetoId: null | string;
-            motivo: null | string;
-            /** `agente` ou `humano` */
-            executor: null | string;
-        };
-        /** E3c.8 (enxertado à mão) */
-        HotfixPedidoDto: {
+        HotfixDaEntregaDto: {
             /** Format: int64 */
-            issue: number | string;
-            linkIssue?: null | string;
-            /** Format: uuid */
-            projetoId: string;
+            issue: number;
             motivo: string;
-            executor: string;
-        };
-        ListaDeHotfixesDto: {
-            itens: components["schemas"]["HotfixNaListaDto"][];
-            avisos: components["schemas"]["AvisoDaListaDeHotfixDto"][];
-        };
-        AvisoDaListaDeHotfixDto: {
-            aplicacao: components["schemas"]["IdNomeDto"];
-            codigo: string;
-            mensagem: string;
-        };
-        HotfixNaListaDto: {
-            aplicacao: components["schemas"]["IdNomeDto"];
-            /** Format: int64 */
-            issue: number | string;
-            motivo: string;
-            linkIssue: null | string;
-            projeto: null | components["schemas"]["IdNomeDto"];
-            executor: null | string;
-            pedidoPor: null | components["schemas"]["NomeDto"];
-            /** Format: date-time */
-            pedidoEm: null | string;
-            estado: string;
-            mr: null | components["schemas"]["MrDaListaDeHotfixDto"];
-            /** Format: uuid */
-            entregaId: null | string;
-            permissoes: components["schemas"]["PermissoesDoHotfixDto"];
-            decisaoEmAndamento: null | string;
-        };
-        MrDaListaDeHotfixDto: {
-            repositorio: null | string;
-            /** Format: int64 */
-            iid: number | string;
-            titulo: string;
-            estado: string;
-            branch: string;
-            link: null | string;
-            statusPipeline: null | string;
-        };
-        PermissoesDoHotfixDto: {
-            podeAprovar: boolean;
-            podeReprovar: boolean;
-            podeReabrir: boolean;
-            podeAbrirEntrega: boolean;
-            autoaprovacao: boolean;
         };
         HotfixDto: {
             /** Format: int64 */
-            issue: number | string;
+            issue: number;
             motivo: string;
             estado: string;
             linkIssue: null | string;
@@ -7397,95 +8424,70 @@ export interface components {
         HotfixMrDto: {
             repositorio: string;
             /** Format: int64 */
-            iid: number | string;
+            iid: number;
             titulo: string;
             estado: string;
             branch: string;
             link: null | string;
         };
-        AbertasDto: {
-            /** Format: int32 */
-            total: number | string;
-            /** Format: int32 */
-            aplicacoes: number | string;
-        };
-        AguardandoPorTipoDto: {
-            tipo: string;
-            /** Format: int32 */
-            total: number | string;
-        };
-        AguardandoVoceDto: {
-            /** Format: int32 */
-            total: number | string;
-            porTipo: components["schemas"]["AguardandoPorTipoDto"][];
-        };
-        AmbienteDoPainelDto: {
-            estado: string;
-            /** Format: uuid */
-            entregaId?: null | string;
-            entregaNome?: null | string;
-            versao?: null | string;
-        };
-        BloqueadasOuComFalhaDto: {
-            /** Format: int32 */
-            total: number | string;
-            entregas: components["schemas"]["EntregaBloqueadaDto"][];
-        };
-        EntregaBloqueadaDto: {
-            /** Format: uuid */
-            id: string;
-            nome: null | string;
-            motivo: string;
-        };
-        GateDaSemanaDto: {
-            semana: string;
-            /** Format: int32 */
-            liberado: number | string;
-            /** Format: int32 */
-            bloqueado: number | string;
-        };
-        IndicadoresDoPainelDto: {
-            abertas: components["schemas"]["AbertasDto"];
-            aguardandoVoce?: components["schemas"]["AguardandoVoceDto"] | null;
-            bloqueadasOuComFalha: components["schemas"]["BloqueadasOuComFalhaDto"];
-            tempoMedioAteProducao: components["schemas"]["TempoMedioAteProducaoDto"];
-        };
-        PainelDeEntregasDto: {
-            indicadores: components["schemas"]["IndicadoresDoPainelDto"];
-            publicacoesPorSemana: components["schemas"]["PublicacoesDaSemanaDto"][];
-            gatePorSemana: components["schemas"]["GateDaSemanaDto"][];
-            tempoPorEtapa: components["schemas"]["TempoPorEtapaDto"][];
-            ambientes: components["schemas"]["ProjetoDoPainelDto"][];
-        };
-        ProjetoDoPainelDto: {
-            projeto: components["schemas"]["IdNomeDto"];
+        HotfixNaListaDto: {
             aplicacao: components["schemas"]["IdNomeDto"];
-            qa: components["schemas"]["AmbienteDoPainelDto"];
-            hml: components["schemas"]["AmbienteDoPainelDto"];
-            prd: components["schemas"]["AmbienteDoPainelDto"];
+            /** Format: int64 */
+            issue: number;
+            motivo: string;
+            linkIssue: null | string;
+            projeto: null | components["schemas"]["IdNomeDto"];
+            executor: null | string;
+            pedidoPor: null | components["schemas"]["NomeDto"];
+            /** Format: date-time */
+            pedidoEm: null | string;
+            estado: string;
+            mr: null | components["schemas"]["MrDaListaDeHotfixDto"];
+            /** Format: uuid */
+            entregaId: null | string;
+            permissoes: components["schemas"]["PermissoesDoHotfixDto"];
+            decisaoEmAndamento?: null | string;
         };
-        PublicacoesDaSemanaDto: {
-            semana: string;
-            /** Format: int32 */
-            total: number | string;
-        };
-        TempoMedioAteProducaoDto: {
-            /** Format: double */
-            horas: null | number | string;
-            /** Format: int32 */
-            amostra: number | string;
-        };
-        TempoPorEtapaDto: {
-            etapa: string;
-            /** Format: double */
-            horas: null | number | string;
-            /** Format: int32 */
-            amostra: number | string;
+        HotfixPedidoDto: {
+            /** Format: int64 */
+            issue: number;
+            linkIssue: null | string;
+            /** Format: uuid */
+            projetoId: string;
+            motivo: string;
+            executor: string;
         };
         IdNomeDto: {
             /** Format: uuid */
             id: string;
             nome: string;
+        };
+        IndicadoresDoPainelDto: {
+            abertas: components["schemas"]["AbertasDto"];
+            aguardandoVoce?: components["schemas"]["AguardandoVoceDto"];
+            bloqueadasOuComFalha: components["schemas"]["BloqueadasOuComFalhaDto"];
+            tempoMedioAteProducao: components["schemas"]["TempoMedioAteProducaoDto"];
+        };
+        IssueDeLimpezaDto: {
+            /** Format: int64 */
+            numero: number;
+            link: null | string;
+        };
+        ItemDaCaixaDto: {
+            id: string;
+            secao: string;
+            tipo: string;
+            titulo: string;
+            referencia: string;
+            contexto: string;
+            evidencias: string[];
+            aplicacao: components["schemas"]["IdNomeDto"];
+            papel: string;
+            /** Format: int32 */
+            haMinutos: number;
+            link: string;
+            aviso?: string;
+            acoes: string[];
         };
         LiberacaoDaFatiaDto: {
             estado: string;
@@ -7499,49 +8501,25 @@ export interface components {
             estado: string;
             fatias: string[];
         };
-        LiberarDepoisRequest: {
-            motivoAutoaprovacao?: null | string;
-        };
-        ExcluirFatiaRequest: {
-            motivo?: null | string;
-        };
-        FatiaLiberadaDepoisDto: {
-            codigoFatia: string;
+        LiberacaoDoPainelDto: {
             estado: string;
-        };
-        FatiaExcluidaDto: {
-            codigoFatia: string;
-            estado: string;
-            semFlag?: boolean;
-            issueDeLimpeza?: null | components["schemas"]["IssueDeLimpezaDto"];
-        };
-        IssueDeLimpezaDto: {
-            /** Format: int32 */
-            numero: number;
-            /** Caminho a partir da raiz da instância do GitLab (`/<workspace>/-/issues/<n>`). */
-            link: string;
-        };
-        ExclusaoDaFatiaDto: {
-            excluidaPor: string;
-            motivo: string;
             /** Format: int32 */
             idadeDias: number;
-            semFlag: boolean;
-            issueDeLimpeza: null | components["schemas"]["IssueDeLimpezaDto"];
-            /** True só quando `issueDeLimpeza` é nula e a pessoa pode excluir (a linha Excluída vem com `permissoes.podeExcluir` falso). */
-            podePedirLimpeza: boolean;
-            /** E8b: a linha `<código>-L` ainda não está `feito`; só com `Features:E8b` ligada. */
-            limpezaPendente?: boolean;
+            liberadaDepois: boolean;
+            decididaPor?: string;
+            excluidaPor?: string;
+            motivoExclusao?: string;
+            /** Format: uuid */
+            entregaId: string;
             vencida?: boolean;
             /** Format: int32 */
             prazoDias?: number;
         };
-        PermissoesDaLiberacaoDto: {
-            podeLiberar: boolean;
-            podeExcluir: boolean;
+        LiberarDepoisRequest: {
+            motivoAutoaprovacao?: null | string;
         };
         LiberarRequest: {
-            fatias: null | string[];
+            fatias?: null | string[];
             motivo?: null | string;
         };
         LimpezaPendenteDto: {
@@ -7551,7 +8529,6 @@ export interface components {
             issue?: null | components["schemas"]["IssueDeLimpezaDto"];
             /** Format: int32 */
             idadeDias?: number;
-            /** E8b: só com `Features:E8b` ligada. */
             vencida?: boolean;
         };
         LimpezasDoProjetoDto: {
@@ -7559,8 +8536,25 @@ export interface components {
             projetoId: string;
             itens: components["schemas"]["LimpezaPendenteDto"][];
         };
+        ListaDeHotfixesDto: {
+            itens: components["schemas"]["HotfixNaListaDto"][];
+            avisos: components["schemas"]["AvisoDaListaDeHotfixDto"][];
+        };
+        MotivoDaExcecaoRequest: {
+            motivo?: null | string;
+        };
         MotivoRequest: {
-            motivo: null | string;
+            motivo?: null | string;
+        };
+        MrDaListaDeHotfixDto: {
+            repositorio: null | string;
+            /** Format: int64 */
+            iid: number;
+            titulo: string;
+            estado: string;
+            branch: string;
+            link: null | string;
+            statusPipeline: null | string;
         };
         MudancaDto: {
             campo: string;
@@ -7586,7 +8580,7 @@ export interface components {
             /** Format: date-time */
             editadaEm: null | string;
             /** Format: int32 */
-            versao: number | string;
+            versao: number;
         };
         NotasDoFluxoDto: {
             estado: string;
@@ -7610,21 +8604,28 @@ export interface components {
             /** Format: date-time */
             recebidaEm?: string;
         };
+        PainelDeEntregasDto: {
+            indicadores: components["schemas"]["IndicadoresDoPainelDto"];
+            publicacoesPorSemana: components["schemas"]["PublicacoesDaSemanaDto"][];
+            gatePorSemana: components["schemas"]["GateDaSemanaDto"][];
+            tempoPorEtapa: components["schemas"]["TempoPorEtapaDto"][];
+            ambientes: components["schemas"]["ProjetoDoPainelDto"][];
+        };
         PainelListaDto: {
             itens: components["schemas"]["FatiaDoPainelDto"][];
             /** Format: int32 */
-            pagina: number | string;
+            pagina: number;
             /** Format: int32 */
-            tamanhoPagina: number | string;
+            tamanhoPagina: number;
             /** Format: int32 */
-            total: number | string;
+            total: number;
             avisos: components["schemas"]["AvisoDoPainelDto"][];
             aplicacoes: components["schemas"]["AplicacaoDoPainelDto"][];
             /** Format: date-time */
             geradoEm: null | string;
             desatualizado: boolean;
             /** Format: int32 */
-            totalPaginas?: number | string;
+            totalPaginas?: number;
         };
         PapelResumoDto: {
             /** Format: uuid */
@@ -7636,18 +8637,24 @@ export interface components {
         };
         PedirExcecaoRequest: {
             /** Format: uuid */
-            aplicacaoId: null | string;
+            aplicacaoId?: null | string;
             /** Format: uuid */
-            entregaId: null | string;
+            entregaId?: null | string;
             /** Format: uuid */
-            fluxoId: null | string;
-            achado: null | components["schemas"]["AchadoRequest"];
-            tipo: null | string;
-            ambientes: null | string[];
-            validaAte: null | string;
-            motivo: null | string;
+            fluxoId?: null | string;
+            achado?: null | components["schemas"]["AchadoRequest"];
+            tipo?: null | string;
+            ambientes?: null | string[];
+            validaAte?: null | string;
+            motivo?: null | string;
             /** Format: uuid */
-            renovaId: null | string;
+            renovaId?: null | string;
+        };
+        PedirHotfixRequest: {
+            /** Format: uuid */
+            projetoId?: null | string;
+            motivo?: null | string;
+            executor?: null | string;
         };
         PermissaoDaAcaoDto: {
             pode: boolean;
@@ -7666,6 +8673,10 @@ export interface components {
         PermissoesDaAberturaDto: {
             podeAbrir: boolean;
         };
+        PermissoesDaLiberacaoDto: {
+            podeLiberar: boolean;
+            podeExcluir: boolean;
+        };
         PermissoesDasNotasDto: {
             podeEditar: boolean;
             podeGerar: boolean;
@@ -7676,21 +8687,28 @@ export interface components {
             podeConfirmarProducao: boolean;
             podeUsarAtalho: boolean;
             seraAutoaprovacao: boolean;
-            /** @default false */
-            podeSubstituir: boolean;
-            /** @default false */
-            podeReexecutar: boolean;
+            podeSubstituir?: boolean;
+            podeReexecutar?: boolean;
             podeAlterarTipo?: null | boolean;
             podeReaplicarRotulo?: null | boolean;
-            podeLiberar?: null | boolean;
-            podeDesligar?: null | boolean;
-            podeReaplicar?: null | boolean;
-            podeCancelar?: null | boolean;
-            podeReverter?: null | boolean;
-            podeVoltarEntrega?: null | boolean;
-            motivoDeNaoPoder?: null | {
+            podeLiberar?: boolean;
+            podeDesligar?: boolean;
+            podeReaplicar?: boolean;
+            podeCancelar?: boolean;
+            podeReverter?: boolean;
+            podeVoltarEntrega?: boolean;
+            motivoDeNaoPoder?: {
                 [key: string]: string;
             };
+            podeDesvincular?: boolean;
+            podeCancelarEntrega?: boolean;
+        };
+        PermissoesDoHotfixDto: {
+            podeAprovar: boolean;
+            podeReprovar: boolean;
+            podeReabrir: boolean;
+            podeAbrirEntrega: boolean;
+            autoaprovacao: boolean;
         };
         PermissoesGlobaisAplicacao: {
             podeCriar: boolean;
@@ -7710,22 +8728,26 @@ export interface components {
             id?: string;
             ambiente?: string;
             /** Format: int32 */
-            critica?: null | number | string;
+            critica?: null | number;
             /** Format: int32 */
-            alta?: null | number | string;
+            alta?: null | number;
             /** Format: int32 */
-            media?: null | number | string;
+            media?: null | number;
             /** Format: int32 */
-            baixa?: null | number | string;
+            baixa?: null | number;
             modo?: string;
         };
-        ProblemDetails: {
-            type?: null | string;
-            title?: null | string;
+        PrazoLimpezaDto: {
             /** Format: int32 */
-            status?: null | number | string;
-            detail?: null | string;
-            instance?: null | string;
+            prazoDias?: number;
+        };
+        ProblemDetails: {
+            type?: string;
+            title?: string;
+            /** Format: int32 */
+            status?: number;
+            detail?: string;
+            instance?: string;
         };
         ProjetoDaAberturaDto: {
             /** Format: uuid */
@@ -7736,9 +8758,16 @@ export interface components {
             dependeDe: string[];
             emRollback?: boolean;
         };
+        ProjetoDoPainelDto: {
+            projeto: components["schemas"]["IdNomeDto"];
+            aplicacao: components["schemas"]["IdNomeDto"];
+            qa: components["schemas"]["AmbienteDoPainelDto"];
+            hml: components["schemas"]["AmbienteDoPainelDto"];
+            prd: components["schemas"]["AmbienteDoPainelDto"];
+        };
         ProjetoGitLabItemDto: {
             /** Format: int64 */
-            projetoGitLabId?: number | string;
+            projetoGitLabId?: number;
             caminho?: string;
             nome?: string;
             cadastrado?: boolean;
@@ -7755,6 +8784,11 @@ export interface components {
             dependeDe?: string[];
             webhook?: null | components["schemas"]["WebhookProjetoDto"];
         };
+        PublicacoesDaSemanaDto: {
+            semana: string;
+            /** Format: int32 */
+            total: number;
+        };
         PuladaDto: {
             por: null | string;
             motivo: null | string;
@@ -7764,7 +8798,7 @@ export interface components {
             origem: string;
         };
         ReexecutarRequest: {
-            reconstruir: null | boolean;
+            reconstruir?: null | boolean;
         };
         RegistroAuditoriaDetalheDto: {
             /** Format: uuid */
@@ -7794,16 +8828,19 @@ export interface components {
             resumoMudancas: string;
         };
         ReprovarFatiaRequest: {
-            comentario: null | string;
+            comentario?: null | string;
+        };
+        ReprovarHotfixRequest: {
+            comentario?: null | string;
         };
         RespostaDeErro: {
             errors: components["schemas"]["ErroNaResposta"][];
         };
         ResultadoDoLote: {
             /** Format: int32 */
-            criadas: number | string;
+            criadas: number;
             /** Format: int32 */
-            jaCobertas: number | string;
+            jaCobertas: number;
             etapaLiberada: boolean;
         };
         ReviewDaFatiaDto: {
@@ -7818,9 +8855,9 @@ export interface components {
             contractIgnorado: boolean;
         };
         RollbackRequest: {
-            motivo: null | string;
-            ignorarContract: null | boolean;
-            motivoContract: null | string;
+            motivo?: null | string;
+            ignorarContract?: null | boolean;
+            motivoContract?: null | string;
         };
         RotaMudadaDto: {
             caminho: string;
@@ -7835,16 +8872,29 @@ export interface components {
             rota: string;
             url: string;
         };
+        TempoMedioAteProducaoDto: {
+            /** Format: double */
+            horas: null | number;
+            /** Format: int32 */
+            amostra: number;
+        };
+        TempoPorEtapaDto: {
+            etapa: string;
+            /** Format: double */
+            horas: null | number;
+            /** Format: int32 */
+            amostra: number;
+        };
         TetoCustoDto: {
             /** Format: double */
-            tetoCustoUsd?: null | number | string;
+            tetoCustoUsd?: null | number;
             /** Format: double */
-            padraoUsd?: number | string;
+            padraoUsd?: number;
             /** Format: double */
-            efetivoUsd?: number | string;
+            efetivoUsd?: number;
         };
         TipoDaMudancaRequest: {
-            tipo: null | string;
+            tipo?: null | string;
         };
         UsuarioLogadoDto: {
             usuario: string;
@@ -7865,8 +8915,8 @@ export interface components {
             rotulo: components["schemas"]["RotuloDaVersaoDto"];
         };
         VincularPapelRequest: {
-            usuario: null | string;
-            papel: null | string;
+            usuario?: null | string;
+            papel?: null | string;
         };
         WebhookProjetoDto: {
             estado?: string;
@@ -7876,7 +8926,7 @@ export interface components {
         };
         WorkspaceDto: {
             /** Format: int64 */
-            projetoGitLabId?: number | string;
+            projetoGitLabId?: number;
             caminho?: string;
         };
     };

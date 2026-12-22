@@ -20,7 +20,7 @@ let proximoId = 0;
       <p class="py-10 text-center text-sm text-fg-muted">{{ mensagemVazia() }}</p>
     } @else {
       <div class="relative">
-        <svg [attr.viewBox]="'0 0 ' + largura + ' ' + altura" role="group" [attr.aria-label]="rotuloAria()" class="h-auto w-full">
+        <svg [attr.viewBox]="'0 0 ' + largura + ' ' + altura" role="group" [attr.aria-label]="titulo()" class="h-auto w-full">
           <line [attr.x1]="esq" [attr.x2]="largura" [attr.y1]="altura - base" [attr.y2]="altura - base" style="stroke: var(--color-line-strong)" />
           @for (g of grupos(); track g.semana; let i = $index) {
             <g data-testid="coluna" role="img" tabindex="0" [attr.aria-describedby]="ativa() === i ? idDica : null" class="outline-none focus-visible:[&>rect.foco]:opacity-100" [attr.aria-label]="g.texto"
@@ -67,7 +67,6 @@ export class GraficoColunasComponent {
   protected readonly rotulo = rotuloSemana;
 
   protected readonly vazio = computed(() => this.pontos().every((p) => p.valores.every((v) => v === 0)));
-  protected readonly rotuloAria = computed(() => `${this.titulo()}: ${this.pontos().map((p) => `${rotuloSemana(p.semana)} ${this.descreve(p)}`).join('; ')}`);
 
   protected readonly grupos = computed(() => {
     const pontos = this.pontos();

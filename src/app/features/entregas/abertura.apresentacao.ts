@@ -39,7 +39,7 @@ export function fatiaTravada(f: { codigo: string; flag: boolean; emEntrega: bool
   return !f.flag && !f.emEntrega && !/-L$/i.test(f.codigo);
 }
 
-export interface IssueDaLimpeza { numero: number; link: string }
+export interface IssueDaLimpeza { numero: number; link: string | null }
 export interface LimpezaDoProjeto { projeto: string; codigo: string; fatia: string; bloqueia: boolean; issue?: IssueDaLimpeza; idadeDias?: number; vencida?: boolean }
 
 /** Item da leitura da Abertura (E8): a `issue` entra só quando a API a traz (sem chave nula). */

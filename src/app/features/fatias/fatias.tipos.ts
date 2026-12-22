@@ -34,11 +34,9 @@ export type ExclusaoDaFatia = Esquemas['ExclusaoDaFatiaDto'];
 export type IssueDeLimpeza = Esquemas['IssueDeLimpezaDto'];
 export type EstadoDaLiberacao = 'aguardando' | 'liberando' | 'liberada' | 'falha-ao-liberar' | 'excluida';
 
-/** Campos E7b ausentes (flag desligada ou linha de outro estado) viram `null`; nunca `undefined`. */
+/** Linha sem `liberacao` (flag desligada ou outro estado) vira `null`; os campos que a API omite ficam ausentes. */
 export function liberacaoDaLinha(f: { liberacao?: LiberacaoDaLinha | null }): LiberacaoDaLinha | null {
-  const l = f.liberacao;
-  if (!l) return null;
-  return { ...l, decididaPor: l.decididaPor ?? null, excluidaPor: l.excluidaPor ?? null, motivoExclusao: l.motivoExclusao ?? null };
+  return f.liberacao ?? null;
 }
 
 export function permissoesDaLiberacao(f: { permissoes?: PermissoesDaLiberacao | null }): PermissoesDaLiberacao {

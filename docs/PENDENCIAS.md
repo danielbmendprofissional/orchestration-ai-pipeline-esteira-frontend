@@ -32,9 +32,9 @@ Formato: `docs/agents/pendencias.md` do workspace (uma linha `- [ ]` por pendên
 
 ## Da E1c (2026-12-21)
 
-- [ ] **Toast global reprova a regra `list` do axe:** `ol[data-sonner-toaster]` tem filho que não é `<li>`; os E2E excluem o toaster da varredura. Corrigir em `shared/ui` (sonner).
-- [ ] **Regeneração de `esteira-api.d.ts` quebra o build:** colisão de schemas no OpenAPI (ex.: `FatiaDoPainel.liberacao` perde campos, `number` vira `number | string`); na E1c os paths da lista foram enxertados à mão. Corrigir os nomes de schema na `esteira-api` e regenerar.
-- [ ] **12 E2E vermelhos já na `main` (69f59c2):** `excecoes` (3), `inicio` (1), `reversao` (3) e `shell` (5); em boa parte a regra `list` do axe com o toaster, além de texto e contagem de menu desatualizados. Os mesmos 12 falham com e sem a E1c.
+- [x] **Toast global reprova a regra `list` do axe:** `ol[data-sonner-toaster]` tem filho que não é `<li>`; os E2E excluem o toaster da varredura. Corrigir em `shared/ui` (sonner). **Feito na X7 (2026-12-22).**
+- [x] **Regeneração de `esteira-api.d.ts` quebra o build:** colisão de schemas no OpenAPI (ex.: `FatiaDoPainel.liberacao` perde campos, `number` vira `number | string`); na E1c os paths da lista foram enxertados à mão. Corrigir os nomes de schema na `esteira-api` e regenerar. **Feito na X7 (2026-12-22).**
+- [x] **12 E2E vermelhos já na `main` (69f59c2):** `excecoes` (3), `inicio` (1), `reversao` (3) e `shell` (5); em boa parte a regra `list` do axe com o toaster, além de texto e contagem de menu desatualizados. Os mesmos 12 falham com e sem a E1c. **Feito na X7 (2026-12-22).**
 
 ## Da X2 (2026-12-22)
 
@@ -43,5 +43,5 @@ Formato: `docs/agents/pendencias.md` do workspace (uma linha `- [ ]` por pendên
 - [x] **Busca da lista vai para a URL do Painel:** `irParaVisao` e `ir()` repassam `busca`, `grupo` e `pagina`; o painel não os usa, mas "Limpar filtros" aparece sem filtro visível. Manter só `aplicacaoIds` e `visao` ao ir para o Painel, e calcular `comFiltro` pelo que a visão usa.
 - [x] **Painel recarrega à toa:** na visão Painel, qualquer mudança em `queryParamMap` chama `painel.carregar`, mesmo quando só `busca` ou `pagina` mudam. Recarregar só se a visão ou os `aplicacaoIds` mudarem.
 - [x] **Rótulo "em fila" na célula do ocupante:** a API devolve `em-fila` para o Ambiente ocupado que tem outro Fluxo esperando, com o nome de quem ocupa; `painel-ambientes.component.ts` mostra "em fila — A" e parece que A está na fila. Rotular "ocupado · 1 em fila".
-- [ ] **Gráfico de colunas anuncia o dado três vezes:** o `aria-label` do `<svg role="group">` lista todas as semanas e valores, cada coluna `role="img"` repete o seu e a tabela `sr-only` traz tudo de novo. Deixar o `aria-label` do grupo só com o título e a tabela como equivalente textual.
-- [ ] **Voltar do Painel para a Lista perde a busca, a aba e a página:** no Painel `entregas.definir(consulta)` sobrescreve a consulta da lista com a da URL (só `aplicacaoId`). Guardar à parte a `ConsultaDaLista` e restaurar ao voltar, ou documentar na spec que perder é o desejado.
+- [x] **Gráfico de colunas anuncia o dado três vezes:** o `aria-label` do `<svg role="group">` lista todas as semanas e valores, cada coluna `role="img"` repete o seu e a tabela `sr-only` traz tudo de novo. Deixar o `aria-label` do grupo só com o título e a tabela como equivalente textual. **Feito na X7 (2026-12-22).**
+- [x] **Voltar do Painel para a Lista perde a busca, a aba e a página:** no Painel `entregas.definir(consulta)` sobrescreve a consulta da lista com a da URL (só `aplicacaoId`). Guardar à parte a `ConsultaDaLista` e restaurar ao voltar, ou documentar na spec que perder é o desejado. **Feito na X7 (2026-12-22).**

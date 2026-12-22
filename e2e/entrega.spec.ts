@@ -80,10 +80,8 @@ async function comEntrega(page: Page, flags: Record<string, boolean>, corpo: () 
   return chamadas;
 }
 
-/** `semToaster`: o `<ol>` do sonner (shared/ui, F0.5.3) tem filho que não é `<li>` e quebra a regra `list` quando há toast de erro; fora do escopo da E1b. */
-const semViolacoes = async (page: Page, semToaster = false) => {
+const semViolacoes = async (page: Page) => {
   const axe = new AxeBuilder({ page }).withTags(WCAG);
-  if (semToaster) axe.exclude('[data-sonner-toaster]');
   expect((await axe.analyze()).violations).toEqual([]);
 };
 
@@ -148,12 +146,12 @@ test.describe('@E1b Tela da Entrega', () => {
     await comEntrega(page, { E1b: true }, () => corpo);
     await page.goto(`/entregas/${ID}`);
     await expect(page.getByTestId('nao-encontrada')).toContainText('Entrega não encontrada ou sem acesso');
-    await semViolacoes(page, true);
+    await semViolacoes(page);
 
     corpo = { status: 500, json: { errors: [{ code: 'erro.interno', message: 'x', type: 'Failure' }] } };
     await page.reload();
     await expect(page.getByTestId('tentar-de-novo')).toBeVisible();
-    await semViolacoes(page, true);
+    await semViolacoes(page);
   });
 
   test('Features:E1b desligado cai em Não encontrado; "ver na auditoria" só com Features:X1', { tag: '@E1b' }, async ({ page }) => {

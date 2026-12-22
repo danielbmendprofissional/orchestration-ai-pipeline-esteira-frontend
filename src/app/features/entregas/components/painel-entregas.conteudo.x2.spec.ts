@@ -81,7 +81,7 @@ describe('[X2] conteúdo do painel de indicadores', () => {
 
   it('14: sem aguardandoVoce o cartão não aparece; tempo médio sem amostra mostra "—"', () => {
     const base = dados();
-    const el = montar(dados({ indicadores: { ...base.indicadores, aguardandoVoce: null, tempoMedioAteProducao: { horas: null, amostra: 0 } } }));
+    const el = montar(dados({ indicadores: { ...base.indicadores, aguardandoVoce: undefined, tempoMedioAteProducao: { horas: null, amostra: 0 } } }));
     expect(q(el, 'cartao-aguardando')).toBeNull();
     expect(q(el, 'cartao-tempo-medio')!.textContent).toContain('—');
     expect(q(el, 'cartao-tempo-medio')!.textContent).toContain('sem amostra');

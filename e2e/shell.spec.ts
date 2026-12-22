@@ -58,12 +58,14 @@ test.describe('sessão e shell', () => {
     await expect(menu).toContainText('mor');
   });
 
-  test('sem perfil o usuário abre /sem-acesso e vê no menu só o que não exige perfil', { tag: '@F0.5' }, async ({ page }) => {
+  test('sem perfil o usuário abre /sem-acesso e vê no menu só o que não exige perfil', { tag: ['@F0.5', '@X7'] }, async ({ page }) => {
     await comSessao(page, SEM_PAPEL);
+    await page.route('**/api/v1/aplicacoes/permissoes', (rota) => rota.fulfill({ json: { podeCriar: false, podeVer: false } }));
     await page.goto('/sem-acesso');
 
     await expect(page.getByRole('heading', { level: 1, name: 'Sem acesso' })).toBeVisible();
-    await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link')).toHaveCount(3); // marca + Início + Aplicações (o papel por Aplicação vem da API, não do `me`)
+    // marca + itens sem exigência: Aplicações (aplicacoes/03) e Exceções (entrega/04) são só de quem tem papel, que vem da API (`podeVer`), não do `me`.
+    await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link')).toHaveText(['Esteira', 'Início', 'Painel de Fatias', 'Auditoria']);
   });
 
   test('rota desconhecida mostra "não encontrado" dentro do shell', { tag: '@F0.5' }, async ({ page }) => {

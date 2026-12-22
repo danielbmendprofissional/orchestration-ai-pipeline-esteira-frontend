@@ -161,7 +161,7 @@ export class HotfixesPedidosComponent {
         h,
         chave,
         estado: rotuloDoEstadoDoHotfix(h.estado),
-        andamento: rotuloDaDecisaoEmAndamento(h.decisaoEmAndamento),
+        andamento: rotuloDaDecisaoEmAndamento(h.decisaoEmAndamento ?? null),
         executor: h.executor === 'agente' ? 'o agente' : h.executor === 'humano' ? 'uma pessoa' : null,
         quando: h.pedidoEm ? haQuanto(h.pedidoEm, agora) : null,
         travado: this.ocupados().has(chave) || !!h.decisaoEmAndamento,

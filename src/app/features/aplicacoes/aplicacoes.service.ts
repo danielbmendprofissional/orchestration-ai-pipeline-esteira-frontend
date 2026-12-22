@@ -397,7 +397,7 @@ export class AplicacoesService {
   }
 
   /** Cadastra um a um; o que já entrou fica no detalhe mesmo que um posterior falhe. */
-  async cadastrarProjetos(aplicacaoId: string, itens: { projetoGitLabId: number | string; stack: string }[]): Promise<ResultadoComando> {
+  async cadastrarProjetos(aplicacaoId: string, itens: { projetoGitLabId: number; stack: string }[]): Promise<ResultadoComando> {
     for (const item of itens) {
       try {
         this.incluirProjeto(await this.api.cadastrarProjeto(aplicacaoId, { projetoGitLabId: item.projetoGitLabId, stack: item.stack.trim() }));

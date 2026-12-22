@@ -11,7 +11,7 @@ const ENTREGA = '019a0000-0000-7000-8000-0000000003c0';
 const AGORA = '2026-12-22T10:00:00Z';
 const json = (corpo: unknown, status = 200, headers: Record<string, string> = {}) => ({ status, contentType: 'application/json', headers, body: JSON.stringify(corpo) });
 const semViolacoes = async (page: Page) => {
-  expect((await new AxeBuilder({ page }).withTags(WCAG).exclude('[data-sonner-toaster]').analyze()).violations).toEqual([]);
+  expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
 };
 
 const abertura: Esquemas['AberturaDto'] = {

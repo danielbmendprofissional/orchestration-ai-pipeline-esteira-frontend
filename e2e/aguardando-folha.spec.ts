@@ -13,7 +13,7 @@ const item = {
   id: ID, secao: 'decisoes', tipo: 'aprovar-etapa', titulo: 'Aprovar QA', referencia: 'Entrega #12', contexto: 'Valuto · 3 Fatias', evidencias: ['Gates verdes', '1 Exceção ativa'],
   aplicacao: APP, papel: 'Publicador', haMinutos: 125, link: `/aguardando#item=${ID}`, acoes: ['aprovar', 'reprovar'],
 };
-const entrega = { id: ENTREGA, fluxos: [{ id: 'f1', estado: 'em-andamento', etapas: [{ etapa: 'qa', estado: 'aguardando-aprovacao' }], fatias: [] }] };
+const entrega = { id: ENTREGA, fluxos: [{ id: 'f1', estado: 'em-andamento', etapas: [{ etapa: 'qa', estado: 'aguardando-aprovacao' }], fatias: [], permissoes: { podeAprovar: true, podeReprovar: true } }] };
 
 /** API simulada: a caixa tem o item até a decisão; o POST de aprovar tira o item da lista, como a recarga real. */
 async function comCaixa(page: Page) {
@@ -34,7 +34,7 @@ async function comCaixa(page: Page) {
 
 const semViolacoes = async (page: Page) => {
   await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => null))));
-  expect((await new AxeBuilder({ page }).withTags(WCAG).exclude('[data-sonner-toaster]').analyze()).violations).toEqual([]);
+  expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
 };
 
 test.describe('[E3b] Folha de decisão', () => {

@@ -53,7 +53,7 @@ async function comEntrega(page: Page, flags: Record<string, boolean>, dados: () 
 }
 
 const semViolacoes = async (page: Page) => {
-  expect((await new AxeBuilder({ page }).withTags(WCAG).exclude('[data-sonner-toaster]').analyze()).violations).toEqual([]);
+  expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
 };
 
 test.describe('@E3 Aprovações na tela da Entrega', () => {
