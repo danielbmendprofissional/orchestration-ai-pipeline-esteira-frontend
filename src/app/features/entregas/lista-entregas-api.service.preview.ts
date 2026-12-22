@@ -37,7 +37,7 @@ const ENTREGAS = [
   ].map((nome, i) =>
     item(5 + i, 'abertas', { nome, fatias: ['V' + (20 + i)], estado: 'em-andamento', fluxos: [fluxo('valuto-api', null, 'ornn')] }, 300 + i * 30),
   ),
-  item(3, 'concluidas', { nome: 'Correção de juros', estado: 'concluida', liberacao: 'liberada', fluxos: [fluxo('valuto-api', '3.4.1', 'oooo')] }, 2 * 1440),
+  item(3, 'concluidas', { nome: 'Correção de juros', tipo: 'hotfix', estado: 'concluida', liberacao: 'liberada', fluxos: [fluxo('valuto-api', '3.4.1', 'oooo')] }, 2 * 1440),
   item(4, 'canceladas', { nome: 'Exportação para ERP', aplicacao: PORTAL, estado: 'cancelada', fluxos: [fluxo('portal-api', '1.5.0', 'oonn')] }, 4 * 1440),
   item(14, 'canceladas', { nome: 'Extrato por categoria', aplicacao: PORTAL, estado: 'superada', fluxos: [fluxo('portal-web', '1.6.0', 'onnn', 'superado')] }, 6 * 1440),
 ];

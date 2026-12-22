@@ -59,7 +59,12 @@ const COLUNAS = 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_13rem_10rem_1rem]';
                 [routerLink]="['/entregas', l.id]"
               >
                 <span class="flex min-w-0 flex-col gap-0.5">
-                  <span data-testid="nome" class="font-semibold text-fg [overflow-wrap:anywhere]">{{ l.nome }}</span>
+                  <span class="flex flex-wrap items-center gap-2">
+                    <span data-testid="nome" class="font-semibold text-fg [overflow-wrap:anywhere]">{{ l.nome }}</span>
+                    @if (l.hotfix) {
+                      <span data-testid="marca-hotfix" class="inline-flex items-center rounded-full border border-line-strong bg-surface-2 px-2 py-0.5 text-2xs font-semibold text-fg-2">hotfix</span>
+                    }
+                  </span>
                   <span data-testid="aplicacao" class="text-xs text-fg-muted [overflow-wrap:anywhere]"><span class="sr-only">Aplicação: </span>{{ l.aplicacao }}</span>
                 </span>
                 <span class="flex min-w-0 flex-col gap-1.5">
@@ -111,6 +116,7 @@ export class EntregasListaComponent {
     const agora = new Date();
     return this.itens().map((e) => ({
       id: e.id,
+      hotfix: e.tipo === 'hotfix',
       nome: e.nome || e.fatias.join(', '),
       aplicacao: e.aplicacao.nome,
       fluxos: e.fluxos.map((f) => ({ projeto: f.projeto, versao: f.versao, passos: passosDoFluxo(f, e.liberacao) })),
