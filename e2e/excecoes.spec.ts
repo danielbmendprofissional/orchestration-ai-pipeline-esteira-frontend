@@ -30,6 +30,7 @@ const semente = (): Detalhe[] => [
   exc(2, { achadoTitulo: 'CVE crítica no Npgsql', achadoSeveridade: 'critica', aplicacaoId: PORTAL.id, aplicacaoNome: PORTAL.nome, tipo: 'risco-aceito', validaAte: dataEm(20) }),
   exc(3, { achadoTitulo: 'SQL montado com <script>alert(1)</script>', estado: 'ativa', vencendo: true, validaAte: dataEm(4), decididaPorNome: 'Daniel', decididaEm: AGORA.toISOString(), autoaprovacao: true, motivoDaDecisao: 'Único aprovador técnico disponível.' }),
   exc(4, { achadoTitulo: 'Deserialização insegura', estado: 'ativa', vencida: true, validaAte: dataEm(-8), achadoSeveridade: 'critica' }),
+  exc(6, { achadoTitulo: 'Segredo no log', estado: 'ativa', validaAte: dataEm(120) }),
   exc(5, { achadoTitulo: 'XSS refletido', estado: 'reprovada', decididaPorNome: 'Carla Mendes', decididaEm: AGORA.toISOString(), motivoDaDecisao: 'Tem correção simples.' }),
   ...Array.from({ length: 12 }, (_, i) => exc(10 + i, { achadoTitulo: `Pendente extra ${i + 1}`, validaAte: dataEm(100 + i) })),
 ];

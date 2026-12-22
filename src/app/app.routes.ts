@@ -105,12 +105,13 @@ export const routes: Routes = [
         ],
       },
       {
-        // Atrás do flag Features:E2b: desligado, a rota nem casa (nem o menu). Sem exigência de perfil: a API só devolve as Exceções
+        // Atrás do flag Features:E2b: desligado, a rota nem casa (nem o menu). O item de menu é de quem tem papel em alguma Aplicação ou é MOR
+        // (`podeVer`, com a A1b ligada). A rota não tem exigência de perfil: a API só devolve as Exceções
         // das Aplicações em que a pessoa tem papel (o MOR vê todas), então quem não tem papel vê a lista vazia. A gaveta mora na URL: /excecoes/:id.
         path: 'excecoes',
         canMatch: [featureGuard],
         title: 'Exceções — Esteira',
-        data: { menu: { rotulo: 'Exceções', icone: 'lucideShield' }, feature: 'E2b' } satisfies RotaData,
+        data: { menu: { rotulo: 'Exceções', icone: 'lucideShield' }, feature: 'E2b', featurePapel: 'A1b' } satisfies RotaData,
         children: [
           { path: '', loadComponent: () => import('./features/excecoes/pages/excecoes.page').then((m) => m.ExcecoesPage) },
           { path: ':id', loadComponent: () => import('./features/excecoes/pages/excecoes.page').then((m) => m.ExcecoesPage) },

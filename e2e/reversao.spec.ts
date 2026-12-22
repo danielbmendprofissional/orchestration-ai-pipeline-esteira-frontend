@@ -27,6 +27,9 @@ const ANTES = ['concluido', 'concluido', 'aguardando-aprovacao', 'nao-iniciado']
 const PRODUCAO = ['concluido', 'concluido', 'concluido', 'concluido'];
 const etapas = (estados: string[]) => ['abertura', 'qa', 'hml', 'prd'].map((n, i) => etapa(n, estados[i]));
 
+/** Sem alvo a leitura diz que não há para onde voltar e a confirmação fica bloqueada (entrega/11, critério 7). */
+const ALVO = { alvoDoRollback: { sha: '9d1e4c7a22b1', versao: null } };
+
 const semViolacoes = async (page: Page) => {
   await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => null))));
   const axe = new AxeBuilder({ page }).withTags(WCAG);
@@ -94,7 +97,7 @@ test.describe('@E6 Cancelamento e Rollback na tela da Entrega', () => {
 
   test('botões sem permissão ficam desativados com o motivo no title', { tag: '@E6' }, async ({ page }) => {
     await comEntrega(page, { E1b: true, E6: true }, () => entrega('em-andamento', [
-      fluxo('f1', 'valuto-api', etapas(PRODUCAO), permissoes({ motivoDeNaoPoder: { cancelar: 'acesso.papel-insuficiente', reverter: 'acesso.papel-insuficiente', voltarEntrega: 'acesso.papel-insuficiente' } })),
+      fluxo('f1', 'valuto-api', etapas(PRODUCAO), permissoes({ motivoDeNaoPoder: { cancelar: 'acesso.papel-insuficiente', cancelarEntrega: 'acesso.papel-insuficiente', reverter: 'acesso.papel-insuficiente', voltarEntrega: 'acesso.papel-insuficiente' } })),
     ]));
     await page.goto(`/entregas/${ID}`);
     for (const id of ['cancelar-entrega', 'voltar-entrega', 'cancelar-fluxo', 'rollback-fluxo']) {
@@ -109,7 +112,7 @@ test.describe('@E6 Cancelamento e Rollback na tela da Entrega', () => {
     const dados = () => entrega(pedido ? 'em-rollback' : 'em-andamento', [
       fluxo('f1', 'valuto-api', etapas(PRODUCAO), permissoes({ podeReverter: true }), pedido
         ? { estado: 'em-rollback', rollback: { estado: 'executando', shaAlvo: '9d1e4c7a22b1', motivo: 'quebrou o extrato em produção', por: 'Dev Esteira', contractIgnorado: false } }
-        : {}),
+        : ALVO),
     ]);
     const posts = await comEntrega(page, { E1b: true, E6: true }, dados, () => {
       pedido = true;
@@ -135,8 +138,8 @@ test.describe('@E6 Cancelamento e Rollback na tela da Entrega', () => {
 
   test('Voltar a Entrega: Fatia com contract bloqueia e o MOR segue mesmo assim com motivo próprio', { tag: '@E6' }, async ({ page }) => {
     const dados = () => entrega('em-andamento', [
-      fluxo('f1', 'valuto-frontend', etapas(PRODUCAO), permissoes({ podeVoltarEntrega: true, podeReverter: true })),
-      fluxo('f2', 'valuto-api', etapas(PRODUCAO), permissoes({ podeVoltarEntrega: true, podeReverter: true }), { fatias: [{ codigo: 'E7', comFlag: false, flagLigadoNoQaAteOProximoDeploy: false, comContract: true }] }),
+      fluxo('f1', 'valuto-frontend', etapas(PRODUCAO), permissoes({ podeVoltarEntrega: true, podeReverter: true }), ALVO),
+      fluxo('f2', 'valuto-api', etapas(PRODUCAO), permissoes({ podeVoltarEntrega: true, podeReverter: true }), { ...ALVO, fatias: [{ codigo: 'E7', comFlag: false, flagLigadoNoQaAteOProximoDeploy: false, comContract: true }] }),
     ]);
     const posts = await comEntrega(page, { E1b: true, E6: true }, dados);
     await page.goto(`/entregas/${ID}`);
