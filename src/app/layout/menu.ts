@@ -24,6 +24,8 @@ export function itensDeMenu(rotas: Routes, perfisDoUsuario: readonly string[],
     // Flag desligado (ou sem função de flags) esconde a rota e os filhos, como o `featureGuard` a barra.
     if (data.feature && !featureLigada(data.feature)) return [];
 
+    if (data.requer && !featureLigada(data.requer)) return [];
+
     // `featurePapel` ligado: só quem a API disse que pode ver (`podeVer`); o front só lê o booleano.
     if (data.featurePapel && featureLigada(data.featurePapel) && !podeVer()) return [];
 

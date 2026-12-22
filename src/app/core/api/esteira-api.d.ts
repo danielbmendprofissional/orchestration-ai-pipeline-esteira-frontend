@@ -1972,6 +1972,131 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/entregas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    grupo?: string;
+                    aplicacaoId?: string[];
+                    busca?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EntregaNaListaDto"][];
+                        "application/json": components["schemas"]["EntregaNaListaDto"][];
+                        "text/json": components["schemas"]["EntregaNaListaDto"][];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/entregas/contagens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    aplicacaoId?: string[];
+                    busca?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ContagensDeEntregaDto"];
+                        "application/json": components["schemas"]["ContagensDeEntregaDto"];
+                        "text/json": components["schemas"]["ContagensDeEntregaDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/entregas/{id}": {
         parameters: {
             query?: never;
@@ -6610,6 +6735,16 @@ export interface components {
             /** Format: int32 */
             baixa: number | string;
         };
+        ContagensDeEntregaDto: {
+            /** Format: int32 */
+            abertas: number | string;
+            /** Format: int32 */
+            concluidas: number | string;
+            /** Format: int32 */
+            canceladas: number | string;
+            /** Format: int32 */
+            todas: number | string;
+        };
         ContagensDeExcecaoDto: {
             /** Format: int32 */
             pendentes: number | string;
@@ -6640,6 +6775,31 @@ export interface components {
         DefinirPrazoLimpezaRequest: {
             /** Format: double */
             prazoDias?: null | number | string;
+        };
+        EntregaNaListaDto: {
+            /** Format: uuid */
+            id: string;
+            nome: null | string;
+            aplicacao: components["schemas"]["IdNomeDto"];
+            situacao: string;
+            estado: string;
+            vezDe: null | string;
+            /** Format: date-time */
+            atualizadaEm: string;
+            liberacao: null | string;
+            fatias: string[];
+            fluxos: components["schemas"]["FluxoNaListaDto"][];
+        };
+        EtapaNaListaDto: {
+            etapa: string;
+            estado: string;
+        };
+        FluxoNaListaDto: {
+            projeto: components["schemas"]["IdNomeDto"];
+            estado: string;
+            versao: null | string;
+            etapas: components["schemas"]["EtapaNaListaDto"][];
+            cancelado: boolean;
         };
         PrazoLimpezaDto: {
             /** Format: int32 */

@@ -13,6 +13,8 @@ export interface RotaData {
   featureAcoes?: string;
   /** Código de flag (`A1b`): com ele ligado, a rota e o item de menu só valem quando a API disse `podeVer`; desligado, vale a regra da fatia anterior. */
   featurePapel?: string;
+  /** Segunda flag sem a qual a rota não vale (E1c: a linha da lista abre a Entrega, da E1b). */
+  requer?: string;
 }
 
 /** Regra única de perfis, usada pelo `perfilGuard` e pelo menu: sem exigência libera; com exigência, vale ter um deles. */

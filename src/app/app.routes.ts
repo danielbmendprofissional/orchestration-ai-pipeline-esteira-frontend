@@ -60,6 +60,14 @@ export const routes: Routes = [
         loadComponent: () => import('./features/fatias/pages/fatias.page').then((m) => m.FatiasPage),
       },
       {
+        // Atrás do flag Features:E1c, e só com a E1b (a linha abre a Entrega): sem as duas, a rota nem casa nem há item de menu.
+        path: 'entregas',
+        canMatch: [featureGuard],
+        title: 'Entregas — Esteira',
+        data: { menu: { rotulo: 'Entregas', icone: 'lucidePackage' }, feature: 'E1c', requer: 'E1b' } satisfies RotaData,
+        loadComponent: () => import('./features/entregas/pages/entregas-lista.page').then((m) => m.EntregasListaPage),
+      },
+      {
         // Atrás do flag Features:E1a: desligado, a rota nem casa e a URL cai no Não encontrado. Antes de entregas/:id, senão "abrir" viraria id.
         // Item de menu só com a flag (o menu a esconde). O papel (Membro+) vem da API (`permissoes.podeAbrir`); sem ele a tela diz o motivo.
         path: 'entregas/abrir',
