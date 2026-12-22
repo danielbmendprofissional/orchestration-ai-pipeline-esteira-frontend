@@ -27,6 +27,7 @@ const TIPOS: Record<string, string> = {
         <a data-testid="cartao-aguardando" routerLink="/aguardando" class="block rounded-xl border border-line bg-surface-1 p-4 hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-ring">
           <h2 class="text-xs font-medium text-fg-muted">Aguardando você</h2>
           <p class="mt-1 text-2xl font-semibold text-brand-fg">{{ aguardando.total }}</p>
+          <p class="text-xs text-fg-muted">em todas as suas Aplicações</p>
           <p class="text-xs text-fg-muted">{{ porTipo() }}</p>
         </a>
       }

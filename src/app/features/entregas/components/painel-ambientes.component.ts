@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { AmbienteDoPainel, ProjetoDoPainel } from '../painel-entregas.tipos';
 
-const ESTADOS: Record<string, string> = { livre: 'livre', ocupado: 'ocupado', bloqueado: 'bloqueado', 'em-fila': 'em fila' };
+const ESTADOS: Record<string, string> = { livre: 'livre', ocupado: 'ocupado', bloqueado: 'bloqueado', 'em-fila': 'ocupado · em fila' };
 const COR: Record<string, string> = { ocupado: 'text-run-fg', bloqueado: 'text-bad-fg', 'em-fila': 'text-fg-2', livre: 'text-fg-muted' };
 
 /** Grade "Quem está em cada ambiente" (X2): Projeto × QA/HML/PRD. Estado sempre em texto; célula com Entrega abre `/entregas/<id>`. */

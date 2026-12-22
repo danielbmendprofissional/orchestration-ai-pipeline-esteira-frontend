@@ -148,4 +148,15 @@ describe('[X2] conteúdo do painel de indicadores', () => {
     expect(celulas[0].querySelector('a')!.getAttribute('href')).toBe(`/entregas/${ID_A}`);
     expect(celulas[5].querySelector('a')).toBeNull();
   });
+
+  it('14: a célula em-fila é o ocupante com outro Fluxo esperando: "ocupado · em fila" com o nome do ocupante', () => {
+    const celula = todos(montar(dados()), 'ambiente-celula')[1];
+    expect(celula.textContent).toContain('ocupado · em fila');
+    expect(celula.textContent).toContain('Pix');
+    expect(celula.querySelector('span')!.textContent!.trim()).toBe('ocupado · em fila');
+  });
+
+  it('11: o cartão Aguardando você diz que o número é de todas as suas Aplicações (ignora o filtro)', () => {
+    expect(q(montar(dados()), 'cartao-aguardando')!.textContent).toContain('em todas as suas Aplicações');
+  });
 });
