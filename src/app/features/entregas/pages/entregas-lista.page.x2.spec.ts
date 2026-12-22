@@ -55,7 +55,7 @@ describe('[X2] alternância Lista | Painel em /entregas', () => {
 
   const painelReqs = () => http.match((r) => r.url === '/api/v1/entregas/painel');
   const listaReqs = () => http.match((r) => r.url === '/api/v1/entregas');
-  const abas = () => todos('[role="tablist"] [role="tab"]');
+  const abas = () => todos('[data-testid="visao"]');
   const aba = (nome: string) => abas().find((b) => texto(b) === nome)!;
 
   async function responderPainel(corpo: PainelDeEntregas = PAINEL) {
@@ -66,7 +66,7 @@ describe('[X2] alternância Lista | Painel em /entregas', () => {
   describe('critério 4: flag', () => {
     it('sem X2 não há alternância e ?visao=painel cai na Lista, sem chamar o painel', async () => {
       await abrir('/entregas?visao=painel', ['E1b', 'E1c']);
-      expect(q('[role="tablist"]')).toBeNull();
+      expect(q('[data-testid="visao"]')).toBeNull();
       expect(q('[data-testid="painel-entregas"]')).toBeNull();
       expect(painelReqs()).toEqual([]);
       expect(listaReqs().length).toBe(1);
@@ -74,10 +74,10 @@ describe('[X2] alternância Lista | Painel em /entregas', () => {
 
     it('com X2 a alternância tem Lista e Painel, e a Lista é o padrão', async () => {
       await abrir('/entregas');
-      expect(q('[role="tablist"]')).not.toBeNull();
+      expect(q('[data-testid="visao"]')).not.toBeNull();
       expect(abas().map(texto)).toEqual(['Lista', 'Painel']);
-      expect(aba('Lista').getAttribute('aria-selected')).toBe('true');
-      expect(aba('Painel').getAttribute('aria-selected')).toBe('false');
+      expect(aba('Lista').getAttribute('aria-pressed')).toBe('true');
+      expect(aba('Painel').getAttribute('aria-pressed')).toBe('false');
       expect(painelReqs()).toEqual([]);
     });
   });
@@ -90,7 +90,7 @@ describe('[X2] alternância Lista | Painel em /entregas', () => {
       await estavel();
 
       expect(url()).toBe('/entregas?visao=painel');
-      expect(aba('Painel').getAttribute('aria-selected')).toBe('true');
+      expect(aba('Painel').getAttribute('aria-pressed')).toBe('true');
       expect(painelReqs().length).toBe(1);
       expect(q('est-entregas-lista')).toBeNull();
     });
@@ -108,7 +108,7 @@ describe('[X2] alternância Lista | Painel em /entregas', () => {
 
     it('recarregar a URL restaura a visão e as Aplicações: o painel é pedido com aplicacaoId repetido', async () => {
       await abrir(`/entregas?visao=painel&aplicacaoId=${VALUTO}&aplicacaoId=${PORTAL}`);
-      expect(aba('Painel').getAttribute('aria-selected')).toBe('true');
+      expect(aba('Painel').getAttribute('aria-pressed')).toBe('true');
       const reqs = painelReqs();
       expect(reqs.length).toBe(1);
       expect(reqs[0].request.params.getAll('aplicacaoId')).toEqual([VALUTO, PORTAL]);

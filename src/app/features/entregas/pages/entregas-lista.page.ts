@@ -68,9 +68,9 @@ const VISOES: { id: VisaoDasEntregas; rotulo: string }[] = [
       }
 
       @if (comPainel) {
-        <div role="tablist" aria-label="Visão das Entregas" class="flex items-center gap-2">
+        <div role="group" aria-label="Visão das Entregas" class="flex items-center gap-2">
           @for (v of visoes; track v.id) {
-            <button type="button" role="tab" data-testid="visao" [class]="chip" [attr.aria-selected]="visao() === v.id" (click)="irParaVisao(v.id)">{{ v.rotulo }}</button>
+            <button type="button" data-testid="visao" [class]="chip" [attr.aria-pressed]="visao() === v.id" (click)="irParaVisao(v.id)">{{ v.rotulo }}</button>
           }
         </div>
       }
