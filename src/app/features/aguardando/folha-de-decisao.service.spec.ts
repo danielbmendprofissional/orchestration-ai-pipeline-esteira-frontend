@@ -13,7 +13,7 @@ const item = (id: string, extra: Partial<ItemDaCaixa> = {}): ItemDaCaixa => ({
 
 describe('[E3b] FolhaDeDecisaoService', () => {
   const decisoes = signal<ItemDaCaixa[]>([]);
-  const caixa = { decisoes, paraCorrigir: signal<ItemDaCaixa[]>([]), paraAcompanhar: signal<ItemDaCaixa[]>([]), carregar: vi.fn(async () => undefined) };
+  const caixa = { decisoes, paraCorrigir: signal<ItemDaCaixa[]>([]), paraAcompanhar: signal<ItemDaCaixa[]>([]), carregar: vi.fn(async () => undefined), falhou: signal(false) };
   const decisao = { decidir: vi.fn() };
   const router = { navigate: vi.fn(async () => true) };
   let s: FolhaDeDecisaoService;
@@ -21,7 +21,7 @@ describe('[E3b] FolhaDeDecisaoService', () => {
   beforeEach(() => {
     decisoes.set([item('aprovar-etapa:e1:qa'), item('hotfix-pronto:a1:77', { tipo: 'hotfix-pronto', acoes: ['abrir-entrega'] })]);
     caixa.paraCorrigir.set([]); caixa.paraAcompanhar.set([]);
-    caixa.carregar.mockClear(); decisao.decidir.mockReset(); router.navigate.mockClear();
+    caixa.falhou.set(false); caixa.carregar.mockClear(); decisao.decidir.mockReset(); router.navigate.mockClear();
     TestBed.configureTestingModule({
       providers: [{ provide: AguardandoService, useValue: caixa }, { provide: AguardandoDecisaoService, useValue: decisao }, { provide: Router, useValue: router }],
     });
@@ -39,6 +39,14 @@ describe('[E3b] FolhaDeDecisaoService', () => {
     s.abrirPorLink('aprovar-etapa:outra:qa');
     expect(s.item()).toBeNull();
     expect(s.jaDecidida()).toBe(true);
+  });
+
+  it('caixa que não carregou (API fora do ar) não diz "já decidida": a tela só mostra o erro de carga', () => {
+    caixa.falhou.set(true);
+    caixa.decisoes.set([]);
+    s.abrirPorLink('aprovar-etapa:e1:qa');
+    expect(s.item()).toBeNull();
+    expect(s.jaDecidida()).toBe(false);
   });
 
   it('decisão feita fecha a folha e recarrega a caixa', async () => {

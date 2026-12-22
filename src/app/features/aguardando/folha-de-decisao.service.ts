@@ -51,6 +51,7 @@ export class FolhaDeDecisaoService {
   abrirPorLink(id: string): void {
     const item = [...this.caixa.decisoes(), ...this.caixa.paraCorrigir(), ...this.caixa.paraAcompanhar()].find((i) => i.id === id);
     if (item) this.abrir(item);
+    else if (this.caixa.falhou()) return; // sem caixa lida não dá para saber: a tela já mostra o erro de carga
     else {
       this.item$.set(null);
       this.erro$.set(null);
