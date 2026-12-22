@@ -34,3 +34,4 @@ Formato: `docs/agents/pendencias.md` do workspace (uma linha `- [ ]` por pendên
 
 - [ ] **Toast global reprova a regra `list` do axe:** `ol[data-sonner-toaster]` tem filho que não é `<li>`; os E2E excluem o toaster da varredura. Corrigir em `shared/ui` (sonner).
 - [ ] **Regeneração de `esteira-api.d.ts` quebra o build:** colisão de schemas no OpenAPI (ex.: `FatiaDoPainel.liberacao` perde campos, `number` vira `number | string`); na E1c os paths da lista foram enxertados à mão. Corrigir os nomes de schema na `esteira-api` e regenerar.
+- [ ] **12 E2E vermelhos já na `main` (69f59c2):** `excecoes` (3), `inicio` (1), `reversao` (3) e `shell` (5); em boa parte a regra `list` do axe com o toaster, além de texto e contagem de menu desatualizados. Os mesmos 12 falham com e sem a E1c.
