@@ -58,7 +58,7 @@ test.describe('sessão e shell', () => {
     await expect(menu).toContainText('mor');
   });
 
-  test('sem perfil o usuário abre /sem-acesso e vê no menu só o que não exige perfil', { tag: '@F0.5' }, async ({ page }) => {
+  test('sem perfil o usuário abre /sem-acesso e vê no menu só o que não exige perfil', { tag: ['@F0.5', '@X7'] }, async ({ page }) => {
     await comSessao(page, SEM_PAPEL);
     await page.route('**/api/v1/aplicacoes/permissoes', (rota) => rota.fulfill({ json: { podeCriar: false, podeVer: false } }));
     await page.goto('/sem-acesso');
