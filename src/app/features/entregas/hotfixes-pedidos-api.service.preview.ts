@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unused-vars -- o preview ignora os argumentos: a assinatura é a do serviço real */
 import { Injectable } from '@angular/core';
-import type { AcoesPedidas, HotfixPedido, ListaDeHotfixesPedidos } from './hotfixes-pedidos.tipos';
+import type { AcoesPedidas, HotfixPedido, HotfixPedidoCriado, ListaDeHotfixesPedidos, PedidoDeHotfix } from './hotfixes-pedidos.tipos';
 
 /**
  * Hotfixes pedidos falsos do build `preview` (ADR-0022), tipados pelo contrato. Os três estados do pedido; as decisões só respondem 202
@@ -35,6 +35,10 @@ const PEDIDOS: HotfixPedido[] = [
 export class HotfixesPedidosApiService {
   listar(): Promise<ListaDeHotfixesPedidos> {
     return Promise.resolve({ itens: PEDIDOS, avisos: [] });
+  }
+
+  pedir(_aplicacaoId: string, pedido: PedidoDeHotfix): Promise<HotfixPedidoCriado> {
+    return Promise.resolve({ issue: 154, linkIssue: '#', projetoId: pedido.projetoId ?? '', motivo: pedido.motivo ?? '', executor: pedido.executor ?? 'agente' });
   }
 
   aprovar(_aplicacaoId: string, _issue: number | string, _motivo: string | null): Promise<AcoesPedidas> {

@@ -37,9 +37,14 @@ const MAXIMO_RECENTES = 5;
     <section data-testid="entregas-page" class="flex flex-col gap-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <h1 class="text-3xl font-semibold tracking-tight text-fg">Entregas</h1>
-        @if (temPainelDeFatias) {
-          <a hlmBtn data-testid="escolher-fatias" routerLink="/fatias">Escolher Fatias</a>
-        }
+        <div class="flex flex-wrap items-center gap-2">
+          @if (comHotfixes) {
+            <a hlmBtn variant="outline" data-testid="pedir-hotfix" routerLink="/entregas/pedir-hotfix">Pedir hotfix</a>
+          }
+          @if (temPainelDeFatias) {
+            <a hlmBtn data-testid="escolher-fatias" routerLink="/fatias">Escolher Fatias</a>
+          }
+        </div>
       </div>
 
       @if (comHotfixes) {

@@ -9,4 +9,6 @@ export type PermissoesDoHotfixPedido = Esquemas['PermissoesDoHotfixDto'];
 export type AvisoDeHotfixPedido = Esquemas['AvisoDaListaDeHotfixDto'];
 export type ListaDeHotfixesPedidos = Esquemas['ListaDeHotfixesDto'];
 export type AcoesPedidas = Esquemas['AcoesPedidasDto'];
+export type PedidoDeHotfix = Esquemas['PedirHotfixRequest'];
+export type HotfixPedidoCriado = Omit<Esquemas['HotfixPedidoDto'], 'linkIssue' | 'issue'> & { issue: number; linkIssue: string | null };
 export type DecisaoDeHotfix = 'aprovar' | 'reprovar' | 'reabrir';

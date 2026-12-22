@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import type { AcoesPedidas, HotfixPedido, ListaDeHotfixesPedidos } from './hotfixes-pedidos.tipos';
+import type { AcoesPedidas, HotfixPedido, HotfixPedidoCriado, ListaDeHotfixesPedidos, PedidoDeHotfix } from './hotfixes-pedidos.tipos';
 
 const SEM_PERMISSAO = { podeAprovar: false, podeReprovar: false, podeReabrir: false, podeAbrirEntrega: false, autoaprovacao: false };
 const aplicacao = (id: string) => `/api/v1/aplicacoes/${encodeURIComponent(id)}/hotfixes`;
@@ -25,6 +25,12 @@ export class HotfixesPedidosApiService {
       ),
       avisos: corpo.avisos ?? [],
     };
+  }
+
+  /** Pede o hotfix: a Esteira cria a issue no workspace. 200 com o número e o link (a API omite o link nulo). */
+  async pedir(aplicacaoId: string, pedido: PedidoDeHotfix): Promise<HotfixPedidoCriado> {
+    const c = await firstValueFrom(this.http.post<HotfixPedidoCriado>(aplicacao(aplicacaoId), pedido));
+    return { ...c, issue: Number(c.issue), linkIssue: c.linkIssue ?? null };
   }
 
   /** Aprova a MR `hotfix/*`. O motivo só vai na autoaprovação do MOR. 202. */
