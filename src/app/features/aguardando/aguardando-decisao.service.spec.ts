@@ -64,6 +64,35 @@ describe('[E3b] AguardandoDecisaoService', () => {
     expect(entregas.confirmar).toHaveBeenCalledWith(ENTREGA, 'f1', null);
   });
 
+  it('com dois Fluxos esperando a mesma Etapa, aprovar e reprovar valem para os dois', async () => {
+    const dois = {
+      id: ENTREGA,
+      fluxos: [
+        { id: 'f1', estado: 'em-andamento', etapas: [{ etapa: 'qa', estado: 'aguardando-aprovacao' }], fatias: [] },
+        { id: 'f2', estado: 'em-andamento', etapas: [{ etapa: 'qa', estado: 'aguardando-aprovacao' }], fatias: [] },
+        { id: 'f3', estado: 'em-andamento', etapas: [{ etapa: 'qa', estado: 'concluido' }], fatias: [] },
+      ],
+    };
+    entregas.obter.mockResolvedValue(dois);
+    expect(await s.decidir(item('aprovar-etapa', `${ENTREGA}:qa`), 'aprovar', '')).toEqual({ resultado: 'feita' });
+    expect(entregas.aprovar.mock.calls.map((c) => c[1])).toEqual(['f1', 'f2']);
+
+    await s.decidir(item('aprovar-etapa', `${ENTREGA}:qa`), 'reprovar', 'falta teste');
+    expect(entregas.reprovar.mock.calls.map((c) => c[1])).toEqual(['f1', 'f2']);
+  });
+
+  it('com dois Fluxos com a produção por confirmar, confirma os dois', async () => {
+    entregas.obter.mockResolvedValue({
+      id: ENTREGA,
+      fluxos: [
+        { id: 'f1', estado: 'em-andamento', etapas: [{ etapa: 'prd', estado: 'concluido', confirmadaEm: null }], fatias: [] },
+        { id: 'f2', estado: 'em-andamento', etapas: [{ etapa: 'prd', estado: 'concluido', confirmadaEm: null }], fatias: [] },
+      ],
+    });
+    await s.decidir(item('confirmar-producao', ENTREGA), 'confirmar', '');
+    expect(entregas.confirmar.mock.calls.map((c) => c[1])).toEqual(['f1', 'f2']);
+  });
+
   it('produção já confirmada vira "já decidida"', async () => {
     entregas.obter.mockResolvedValue(entrega([{ etapa: 'prd', estado: 'concluido', confirmadaEm: '2026-12-20T10:00:00Z' }]));
     expect(await s.decidir(item('confirmar-producao', ENTREGA), 'confirmar', '')).toEqual({ resultado: 'ja-decidida' });

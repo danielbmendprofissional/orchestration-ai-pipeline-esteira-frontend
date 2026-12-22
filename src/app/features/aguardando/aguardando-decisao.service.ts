@@ -58,18 +58,21 @@ export class AguardandoDecisaoService {
 
   private async etapa(entregaId: string, etapa: string, acao: AcaoDaFolha, motivo: string): Promise<ResultadoDaDecisao> {
     const entrega = await this.entregas.obter(entregaId);
-    const fluxo = entrega.fluxos.find((f) => f.etapas.some((e) => e.etapa === etapa && e.estado === 'aguardando-aprovacao'));
-    if (!fluxo) return JA_DECIDIDA;
-    if (acao === 'reprovar') await this.entregas.reprovar(entregaId, fluxo.id, etapa, motivo);
-    else await this.entregas.aprovar(entregaId, fluxo.id, etapa, motivo || null);
+    // O item é da Entrega e da Etapa, não de um Fluxo: a decisão vale para todos os Fluxos que ainda esperam essa Etapa.
+    const fluxos = entrega.fluxos.filter((f) => f.etapas.some((e) => e.etapa === etapa && e.estado === 'aguardando-aprovacao'));
+    if (!fluxos.length) return JA_DECIDIDA;
+    for (const fluxo of fluxos) {
+      if (acao === 'reprovar') await this.entregas.reprovar(entregaId, fluxo.id, etapa, motivo);
+      else await this.entregas.aprovar(entregaId, fluxo.id, etapa, motivo || null);
+    }
     return { resultado: 'feita' };
   }
 
   private async confirmar(entregaId: string, motivo: string): Promise<ResultadoDaDecisao> {
     const entrega = await this.entregas.obter(entregaId);
-    const fluxo = entrega.fluxos.find((f) => f.etapas.some((e) => e.etapa === 'prd' && !e.confirmadaEm));
-    if (!fluxo) return JA_DECIDIDA;
-    await this.entregas.confirmar(entregaId, fluxo.id, motivo || null);
+    const fluxos = entrega.fluxos.filter((f) => f.etapas.some((e) => e.etapa === 'prd' && !e.confirmadaEm));
+    if (!fluxos.length) return JA_DECIDIDA;
+    for (const fluxo of fluxos) await this.entregas.confirmar(entregaId, fluxo.id, motivo || null);
     return { resultado: 'feita' };
   }
 
