@@ -2,7 +2,14 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { RouterLink } from '@angular/router';
 import type { IndicadoresDoPainel } from '../painel-entregas.tipos';
 
-const TIPOS: Record<string, string> = { aprovacao: 'aprovação', 'fatia-em-revisao': 'Fatia em revisão', excecao: 'Exceção', liberacao: 'Liberação' };
+const TIPOS: Record<string, string> = {
+  'aprovar-fatia': 'Fatia em revisão',
+  'hotfix-pronto': 'Hotfix pronto',
+  'confirmar-producao': 'Confirmar produção',
+  'aprovar-etapa': 'Etapa para aprovar',
+  'aprovar-excecao': 'Exceção',
+  'liberar-fatias': 'Liberar Fatias',
+};
 
 /** Quatro cartões do painel (X2). "Aguardando você" só existe quando a API devolve `aguardandoVoce` (E3b ligada). */
 @Component({

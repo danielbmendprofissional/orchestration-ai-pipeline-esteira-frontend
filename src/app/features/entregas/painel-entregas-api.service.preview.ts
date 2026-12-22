@@ -39,7 +39,7 @@ export class PainelDeEntregasApiService {
     return Promise.resolve({
       indicadores: {
         abertas: { total: ambientes.length ? 13 : 0, aplicacoes: new Set(ambientes.map((a) => a.aplicacao.id)).size },
-        aguardandoVoce: { total: 3, porTipo: [{ tipo: 'aprovacao', total: 2 }, { tipo: 'fatia-em-revisao', total: 1 }] },
+        aguardandoVoce: { total: 3, porTipo: [{ tipo: 'aprovar-etapa', total: 2 }, { tipo: 'aprovar-fatia', total: 1 }] },
         bloqueadasOuComFalha: { total: bloqueadas.length, entregas: bloqueadas },
         tempoMedioAteProducao: { horas: 52.5, amostra: 9 },
       },

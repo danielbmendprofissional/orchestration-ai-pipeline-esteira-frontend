@@ -10,7 +10,7 @@ const semanas = ['2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23', '2026-1
 const dados = (over: Partial<PainelDeEntregas> = {}): PainelDeEntregas => ({
   indicadores: {
     abertas: { total: 9, aplicacoes: 2 },
-    aguardandoVoce: { total: 2, porTipo: [{ tipo: 'aprovacao', total: 2 }] },
+    aguardandoVoce: { total: 2, porTipo: [{ tipo: 'aprovar-etapa', total: 2 }] },
     bloqueadasOuComFalha: {
       total: 4,
       entregas: [{ id: ID_A, nome: 'Cadastro de cartões', motivo: 'Gate bloqueou' }, { id: ID_B, nome: 'Outra', motivo: 'x' }, { id: 'c', nome: 'Terceira', motivo: 'x' }],
@@ -55,6 +55,15 @@ describe('[X2] conteúdo do painel de indicadores', () => {
     expect(q(el, 'cartao-bloqueadas')!.textContent).toContain('4');
     expect(todos(el, 'bloqueada-link').map((a) => a.textContent!.trim())).toEqual(['Cadastro de cartões', 'Outra', 'Terceira']);
     expect(q(el, 'cartao-tempo-medio')!.textContent).toContain('2,2 dias');
+  });
+
+  it('14: Aguardando você rotula os tipos reais da caixa da E3b, sem mostrar o código bruto', () => {
+    const base = dados();
+    const tipos = ['aprovar-fatia', 'hotfix-pronto', 'confirmar-producao', 'aprovar-etapa', 'aprovar-excecao', 'liberar-fatias'];
+    const el = montar(dados({ indicadores: { ...base.indicadores, aguardandoVoce: { total: 6, porTipo: tipos.map((tipo) => ({ tipo, total: 1 })) } } }));
+    const texto = q(el, 'cartao-aguardando')!.textContent!;
+    for (const tipo of tipos) expect(texto).not.toContain(tipo);
+    expect(texto).toContain('Fatia em revisão');
   });
 
   it('14: sem aguardandoVoce o cartão não aparece; tempo médio sem amostra mostra "—"', () => {

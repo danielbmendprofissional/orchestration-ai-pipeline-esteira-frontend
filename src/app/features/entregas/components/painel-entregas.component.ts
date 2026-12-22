@@ -7,9 +7,8 @@ import { PainelTempoEtapasComponent } from './painel-tempo-etapas.component';
 import type { EstadoDoPainel, PainelDeEntregas } from '../painel-entregas.tipos';
 
 /**
- * Visão Painel de `/entregas` (X2), só os estados: carregando, sem dado, erro (com "Tentar de novo") e ok, com o botão "Atualizar".
- * O conteúdo do estado `ok` (cartões, gráficos SVG, tempo por Etapa, grade de Ambientes) é da X2.5: ocupa `painel-ok`, que já
- * recebe os `dados` prontos. Só `input()`/`output()`.
+ * Visão Painel de `/entregas` (X2): carregando, sem dado, erro (com "Tentar de novo") e ok (cartões, gráficos SVG,
+ * tempo por Etapa e grade de Ambientes), com o botão "Atualizar". Só `input()`/`output()`.
  */
 @Component({
   selector: 'est-painel-entregas',
