@@ -1,0 +1,56 @@
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { haQuanto, rotaDoItem } from '../aguardando.apresentacao';
+import type { ItemDaCaixa } from '../aguardando.tipos';
+
+/** Uma seção da caixa (h2 + linhas). Burra: só recebe os itens. Status é texto (o título da seção e o aviso), nunca só cor. */
+@Component({
+  selector: 'est-aguardando-secao',
+  imports: [RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    @if (itens().length) {
+      <section class="flex flex-col gap-2" [attr.aria-labelledby]="idDoTitulo()">
+        <div class="flex items-baseline gap-2">
+          <h2 [id]="idDoTitulo()" class="text-fg text-xl font-semibold tracking-tight">{{ titulo() }}</h2>
+          <span class="text-fg-muted" aria-label="{{ itens().length }} itens">({{ itens().length }})</span>
+        </div>
+        <ul class="flex flex-col gap-2">
+          @for (item of itens(); track item.id) {
+            <li data-testid="aguardando-item" class="border-line bg-surface flex flex-col gap-1.5 rounded-lg border p-4">
+              <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <a
+                  class="text-fg font-medium underline-offset-2 hover:underline"
+                  [routerLink]="rota(item).caminho"
+                  [queryParams]="rota(item).queryParams"
+                  >{{ item.titulo }}</a
+                >
+                <span class="text-fg-muted text-sm">{{ haQuanto(item.haMinutos) }}</span>
+              </div>
+              <p class="text-fg-muted text-sm">{{ item.referencia }} · {{ item.contexto }}</p>
+              @if (item.evidencias.length) {
+                <ul class="text-fg-muted flex flex-wrap gap-x-4 gap-y-0.5 text-sm" aria-label="Evidências">
+                  @for (evidencia of item.evidencias; track $index) {
+                    <li>{{ evidencia }}</li>
+                  }
+                </ul>
+              }
+              <p class="text-fg-muted text-sm">{{ item.aplicacao.nome }} · Papel: {{ item.papel }}</p>
+              @if (item.aviso) {
+                <p class="text-sm font-medium" role="note"><span class="sr-only">Aviso: </span>{{ item.aviso }}</p>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  `,
+})
+export class AguardandoSecaoComponent {
+  readonly titulo = input.required<string>();
+  readonly idDoTitulo = input.required<string>();
+  readonly itens = input.required<readonly ItemDaCaixa[]>();
+
+  protected readonly haQuanto = haQuanto;
+  protected readonly rota = rotaDoItem;
+}

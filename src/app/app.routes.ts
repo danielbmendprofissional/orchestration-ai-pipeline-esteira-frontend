@@ -117,6 +117,15 @@ export const routes: Routes = [
         ],
       },
       {
+        // Atrás do flag Features:E3b: desligado, a rota nem casa (nem o item de menu nem o contador). Sem exigência de perfil: a API só devolve
+        // o que é das Aplicações da pessoa. A folha de decisão (`#item=<id>`) é da E3b.6.
+        path: 'aguardando',
+        canMatch: [featureGuard],
+        title: 'Aguardando você — Esteira',
+        data: { menu: { rotulo: 'Aguardando você', icone: 'lucideInbox' }, feature: 'E3b' } satisfies RotaData,
+        loadComponent: () => import('./features/aguardando/pages/aguardando.page').then((m) => m.AguardandoPage),
+      },
+      {
         path: 'sem-acesso',
         title: 'Sem acesso — Esteira',
         loadComponent: () => import('./layout/pages/sem-acesso.page').then((m) => m.SemAcessoPage),

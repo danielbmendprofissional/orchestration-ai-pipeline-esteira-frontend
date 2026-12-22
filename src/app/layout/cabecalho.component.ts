@@ -6,7 +6,7 @@ import { HlmDropdownMenuImports } from '@spartan-ng/helm/dropdown-menu';
 import type { UsuarioLogado } from '../core/auth/auth-api.service';
 import { ICONES_DO_SHELL } from './icones';
 
-/** Cabeçalho: selo do ambiente e menu do usuário (nome, e-mail, perfis, Sair). Sem sino: avisos são da E3b. */
+/** Cabeçalho: selo do ambiente e menu do usuário (nome, e-mail, perfis, Sair). */
 @Component({
   selector: 'est-cabecalho',
   imports: [HlmBadge, HlmButtonImports, HlmDropdownMenuImports, NgIcon],

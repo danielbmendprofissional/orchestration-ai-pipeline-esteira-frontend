@@ -40,6 +40,10 @@ import type { ItemMenu } from './menu';
             >
               <ng-icon [name]="item.icone" size="16" aria-hidden="true" />
               <span class="sr-only rail:not-sr-only">{{ item.rotulo }}</span>
+              @if (contadores()[item.caminho]; as total) {
+                <span data-testid="contador-menu" aria-hidden="true" class="bg-brand rounded-full px-1.5 text-xs font-semibold text-white rail:ml-auto">{{ total }}</span>
+                <span class="sr-only">{{ total }} {{ total === 1 ? 'decisão' : 'decisões' }}</span>
+              }
             </a>
           </li>
         }
@@ -49,4 +53,6 @@ import type { ItemMenu } from './menu';
 })
 export class MenuLateralComponent {
   readonly itens = input.required<ItemMenu[]>();
+  /** Número ao lado do item, por caminho (E3b: decisões esperando a pessoa); zero ou ausente não aparece. */
+  readonly contadores = input<Record<string, number>>({});
 }

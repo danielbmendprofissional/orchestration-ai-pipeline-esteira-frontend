@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injector, computed, inject } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/auth/auth.service';
 import { AppConfigService } from '../core/config/app-config.service';
 import { FeatureFlagsService } from '../core/config/feature-flags.service';
+import { AguardandoContadorService } from '../features/aguardando/aguardando-contador.service';
 import { AplicacoesService } from '../features/aplicacoes/aplicacoes.service';
 import { CabecalhoComponent } from './cabecalho.component';
 import { MenuLateralComponent } from './menu-lateral.component';
@@ -24,7 +25,7 @@ import { itensDeMenu } from './menu';
       >Pular para o conteúdo</a
     >
     <div class="grid min-h-dvh grid-cols-1 md:grid-cols-[4rem_minmax(0,1fr)] rail:grid-cols-[15rem_minmax(0,1fr)]">
-      <est-menu-lateral [itens]="itens()" />
+      <est-menu-lateral [itens]="itens()" [contadores]="contadores()" />
       <div class="flex min-w-0 flex-col">
         @if (auth.usuario(); as usuario) {
           <est-cabecalho [ambiente]="ambiente" [usuario]="usuario" (sair)="auth.sair()" />
@@ -50,7 +51,12 @@ export class ShellComponent {
 
   protected readonly itens = computed(() => itensDeMenu(this.router.config, this.auth.usuario()?.perfis ?? [], (codigo) => this.flags.isEnabled(codigo), () => this.aplicacoes.podeVer()));
 
+  /** E3b: o contador só existe com a flag ligada (desligada, nem o serviço nem a consulta nascem). */
+  private readonly contador = this.flags.isEnabled('E3b') ? inject(Injector).get(AguardandoContadorService) : null;
+  protected readonly contadores = computed((): Record<string, number> => { const c = this.contador; return c ? { '/aguardando': c.decisoes() } : {}; });
+
   constructor() {
+    if (this.contador) void this.contador.iniciar();
     // A1b: o menu espera o `podeVer` da API (lido uma vez, depois do login); o guard da rota lê o mesmo valor.
     if (this.flags.isEnabled('A1b')) void this.aplicacoes.podeVerAplicacoes();
   }
