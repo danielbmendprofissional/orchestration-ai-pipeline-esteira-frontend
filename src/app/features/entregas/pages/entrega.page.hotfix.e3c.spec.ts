@@ -83,11 +83,20 @@ describe('[E3c] EntregaPage · Entrega de hotfix', () => {
     expect(q('liberacao-secao')).toBeNull();
   });
 
-  it('falha ao ler o pedido: a Entrega aparece sem a caixa Correção', async () => {
+  it('falha ao ler os pedidos: a Correção vem da leitura da Entrega, só sem a MR', async () => {
     hotfixes.listar.mockRejectedValue(new Error('x'));
-    await montar(entrega());
+    await montar(entrega({ hotfix: { issue: 151, motivo: 'Erro 500 no extrato' } }));
     expect(q('cabecalho')).not.toBeNull();
-    expect(q('correcao')).toBeNull();
+    expect(q('correcao')!.textContent).toContain('Erro 500 no extrato');
+    expect(q('correcao-issue')!.textContent).toContain('#151');
+    expect(q('correcao-mr')).toBeNull();
+  });
+
+  it('Entrega concluída some da lista de pedidos: a Correção continua, com motivo e issue da leitura (critério 27)', async () => {
+    hotfixes.listar.mockResolvedValue({ itens: [], avisos: [] });
+    await montar(entrega({ hotfix: { issue: 151, motivo: 'Erro 500 no extrato' } }));
+    expect(q('correcao')!.textContent).toContain('Erro 500 no extrato');
+    expect(q('correcao-issue')!.textContent).toContain('#151');
   });
 
   it('Entrega normal: sem marca, sem "sem Fatias", sem Correção e não lê os pedidos', async () => {

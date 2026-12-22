@@ -348,10 +348,16 @@ export class EntregaPage implements OnDestroy {
   private readonly pedidos = inject(HotfixesPedidosService);
   /** A leitura da Entrega diz o tipo; sem Fatias e sem Liberação. */
   protected readonly hotfix = computed(() => this.entregas.entrega()?.tipo === 'hotfix');
-  /** Pedido de hotfix que originou esta Entrega (a lista de pedidos traz `entregaId`); some se a leitura falhar. */
+  /**
+   * Correção da Entrega de hotfix: motivo e issue vêm da leitura da Entrega (valem mesmo concluída, quando a lista de pedidos já não a traz);
+   * a lista de pedidos acrescenta executor, link da issue e MR quando o pedido ainda está nela.
+   */
   protected readonly correcao = computed(() => {
-    const id = this.entregas.entrega()?.id;
-    return id && this.flags.isEnabled('E3c') ? (this.pedidos.itens().find((h) => h.entregaId === id) ?? null) : null;
+    const e = this.entregas.entrega();
+    if (!e || !this.flags.isEnabled('E3c')) return null;
+    const lido = this.pedidos.itens().find((h) => h.entregaId === e.id);
+    if (lido) return lido;
+    return e.hotfix ? { motivo: e.hotfix.motivo, issue: e.hotfix.issue, executor: null, linkIssue: null, mr: null } : null;
   });
   private readonly efeitoDaCorrecao = effect(() => {
     const e = this.entregas.entrega();

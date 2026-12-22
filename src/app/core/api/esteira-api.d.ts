@@ -6963,6 +6963,12 @@ export interface components {
             nome?: null | string;
             /** E3c: `normal` ou `hotfix` (enxertado à mão) */
             tipo?: string;
+            /** E3c: o pedido que originou a Entrega de hotfix (enxertado à mão; omitido nas demais) */
+            hotfix?: {
+                /** Format: int64 */
+                issue: number | string;
+                motivo: string;
+            } | null;
         };
         ErroNaResposta: {
             code: string;
