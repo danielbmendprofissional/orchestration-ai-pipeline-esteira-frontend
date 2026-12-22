@@ -63,10 +63,15 @@ export class ListaDeEntregasService {
   }
 
   aplicar(consulta: ConsultaDaLista): Promise<void> {
+    this.definir(consulta);
+    return this.carregar();
+  }
+
+  /** Só guarda a consulta (a visão Painel usa o filtro de Aplicações sem ler a lista). */
+  definir(consulta: ConsultaDaLista): void {
     // Contagem de outro filtro não vale; entre abas e páginas, vale.
     if (JSON.stringify(filtroDe(consulta)) !== JSON.stringify(filtroDe(this.consulta$()))) this.contagens$.set(null);
     this.consulta$.set(consulta);
-    return this.carregar();
   }
 
   /** Opções do seletor: as Aplicações que a API mostra à pessoa. A falha não derruba a lista. */
