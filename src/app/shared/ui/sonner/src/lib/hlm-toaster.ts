@@ -2,8 +2,11 @@ import type { BooleanInput, NumberInput } from '@angular/cdk/coercion';
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  afterEveryRender,
   booleanAttribute,
   computed,
+  inject,
   input,
   numberAttribute,
 } from '@angular/core';
@@ -91,6 +94,17 @@ import type { ClassValue } from 'clsx';
   `,
 })
 export class HlmToaster {
+  constructor() {
+    // O brain põe `<brn-sonner-toast>` direto no `<ol>`, o que quebra a regra `list` do axe. Como o
+    // template é dele, o papel de item de lista entra no elemento depois que cada toast é renderizado.
+    const elemento = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    afterEveryRender(() => {
+      for (const item of elemento.querySelectorAll('brn-sonner-toast:not([role])')) {
+        item.setAttribute('role', 'listitem');
+      }
+    });
+  }
+
   public readonly invert = input<ToasterProps['invert'], BooleanInput>(false, {
     transform: booleanAttribute,
   });

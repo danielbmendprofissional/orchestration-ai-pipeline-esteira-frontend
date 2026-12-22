@@ -35,7 +35,7 @@ async function comEntregas(page: Page, { falha = false } = {}) {
   });
 }
 
-const semViolacoes = async (page: Page) => expect((await new AxeBuilder({ page }).withTags(WCAG).exclude('[data-sonner-toaster]').analyze()).violations).toEqual([]);
+const semViolacoes = async (page: Page) => expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
 
 test.describe('[E1c] lista de Entregas', () => {
   test('pelo menu, mostra as abas com contagens e a linha, e passa no axe', async ({ page }) => {

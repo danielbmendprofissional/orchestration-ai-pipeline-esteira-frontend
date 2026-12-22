@@ -28,7 +28,7 @@ async function preparar(page: Page) {
   );
 }
 const semViolacoes = async (page: Page) => {
-  expect((await new AxeBuilder({ page }).withTags(WCAG).exclude('[data-sonner-toaster]').analyze()).violations).toEqual([]);
+  expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
 };
 
 test.describe('[E3c] Pedir hotfix', () => {

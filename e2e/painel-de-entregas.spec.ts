@@ -60,7 +60,7 @@ test.describe('[X2] painel de indicadores das Entregas', () => {
     await coluna.focus();
     await expect(page.getByRole('tooltip')).toBeVisible();
 
-    const { violations } = await new AxeBuilder({ page }).withTags(WCAG).exclude('[data-sonner-toaster]').analyze();
+    const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze();
     expect(violations).toEqual([]);
   });
 

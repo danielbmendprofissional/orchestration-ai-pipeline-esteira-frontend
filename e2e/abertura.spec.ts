@@ -39,7 +39,7 @@ async function preparar(page: Page, a: Esquemas['AberturaDto'], flags: Record<st
   await page.route(`**/api/v1/entregas/${ENTREGA}`, (r) => r.fulfill(json({ errors: [{ code: 'entrega.nao-encontrada', message: 'Não encontrada.', type: 'NotFound' }] }, 404)));
 }
 const semViolacoes = async (page: Page) => {
-  expect((await new AxeBuilder({ page }).withTags(WCAG).exclude('[data-sonner-toaster]').analyze()).violations).toEqual([]);
+  expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
 };
 const nome = (page: Page) => page.getByTestId('nome');
 

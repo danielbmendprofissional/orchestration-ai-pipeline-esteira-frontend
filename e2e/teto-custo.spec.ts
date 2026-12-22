@@ -65,7 +65,7 @@ test.describe('teto de custo dos agentes (X3)', () => {
     await page.getByLabel('Teto (US$ por execução)').fill('99');
     await page.getByRole('button', { name: 'Salvar', exact: true }).click();
     await expect(page.getByRole('alert').filter({ hasText: 'entre 0,10 e 50,00' })).toBeVisible();
-    await semViolacoes(page, true);
+    await semViolacoes(page);
 
     await page.getByLabel('Teto (US$ por execução)').fill('5,5');
     await page.getByRole('button', { name: 'Salvar', exact: true }).click();

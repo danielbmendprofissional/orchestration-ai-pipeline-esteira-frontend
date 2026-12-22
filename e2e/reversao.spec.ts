@@ -27,11 +27,9 @@ const ANTES = ['concluido', 'concluido', 'aguardando-aprovacao', 'nao-iniciado']
 const PRODUCAO = ['concluido', 'concluido', 'concluido', 'concluido'];
 const etapas = (estados: string[]) => ['abertura', 'qa', 'hml', 'prd'].map((n, i) => etapa(n, estados[i]));
 
-/** `semToaster`: o `<ol>` do sonner (shared/ui) quebra a regra `list` quando há toast de erro (mesma exceção do e2e da Entrega, E1b). */
-const semViolacoes = async (page: Page, semToaster = false) => {
+const semViolacoes = async (page: Page) => {
   await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => null))));
   const axe = new AxeBuilder({ page }).withTags(WCAG);
-  if (semToaster) axe.exclude('[data-sonner-toaster]');
   expect((await axe.analyze()).violations).toEqual([]);
 };
 
@@ -91,7 +89,7 @@ test.describe('@E6 Cancelamento e Rollback na tela da Entrega', () => {
     expect(posts.at(-1)).toEqual({ caminho: '/fluxos/f1/cancelar', corpo: { destino: 'absorver', motivo: 'a prioridade mudou', escopo: 'entrega-inteira' } });
     await expect(page.getByTestId('estado-da-entrega')).toContainText('Cancelada');
     await expect(page.getByTestId('fluxo-cancelado').first()).toContainText('Cancelado, código absorvido');
-    await semViolacoes(page, true);
+    await semViolacoes(page);
   });
 
   test('botões sem permissão ficam desativados com o motivo no title', { tag: '@E6' }, async ({ page }) => {

@@ -56,7 +56,7 @@ async function comCadastro(page: Page, { podeVer, podeCriar }: { podeVer: boolea
 
 async function semViolacoes(page: Page) {
   // o toast do errorInterceptor (sonner) não é parte da gaveta: fica de fora enquanto anima
-  const resultado = await new AxeBuilder({ page }).withTags(WCAG).exclude('[data-sonner-toaster]').analyze();
+  const resultado = await new AxeBuilder({ page }).withTags(WCAG).analyze();
   expect(resultado.violations).toEqual([]);
 }
 
