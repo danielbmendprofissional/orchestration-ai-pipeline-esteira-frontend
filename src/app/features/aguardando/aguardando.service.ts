@@ -6,7 +6,7 @@ import { DEBOUNCE_DA_CAIXA_MS, EVENTOS_DA_CAIXA } from './aguardando-contador.se
 import { resumoDaCaixa, separarPorSecao } from './aguardando.apresentacao';
 import type { ItemDaCaixa } from './aguardando.tipos';
 
-/** A caixa vem inteira numa página (a API limita o tamanho); sem paginação na tela. */
+/** Tamanho da página pedida à API (o máximo dela); a caixa é lida página a página até o total, sem paginação na tela. */
 export const TAMANHO_DA_CAIXA = 100;
 
 /** Domínio da tela Aguardando você (ADR-0005): itens por seção, resumo, seletor de Aplicação e recarga pelo tempo real. */
@@ -42,10 +42,16 @@ export class AguardandoService {
     const aplicacao = this.selecionada$();
     this.carregando$.set(true);
     try {
-      const pagina = await this.api.listar({ pagina: 1, tamanho: TAMANHO_DA_CAIXA }, aplicacao);
+      let pagina = await this.api.listar({ pagina: 1, tamanho: TAMANHO_DA_CAIXA }, aplicacao);
+      const itens = [...pagina.itens];
+      for (let n = 2; n <= pagina.totalPaginas; n++) {
+        if (minha !== this.consulta) return;
+        pagina = await this.api.listar({ pagina: n, tamanho: TAMANHO_DA_CAIXA }, aplicacao);
+        itens.push(...pagina.itens);
+      }
       if (minha !== this.consulta) return;
-      this.itens$.set(pagina.itens);
-      if (!aplicacao) this.opcoes$.set(aplicacoesDe(pagina.itens));
+      this.itens$.set(itens);
+      if (!aplicacao) this.opcoes$.set(aplicacoesDe(itens));
       this.falhou$.set(false);
       this.lida.set(true);
     } catch {

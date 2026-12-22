@@ -27,6 +27,20 @@ function montar(estado: 'ao-vivo' | 'consulta' = 'ao-vivo') {
 describe('[E3b] AguardandoService', () => {
   afterEach(() => vi.useRealTimers());
 
+  it('com mais itens que uma página, carrega as páginas seguintes até o total', async () => {
+    const { api } = montar();
+    api.listar.mockReset()
+      .mockResolvedValueOnce({ itens: [item('1'), item('2')], total: 3, totalPaginas: 2, pagina: 1, tamanho: 2 })
+      .mockResolvedValueOnce({ itens: [item('3')], total: 3, totalPaginas: 2, pagina: 2, tamanho: 2 });
+    const s = TestBed.inject(AguardandoService);
+
+    await s.carregar();
+
+    expect(api.listar).toHaveBeenCalledTimes(2);
+    expect(api.listar).toHaveBeenLastCalledWith({ pagina: 2, tamanho: 100 }, undefined);
+    expect(s.decisoes().map((i) => i.id)).toEqual(['1', '2', '3']);
+  });
+
   it('carrega a caixa e separa por seção, com resumo e Aplicações distintas para o seletor', async () => {
     const { api } = montar();
     const s = TestBed.inject(AguardandoService);
