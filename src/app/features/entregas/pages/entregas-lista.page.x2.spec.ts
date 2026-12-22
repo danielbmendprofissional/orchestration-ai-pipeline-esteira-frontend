@@ -188,4 +188,48 @@ describe('[X2] alternância Lista | Painel em /entregas', () => {
       expect(q('[data-testid="painel-carregando"]')).not.toBeNull();
     });
   });
+
+  describe('URL e carga do Painel', () => {
+    it('ir para o Painel descarta busca, grupo e página e mantém só aplicacaoId e visao', async () => {
+      await abrir(`/entregas?aba=todas&busca=pix&pagina=2&aplicacaoId=${VALUTO}`);
+      aba('Painel').click();
+      await estavel();
+      expect(url()).toBe(`/entregas?aplicacaoId=${VALUTO}&visao=painel`);
+    });
+
+    it('com o Painel aberto, escolher Aplicação não carrega busca/grupo/página que vieram na URL', async () => {
+      await abrir('/entregas?visao=painel&busca=pix&pagina=3');
+      for (const r of http.match((r) => r.url === '/api/v1/aplicacoes')) {
+        r.flush([{ id: VALUTO, nome: 'Valuto', sigla: 'VLT' }], { headers: new HttpHeaders({ 'X-Page': '1', 'X-Page-Size': '100', 'X-Total-Count': '1', 'X-Total-Pages': '1' }) });
+      }
+      await responderPainel();
+      q<HTMLButtonElement>('[data-testid="filtro-aplicacao"]')!.click();
+      await estavel();
+      q<HTMLInputElement>(`[data-testid="opcao-aplicacao"][value="${VALUTO}"]`)!.click();
+      await estavel();
+      expect(url()).toBe(`/entregas?aplicacaoId=${VALUTO}&visao=painel`);
+    });
+
+    it('"Limpar filtros" não aparece no Painel só porque há busca na URL; aparece com Aplicação escolhida', async () => {
+      await abrir('/entregas?visao=painel&busca=pix');
+      await responderPainel();
+      expect(q('[data-testid="limpar-filtros"]')).toBeNull();
+      await TestBed.inject(Router).navigateByUrl(`/entregas?visao=painel&aplicacaoId=${VALUTO}`);
+      await estavel();
+      await responderPainel();
+      expect(q('[data-testid="limpar-filtros"]')).not.toBeNull();
+    });
+
+    it('mudança só de busca ou página na URL não recarrega o painel; mudança de Aplicação recarrega', async () => {
+      await abrir('/entregas?visao=painel');
+      await responderPainel();
+      const router = TestBed.inject(Router);
+      await router.navigateByUrl('/entregas?visao=painel&busca=x&pagina=2');
+      await estavel();
+      expect(painelReqs()).toEqual([]);
+      await router.navigateByUrl(`/entregas?visao=painel&aplicacaoId=${VALUTO}`);
+      await estavel();
+      expect(painelReqs().length).toBe(1);
+    });
+  });
 });

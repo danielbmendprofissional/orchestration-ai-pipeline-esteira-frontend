@@ -12,7 +12,7 @@ import { mensagemDoErroDeHotfix } from '../hotfixes-pedidos.apresentacao';
 import { HotfixesPedidosService } from '../hotfixes-pedidos.service';
 import { ListaDeEntregasService, TAMANHO_DA_PAGINA_DE_ENTREGAS } from '../lista-entregas.service';
 import type { GrupoDeEntrega } from '../lista-entregas.tipos';
-import { lerConsulta, lerVisao, paraParams, visaoParaParams, type ConsultaDaLista } from '../lista-entregas.url';
+import { CONSULTA_PADRAO, lerConsulta, lerVisao, paraParams, visaoParaParams, type ConsultaDaLista } from '../lista-entregas.url';
 import { PainelDeEntregasService } from '../painel-entregas.service';
 import type { VisaoDasEntregas } from '../painel-entregas.tipos';
 
@@ -103,7 +103,7 @@ const VISOES: { id: VisaoDasEntregas; rotulo: string }[] = [
           (change)="ir({ busca: $any($event.target).value.trim() })"
         />
         }
-        @if (entregas.comFiltro()) {
+        @if (comFiltro()) {
           <button hlmBtn type="button" size="sm" variant="ghost" data-testid="limpar-filtros" (click)="ir({ busca: '', aplicacaoIds: [] })">Limpar filtros</button>
         }
         @if (entregas.falhouAplicacoes()) {
@@ -146,6 +146,8 @@ export class EntregasListaPage {
   protected readonly visao = signal<VisaoDasEntregas>('lista');
   /** E3c: sem a flag não há pedido de leitura nem bloco. */
   protected readonly comHotfixes = this.flags.isEnabled('E3c');
+  /** "Limpar filtros" só conta o que a visão atual usa: o Painel não usa busca. */
+  protected readonly comFiltro = computed(() => (this.visao() === 'painel' ? this.entregas.consulta().aplicacaoIds.length > 0 : this.entregas.comFiltro()));
   protected readonly erroDeHotfix = computed(() => {
     const chave = this.hotfixes.erroEm();
     return chave ? { chave, mensagem: mensagemDoErroDeHotfix(this.hotfixes.erroDaDecisao()) } : null;
@@ -157,6 +159,8 @@ export class EntregasListaPage {
   /** Aplicações escolhidas há pouco, só nesta visita (nada no navegador). */
   protected readonly recentes = signal<string[]>([]);
 
+  /** Visão e Aplicações da última carga do Painel; busca e página não recarregam. */
+  private chaveDoPainel: string | null = null;
   private readonly router = inject(Router);
   private readonly rota = inject(ActivatedRoute);
 
@@ -174,8 +178,13 @@ export class EntregasListaPage {
       if (this.visao() === 'painel') {
         // O painel usa só as Aplicações da consulta; a lista não é lida enquanto ele está aberto.
         this.entregas.definir(consulta);
-        void this.painel.carregar(consulta.aplicacaoIds);
+        const chave = JSON.stringify(consulta.aplicacaoIds);
+        if (chave !== this.chaveDoPainel) {
+          this.chaveDoPainel = chave;
+          void this.painel.carregar(consulta.aplicacaoIds);
+        }
       } else {
+        this.chaveDoPainel = null;
         void this.entregas.aplicar(consulta);
       }
     });
@@ -189,12 +198,15 @@ export class EntregasListaPage {
   /** Põe a escolha na URL; o que não for pedir página volta à 1. */
   protected ir(mudanca: Partial<ConsultaDaLista>, replaceUrl = false): Promise<boolean> {
     const consulta = { ...this.entregas.consulta(), pagina: 1, ...mudanca };
+    if (this.visao() === 'painel') {
+      return this.router.navigate([], { relativeTo: this.rota, queryParams: { ...paraParams({ ...CONSULTA_PADRAO, aplicacaoIds: consulta.aplicacaoIds }), ...visaoParaParams('painel') }, replaceUrl });
+    }
     return this.router.navigate([], { relativeTo: this.rota, queryParams: { ...paraParams(consulta), ...visaoParaParams(this.visao()) }, replaceUrl });
   }
 
   protected irParaVisao(visao: VisaoDasEntregas): Promise<boolean> {
     if (visao === this.visao()) return Promise.resolve(true);
-    return this.router.navigate([], { relativeTo: this.rota, queryParams: { ...paraParams(this.entregas.consulta()), ...visaoParaParams(visao) } });
+    return this.router.navigate([], { relativeTo: this.rota, queryParams: { ...paraParams(visao === 'painel' ? { ...CONSULTA_PADRAO, aplicacaoIds: this.entregas.consulta().aplicacaoIds } : this.entregas.consulta()), ...visaoParaParams(visao) } });
   }
 
   protected recarregarPainel(): void {
