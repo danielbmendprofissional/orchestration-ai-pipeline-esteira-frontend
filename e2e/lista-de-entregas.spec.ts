@@ -95,3 +95,65 @@ test.describe('[E1c] lista de Entregas', () => {
     await expect(page.getByRole('link', { name: 'Entregas', exact: true })).toHaveCount(0);
   });
 });
+
+test.describe('[E1c] busca, Aplicações e páginas na URL', () => {
+  const VALUTO = ENTREGA.aplicacao.id;
+  const TODAS: Item[] = Array.from({ length: 13 }, (_, i) => ({
+    ...ENTREGA, id: i === 12 ? ID : `019a0000-0000-7000-8000-0000000001${String(i).padStart(2, '0')}`, nome: i === 12 ? 'Extrato por período' : `Entrega ${i + 1}`,
+  }));
+
+  async function comVariasEntregas(page: Page) {
+    await comSessao(page);
+    await page.route('**/features.json', (r) => json(r, 200, { E1b: true, E1c: true }));
+    await page.route('**/api/v1/aplicacoes**', (rota) =>
+      json(rota, 200, [{ id: VALUTO, nome: 'Valuto', sigla: 'VLT', ativa: true }], { 'X-Total-Count': '1', 'X-Total-Pages': '1', 'X-Page': '1', 'X-Page-Size': '100' }),
+    );
+    await page.route('**/api/v1/entregas**', (rota) => {
+      const url = new URL(rota.request().url());
+      const busca = (url.searchParams.get('busca') ?? '').toLowerCase();
+      const achadas = TODAS.filter((e) => e.nome!.toLowerCase().includes(busca));
+      const n = achadas.length;
+      if (url.pathname.endsWith('/contagens')) return json(rota, 200, { abertas: n, concluidas: 0, canceladas: 0, todas: n });
+      if (url.pathname !== '/api/v1/entregas') return json(rota, 404, { errors: [{ code: 'entrega.nao-encontrada', message: 'x', type: 'NotFound' }] });
+      const pagina = Number(rota.request().headers()['x-page']);
+      return json(rota, 200, achadas.slice((pagina - 1) * 10, pagina * 10), {
+        'X-Total-Count': String(n), 'X-Total-Pages': String(Math.ceil(n / 10)), 'X-Page': String(pagina), 'X-Page-Size': '10',
+      });
+    });
+  }
+
+  test('pagina, busca (voltando à página 1), filtra, restaura ao recarregar e abre a Entrega', async ({ page }) => {
+    await comVariasEntregas(page);
+    await page.goto('/entregas');
+    const linhas = page.getByTestId('entrega');
+    await expect(linhas).toHaveCount(10);
+
+    await page.getByRole('button', { name: 'Próxima página' }).click();
+    await expect(page).toHaveURL(/\/entregas\?pagina=2$/);
+    await expect(linhas).toHaveCount(3);
+
+    const busca = page.getByRole('searchbox', { name: 'Buscar Entrega' });
+    await busca.fill('extrato');
+    await busca.press('Enter');
+    await expect(page).toHaveURL(/\/entregas\?busca=extrato$/);
+    await expect(linhas).toHaveCount(1);
+    await expect(page.getByTestId('aba').first()).toHaveText(/Abertas\s*1/);
+
+    await page.getByTestId('filtro-aplicacao').click();
+    await page.getByRole('checkbox', { name: /Valuto/ }).check();
+    await expect(page).toHaveURL(new RegExp(`busca=extrato&aplicacaoId=${VALUTO}$`));
+    await semViolacoes(page);
+    await page.keyboard.press('Escape');
+
+    await page.reload();
+    await expect(busca).toHaveValue('extrato');
+    await expect(page.getByTestId('filtro-aplicacao')).toHaveText('Valuto');
+    await expect(linhas).toHaveCount(1);
+
+    await linhas.click();
+    await expect(page).toHaveURL(new RegExp(`/entregas/${ID}$`));
+    await page.goBack();
+    await expect(page).toHaveURL(new RegExp(`busca=extrato&aplicacaoId=${VALUTO}$`));
+    await expect(linhas).toHaveCount(1);
+  });
+});

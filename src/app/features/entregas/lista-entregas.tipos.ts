@@ -1,4 +1,5 @@
 import type { components } from '../../core/api/esteira-api';
+import type { PedidoDePagina } from '../../core/http/paginacao';
 
 /** Tipos da lista de Entregas (E1c): aliases do contrato gerado. */
 type Esquemas = components['schemas'];
@@ -9,3 +10,10 @@ export type FluxoNaLista = Esquemas['FluxoNaListaDto'];
 export type ContagensDeEntrega = Esquemas['ContagensDeEntregaDto'];
 export type GrupoDeEntrega = 'abertas' | 'concluidas' | 'canceladas' | 'todas';
 export type ContagemDasAbasDeEntrega = Record<GrupoDeEntrega, number>;
+
+/** Busca e Aplicações: valem para a lista e para as contagens. Vazio = sem filtro. */
+export interface FiltroDaLista {
+  busca?: string;
+  aplicacaoIds?: string[];
+}
+export type PedidoDaLista = PedidoDePagina & FiltroDaLista;

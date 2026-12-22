@@ -100,11 +100,12 @@ export class EntregasListaComponent {
   readonly carregando = input(false);
   readonly falhou = input(false);
   readonly vazio = input(false);
+  readonly comFiltro = input(false);
   readonly tentarDeNovo = output<void>();
 
   protected readonly colunas = COLUNAS;
   protected readonly cor = COR_DO_PASSO;
-  protected readonly textoVazio = computed(() => VAZIO[this.grupo()]);
+  protected readonly textoVazio = computed(() => (this.comFiltro() ? 'Nenhuma Entrega com esses filtros' : VAZIO[this.grupo()]));
 
   protected readonly linhas = computed(() => {
     const agora = new Date();
