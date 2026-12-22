@@ -59,7 +59,7 @@ describe('[E3b] AguardandoDecisaoService', () => {
   });
 
   it('confirmar produção chama confirmar no Fluxo com a prd ainda sem confirmação', async () => {
-    entregas.obter.mockResolvedValue(entrega([{ etapa: 'prd', estado: 'concluido', confirmadaEm: null }]));
+    entregas.obter.mockResolvedValue(entrega([{ etapa: 'prd', estado: 'aguardando-aprovacao', confirmadaEm: null }]));
     expect(await s.decidir(item('confirmar-producao', ENTREGA), 'confirmar', '')).toEqual({ resultado: 'feita' });
     expect(entregas.confirmar).toHaveBeenCalledWith(ENTREGA, 'f1', null);
   });
@@ -81,12 +81,38 @@ describe('[E3b] AguardandoDecisaoService', () => {
     expect(entregas.reprovar.mock.calls.map((c) => c[1])).toEqual(['f1', 'f2']);
   });
 
+  it('ignora Fluxo superado ou que a pessoa não pode decidir; a decisão só vale onde o item vale', async () => {
+    const etapa = { etapa: 'qa', estado: 'aguardando-aprovacao' };
+    entregas.obter.mockResolvedValue({
+      id: ENTREGA,
+      fluxos: [
+        { id: 'f1', estado: 'em-andamento', etapas: [etapa], fatias: [], permissoes: { podeAprovar: true, podeReprovar: true } },
+        { id: 'f2', estado: 'superado', etapas: [etapa], fatias: [], permissoes: { podeAprovar: true, podeReprovar: true } },
+        { id: 'f3', estado: 'em-andamento', etapas: [etapa], fatias: [], permissoes: { podeAprovar: false, podeReprovar: false } },
+      ],
+    });
+    await s.decidir(item('aprovar-etapa', `${ENTREGA}:qa`), 'aprovar', '');
+    expect(entregas.aprovar.mock.calls.map((c) => c[1])).toEqual(['f1']);
+  });
+
+  it('confirmar produção só nos Fluxos cuja prd aguarda confirmação e que a pessoa pode confirmar', async () => {
+    entregas.obter.mockResolvedValue({
+      id: ENTREGA,
+      fluxos: [
+        { id: 'f1', estado: 'aguardando-aprovacao', etapas: [{ etapa: 'prd', estado: 'aguardando-aprovacao', confirmadaEm: null }], fatias: [], permissoes: { podeConfirmarProducao: true } },
+        { id: 'f2', estado: 'em-andamento', etapas: [{ etapa: 'prd', estado: 'nao-iniciado', confirmadaEm: null }], fatias: [], permissoes: { podeConfirmarProducao: false } },
+      ],
+    });
+    await s.decidir(item('confirmar-producao', ENTREGA), 'confirmar', '');
+    expect(entregas.confirmar.mock.calls.map((c) => c[1])).toEqual(['f1']);
+  });
+
   it('com dois Fluxos com a produção por confirmar, confirma os dois', async () => {
     entregas.obter.mockResolvedValue({
       id: ENTREGA,
       fluxos: [
-        { id: 'f1', estado: 'em-andamento', etapas: [{ etapa: 'prd', estado: 'concluido', confirmadaEm: null }], fatias: [] },
-        { id: 'f2', estado: 'em-andamento', etapas: [{ etapa: 'prd', estado: 'concluido', confirmadaEm: null }], fatias: [] },
+        { id: 'f1', estado: 'em-andamento', etapas: [{ etapa: 'prd', estado: 'aguardando-aprovacao', confirmadaEm: null }], fatias: [] },
+        { id: 'f2', estado: 'em-andamento', etapas: [{ etapa: 'prd', estado: 'aguardando-aprovacao', confirmadaEm: null }], fatias: [] },
       ],
     });
     await s.decidir(item('confirmar-producao', ENTREGA), 'confirmar', '');
@@ -94,7 +120,7 @@ describe('[E3b] AguardandoDecisaoService', () => {
   });
 
   it('produção já confirmada vira "já decidida"', async () => {
-    entregas.obter.mockResolvedValue(entrega([{ etapa: 'prd', estado: 'concluido', confirmadaEm: '2026-12-20T10:00:00Z' }]));
+    entregas.obter.mockResolvedValue(entrega([{ etapa: 'prd', estado: 'aguardando-aprovacao', confirmadaEm: '2026-12-20T10:00:00Z' }]));
     expect(await s.decidir(item('confirmar-producao', ENTREGA), 'confirmar', '')).toEqual({ resultado: 'ja-decidida' });
   });
 

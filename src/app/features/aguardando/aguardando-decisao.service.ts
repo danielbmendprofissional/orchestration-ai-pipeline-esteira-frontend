@@ -3,6 +3,7 @@ import { Injectable, Injector, inject } from '@angular/core';
 import { errosDaResposta } from '../../core/http/erro-api';
 import { fatiasMarcaveis } from '../entregas/entregas.apresentacao';
 import { EntregasApiService } from '../entregas/entregas-api.service';
+import type { EntregaFluxo } from '../entregas/entregas.tipos';
 import { ExcecoesApiService } from '../excecoes/excecoes-api.service';
 import { FatiasApiService } from '../fatias/fatias-api.service';
 import type { ItemDaCaixa } from './aguardando.tipos';
@@ -59,7 +60,8 @@ export class AguardandoDecisaoService {
   private async etapa(entregaId: string, etapa: string, acao: AcaoDaFolha, motivo: string): Promise<ResultadoDaDecisao> {
     const entrega = await this.entregas.obter(entregaId);
     // O item é da Entrega e da Etapa, não de um Fluxo: a decisão vale para todos os Fluxos que ainda esperam essa Etapa.
-    const fluxos = entrega.fluxos.filter((f) => f.etapas.some((e) => e.etapa === etapa && e.estado === 'aguardando-aprovacao'));
+    const chave = acao === 'reprovar' ? 'podeReprovar' : 'podeAprovar';
+    const fluxos = entrega.fluxos.filter((f) => vale(f, chave) && f.etapas.some((e) => e.etapa === etapa && e.estado === 'aguardando-aprovacao'));
     if (!fluxos.length) return JA_DECIDIDA;
     for (const fluxo of fluxos) {
       if (acao === 'reprovar') await this.entregas.reprovar(entregaId, fluxo.id, etapa, motivo);
@@ -70,7 +72,8 @@ export class AguardandoDecisaoService {
 
   private async confirmar(entregaId: string, motivo: string): Promise<ResultadoDaDecisao> {
     const entrega = await this.entregas.obter(entregaId);
-    const fluxos = entrega.fluxos.filter((f) => f.etapas.some((e) => e.etapa === 'prd' && !e.confirmadaEm));
+    const fluxos = entrega.fluxos.filter((f) => vale(f, 'podeConfirmarProducao')
+      && f.etapas.some((e) => e.etapa === 'prd' && e.estado === 'aguardando-aprovacao' && !e.confirmadaEm));
     if (!fluxos.length) return JA_DECIDIDA;
     for (const fluxo of fluxos) await this.entregas.confirmar(entregaId, fluxo.id, motivo || null);
     return { resultado: 'feita' };
@@ -82,6 +85,11 @@ export class AguardandoDecisaoService {
     await this.entregas.liberar(entregaId, marcaveis, motivo || null);
     return { resultado: 'feita' };
   }
+}
+
+/** Mesmo recorte da caixa na API: Fluxo vivo (não superado) em que a pessoa pode a ação; o item é da Entrega, não de um Fluxo. */
+function vale(fluxo: EntregaFluxo, chave: 'podeAprovar' | 'podeReprovar' | 'podeConfirmarProducao'): boolean {
+  return fluxo.estado !== 'superado' && (fluxo.permissoes ? !!fluxo.permissoes[chave] : true);
 }
 
 function resultadoDoErro(erro: unknown): ResultadoDaDecisao {
