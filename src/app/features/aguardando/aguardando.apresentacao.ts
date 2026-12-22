@@ -62,3 +62,21 @@ export function rotaDoItem(item: Pick<ItemDaCaixa, 'id' | 'tipo'>): RotaDoItem {
       return { caminho: ['/entregas', id] };
   }
 }
+
+/** Abaixo disto o toque no item abre a folha de decisão em vez de levar à tela de origem (E3b.6). */
+export const LARGURA_DO_COMPUTADOR_PX = 760;
+
+export function telaEstreita(): boolean {
+  return typeof matchMedia === 'function' && matchMedia(`(max-width: ${LARGURA_DO_COMPUTADOR_PX - 0.02}px)`).matches;
+}
+
+/** `item=<id>` do fragmento do e-mail (`:` literal, o resto percent-encoded). Fragmento sem id ou malformado = `null`. */
+export function idDoFragmento(fragmento: string | null): string | null {
+  const m = /^item=(.+)$/.exec(fragmento ?? '');
+  if (!m) return null;
+  try {
+    return decodeURIComponent(m[1]);
+  } catch {
+    return null;
+  }
+}

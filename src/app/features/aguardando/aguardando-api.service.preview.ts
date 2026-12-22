@@ -22,7 +22,7 @@ function item(tipo: TipoDeItem, secao: SecaoDaCaixa, sufixo: string, titulo: str
 const ITENS: ItemDaCaixa[] = [
   item('aprovar-excecao', 'decisoes', eid(5), 'Aprovar Exceção: CVE crítica no Npgsql', 'Exceção #5', 'Risco aceito · QA e HML · 20 dias', ['CVE-2026-40112', 'Pedida por Bruno Lima'], VALUTO, 'Aprovador técnico', 2880, { acoes: ['aprovar', 'reprovar'] }),
   item('aprovar-etapa', 'decisoes', `${eid(1)}:qa`, 'Aprovar QA', 'Entrega #12', 'Valuto · 3 Fatias', ['Gates verdes', '1 Exceção ativa'], VALUTO, 'Publicador', 1500, { acoes: ['aprovar', 'reprovar'], aviso: AUTOAPROVACAO }),
-  item('confirmar-producao', 'decisoes', eid(2), 'Confirmar produção', 'Entrega #9', 'Portal do Cliente · HML aprovado', ['Aprovada em HML por Carla Mendes'], PORTAL, 'Publicador', 600, { acoes: ['confirmar', 'reprovar'] }),
+  item('confirmar-producao', 'decisoes', eid(2), 'Confirmar produção', 'Entrega #9', 'Portal do Cliente · HML aprovado', ['Aprovada em HML por Carla Mendes'], PORTAL, 'Publicador', 600, { acoes: ['confirmar'] }),
   item('liberar-fatias', 'decisoes', eid(3), 'Liberar Fatias', 'Entrega #9', 'Portal do Cliente · 2 Fatias em produção', ['E3b, E3c'], PORTAL, 'Publicador', 240, { acoes: ['liberar'] }),
   item('aprovar-fatia', 'decisoes', `${VALUTO.id}:E3b`, 'Aprovar Fatia E3b (MR)', 'MR !58', 'Valuto · Aguardando você e e-mail', ['Pipeline verde', 'Review PASS'], VALUTO, 'Aprovador técnico', 90, { acoes: ['aprovar', 'reprovar'] }),
   item('hotfix-pronto', 'decisoes', `${PORTAL.id}:77`, 'Hotfix pronto para abrir a Entrega', 'Hotfix #77', 'Portal do Cliente · erro no fechamento do mês', ['MR mergeada na main'], PORTAL, 'Publicador', 30, { acoes: ['abrir-entrega'] }),

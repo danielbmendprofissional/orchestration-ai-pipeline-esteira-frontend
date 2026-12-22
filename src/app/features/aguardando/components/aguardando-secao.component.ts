@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { haQuanto, rotaDoItem } from '../aguardando.apresentacao';
+import { haQuanto, rotaDoItem, telaEstreita } from '../aguardando.apresentacao';
 import type { ItemDaCaixa } from '../aguardando.tipos';
 
 /** Uma seção da caixa (h2 + linhas). Burra: só recebe os itens. Status é texto (o título da seção e o aviso), nunca só cor. */
@@ -23,6 +23,7 @@ import type { ItemDaCaixa } from '../aguardando.tipos';
                   class="text-fg font-medium underline-offset-2 hover:underline"
                   [routerLink]="rota(item).caminho"
                   [queryParams]="rota(item).queryParams"
+                  [attr.data-item-id]="item.id"
                   >{{ item.titulo }}</a
                 >
                 <span class="text-fg-muted text-sm">{{ haQuanto(item.haMinutos) }}</span>
@@ -50,7 +51,26 @@ export class AguardandoSecaoComponent {
   readonly titulo = input.required<string>();
   readonly idDoTitulo = input.required<string>();
   readonly itens = input.required<readonly ItemDaCaixa[]>();
+  /** Toque abaixo de 760 px: a folha de decisão, em vez da tela de origem. */
+  readonly abrir = output<ItemDaCaixa>();
 
   protected readonly haQuanto = haQuanto;
   protected readonly rota = rotaDoItem;
+
+  constructor() {
+    // Captura no host: roda antes do `routerLink` do link, para o toque estreito abrir a folha em vez de navegar.
+    const host = inject(ElementRef<HTMLElement>).nativeElement as HTMLElement;
+    const aoClicar = (evento: MouseEvent) => this.tocar(evento);
+    host.addEventListener('click', aoClicar, true);
+    inject(DestroyRef).onDestroy(() => host.removeEventListener('click', aoClicar, true));
+  }
+
+  private tocar(evento: MouseEvent): void {
+    const link = (evento.target as HTMLElement | null)?.closest<HTMLElement>('a[data-item-id]');
+    const item = this.itens().find((i) => i.id === link?.dataset['itemId']);
+    if (!item?.acoes.length || !telaEstreita() || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.button !== 0) return;
+    evento.preventDefault();
+    evento.stopPropagation();
+    this.abrir.emit(item);
+  }
 }
