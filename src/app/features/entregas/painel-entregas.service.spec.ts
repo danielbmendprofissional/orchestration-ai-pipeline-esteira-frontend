@@ -61,6 +61,12 @@ describe('[X2] PainelDeEntregasService', () => {
     expect(service.estado()).toBe('vazio');
   });
 
+  it('tudo zerado mas com itens em "Aguardando você" não é "vazio" (o cartão e o link têm de aparecer)', async () => {
+    obter.mockResolvedValue({ ...VAZIO, indicadores: { ...VAZIO.indicadores, aguardandoVoce: { total: 5, porTipo: [{ tipo: 'aprovar-etapa', total: 5 }] } } });
+    await service.carregar([]);
+    expect(service.estado()).toBe('ok');
+  });
+
   it('erro da API vira "erro" e não deixa dado', async () => {
     obter.mockRejectedValue(new Error('500'));
     await service.carregar([]);

@@ -63,6 +63,6 @@ export class PainelCartoesComponent {
   });
   protected readonly amostra = computed(() => {
     const n = +this.indicadores().tempoMedioAteProducao.amostra;
-    return n ? `${n} ${n === 1 ? 'Entrega' : 'Entregas'} · últimas 8 semanas` : 'sem amostra nas últimas 8 semanas';
+    return n ? `${n} ${n === 1 ? 'publicação' : 'publicações'} · últimas 8 semanas` : 'sem amostra nas últimas 8 semanas';
   });
 }

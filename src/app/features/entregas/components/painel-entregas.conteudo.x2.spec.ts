@@ -66,6 +66,19 @@ describe('[X2] conteúdo do painel de indicadores', () => {
     expect(texto).toContain('Fatia em revisão');
   });
 
+  it('14: sem decisões do gate a legenda Liberado/Bloqueado não aparece', () => {
+    const el = montar(dados({ gatePorSemana: semanas.map((semana) => ({ semana, liberado: 0, bloqueado: 0 })) }));
+    expect(q(el, 'grafico-gate')!.textContent).toContain('Sem decisões do gate');
+    expect(q(el, 'grafico-gate')!.textContent).not.toContain('Liberado');
+  });
+
+  it('14: com decisões a legenda aparece; a amostra do tempo médio fala em publicações, não em Entregas', () => {
+    const el = montar(dados());
+    expect(q(el, 'grafico-gate')!.textContent).toContain('Liberado');
+    expect(q(el, 'cartao-tempo-medio')!.textContent).toContain('9 publicações');
+    expect(q(el, 'cartao-tempo-medio')!.textContent).not.toContain('Entregas');
+  });
+
   it('14: sem aguardandoVoce o cartão não aparece; tempo médio sem amostra mostra "—"', () => {
     const base = dados();
     const el = montar(dados({ indicadores: { ...base.indicadores, aguardandoVoce: null, tempoMedioAteProducao: { horas: null, amostra: 0 } } }));

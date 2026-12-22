@@ -9,6 +9,7 @@ function semDado(p: PainelDeEntregas): boolean {
   return (
     Number(p.indicadores.abertas.total) === 0 &&
     Number(p.indicadores.bloqueadasOuComFalha.total) === 0 &&
+    Number(p.indicadores.aguardandoVoce?.total ?? 0) === 0 &&
     soma(p.publicacoesPorSemana.map((s) => s.total)) === 0 &&
     soma(p.gatePorSemana.map((s) => Number(s.liberado) + Number(s.bloqueado))) === 0 &&
     p.ambientes.length === 0

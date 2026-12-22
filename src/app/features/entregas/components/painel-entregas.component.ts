@@ -44,10 +44,12 @@ import type { EstadoDoPainel, PainelDeEntregas } from '../painel-entregas.tipos'
                 <section data-testid="grafico-gate" aria-labelledby="g-gate" class="rounded-xl border border-line bg-surface-1 p-4">
                   <h2 id="g-gate" class="mb-3 text-sm font-semibold text-fg">Resultado do gate por semana</h2>
                   <est-grafico-colunas titulo="Resultado do gate por semana" [series]="serieGate" [pontos]="gate(d)" mensagemVazia="Sem decisões do gate nas últimas 8 semanas" />
+                  @if (temGate(d)) {
                   <p class="mt-2 flex gap-4 text-xs text-fg-muted" aria-hidden="true">
                     <span><i class="mr-1 inline-block size-2 rounded-sm" style="background: var(--color-chart-a)"></i>Liberado</span>
                     <span><i class="mr-1 inline-block size-2 rounded-sm" style="background: var(--color-chart-b)"></i>Bloqueado</span>
                   </p>
+                  }
                 </section>
               </div>
               <div class="grid gap-4 lg:grid-cols-2">
@@ -70,6 +72,7 @@ export class PainelEntregasComponent {
   protected readonly seriePublicacoes: SerieDoGrafico[] = [{ nome: 'Publicações', cor: 'var(--color-chart-a)' }];
   protected readonly serieGate: SerieDoGrafico[] = [{ nome: 'Liberado', cor: 'var(--color-chart-a)' }, { nome: 'Bloqueado', cor: 'var(--color-chart-b)' }];
   protected publicacoes = (d: PainelDeEntregas): PontoDoGrafico[] => d.publicacoesPorSemana.map((p) => ({ semana: p.semana, valores: [+p.total] }));
+  protected temGate = (d: PainelDeEntregas): boolean => d.gatePorSemana.some((p) => +p.liberado + +p.bloqueado > 0);
   protected gate = (d: PainelDeEntregas): PontoDoGrafico[] => d.gatePorSemana.map((p) => ({ semana: p.semana, valores: [+p.liberado, +p.bloqueado] }));
   readonly atualizar = output<void>();
   readonly tentarDeNovo = output<void>();
