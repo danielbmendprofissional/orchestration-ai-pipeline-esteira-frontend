@@ -7,11 +7,14 @@ import { AuditoriaPaginacaoComponent } from '../../auditoria/components/auditori
 import { FiltroAplicacoesComponent } from '../../fatias/components/filtro-aplicacoes.component';
 import { HotfixesPedidosComponent, type DecisaoPedida } from '../components/hotfixes-pedidos.component';
 import { EntregasListaComponent } from '../components/entregas-lista.component';
+import { PainelEntregasComponent } from '../components/painel-entregas.component';
 import { mensagemDoErroDeHotfix } from '../hotfixes-pedidos.apresentacao';
 import { HotfixesPedidosService } from '../hotfixes-pedidos.service';
 import { ListaDeEntregasService, TAMANHO_DA_PAGINA_DE_ENTREGAS } from '../lista-entregas.service';
 import type { GrupoDeEntrega } from '../lista-entregas.tipos';
-import { lerConsulta, paraParams, type ConsultaDaLista } from '../lista-entregas.url';
+import { CONSULTA_PADRAO, lerConsulta, lerVisao, paraParams, visaoParaParams, type ConsultaDaLista } from '../lista-entregas.url';
+import { PainelDeEntregasService } from '../painel-entregas.service';
+import type { VisaoDasEntregas } from '../painel-entregas.tipos';
 
 const ABAS: { id: GrupoDeEntrega; rotulo: string }[] = [
   { id: 'abertas', rotulo: 'Abertas' },
@@ -24,6 +27,10 @@ const CHIP =
   'inline-flex h-8 items-center gap-1.5 rounded-full border border-line-strong bg-surface-1 px-3 text-xs font-semibold text-fg-2 hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-fg aria-pressed:border-brand-hover aria-pressed:bg-brand-soft aria-pressed:text-fg';
 
 const MAXIMO_RECENTES = 5;
+const VISOES: { id: VisaoDasEntregas; rotulo: string }[] = [
+  { id: 'lista', rotulo: 'Lista' },
+  { id: 'painel', rotulo: 'Painel' },
+];
 
 /**
  * Lista de Entregas (E1c, `/entregas`): abas com contagem, busca, filtro de Aplicações, páginas e uma linha por Entrega das
@@ -32,7 +39,7 @@ const MAXIMO_RECENTES = 5;
 @Component({
   selector: 'est-entregas-lista-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, HlmButtonImports, EntregasListaComponent, HotfixesPedidosComponent, FiltroAplicacoesComponent, AuditoriaPaginacaoComponent],
+  imports: [RouterLink, HlmButtonImports, EntregasListaComponent, HotfixesPedidosComponent, FiltroAplicacoesComponent, AuditoriaPaginacaoComponent, PainelEntregasComponent],
   template: `
     <section data-testid="entregas-page" class="flex flex-col gap-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -60,6 +67,15 @@ const MAXIMO_RECENTES = 5;
         />
       }
 
+      @if (comPainel) {
+        <div role="group" aria-label="Visão das Entregas" class="flex items-center gap-2">
+          @for (v of visoes; track v.id) {
+            <button type="button" data-testid="visao" [class]="chip" [attr.aria-pressed]="visao() === v.id" (click)="irParaVisao(v.id)">{{ v.rotulo }}</button>
+          }
+        </div>
+      }
+
+      @if (visao() === 'lista') {
       <div role="group" aria-label="Situação da Entrega" class="flex flex-wrap items-center gap-2">
         @for (a of abas; track a.id) {
           <button type="button" data-testid="aba" [class]="chip" [attr.aria-pressed]="entregas.grupo() === a.id" (click)="ir({ grupo: a.id })">
@@ -68,6 +84,7 @@ const MAXIMO_RECENTES = 5;
           </button>
         }
       </div>
+      }
 
       <div role="search" aria-label="Filtros das Entregas" class="flex flex-wrap items-center gap-2">
         <est-filtro-aplicacoes
@@ -76,6 +93,7 @@ const MAXIMO_RECENTES = 5;
           [recentes]="recentes()"
           (mudou)="escolherAplicacoes($event)"
         />
+        @if (visao() === 'lista') {
         <input
           type="search"
           class="h-9 min-w-56 rounded-lg border border-line-strong bg-surface-1 px-3 text-sm text-fg placeholder:text-fg-dim focus-visible:border-brand-hover focus-visible:shadow-focus focus-visible:outline-none"
@@ -84,7 +102,8 @@ const MAXIMO_RECENTES = 5;
           [value]="entregas.consulta().busca"
           (change)="ir({ busca: $any($event.target).value.trim() })"
         />
-        @if (entregas.comFiltro()) {
+        }
+        @if (comFiltro()) {
           <button hlmBtn type="button" size="sm" variant="ghost" data-testid="limpar-filtros" (click)="ir({ busca: '', aplicacaoIds: [] })">Limpar filtros</button>
         }
         @if (entregas.falhouAplicacoes()) {
@@ -92,6 +111,7 @@ const MAXIMO_RECENTES = 5;
         }
       </div>
 
+      @if (visao() === 'lista') {
       <est-entregas-lista
         [itens]="entregas.itens()"
         [grupo]="entregas.grupo()"
@@ -109,6 +129,9 @@ const MAXIMO_RECENTES = 5;
         [tamanho]="tamanho"
         (irPara)="ir({ pagina: $event })"
       />
+      } @else {
+        <est-painel-entregas [estado]="painel.estado()" [dados]="painel.dados()" (atualizar)="recarregarPainel()" (tentarDeNovo)="recarregarPainel()" />
+      }
     </section>
   `,
 })
@@ -116,19 +139,28 @@ export class EntregasListaPage {
   protected readonly entregas = inject(ListaDeEntregasService);
   private readonly flags = inject(FeatureFlagsService);
   protected readonly hotfixes = inject(HotfixesPedidosService);
+  protected readonly painel = inject(PainelDeEntregasService);
   protected readonly temPainelDeFatias = this.flags.isEnabled('P1');
+  /** X2: sem a flag não há alternância, e `?visao=painel` cai na Lista. */
+  protected readonly comPainel = this.flags.isEnabled('X2');
+  protected readonly visao = signal<VisaoDasEntregas>('lista');
   /** E3c: sem a flag não há pedido de leitura nem bloco. */
   protected readonly comHotfixes = this.flags.isEnabled('E3c');
+  /** "Limpar filtros" só conta o que a visão atual usa: o Painel não usa busca. */
+  protected readonly comFiltro = computed(() => (this.visao() === 'painel' ? this.entregas.consulta().aplicacaoIds.length > 0 : this.entregas.comFiltro()));
   protected readonly erroDeHotfix = computed(() => {
     const chave = this.hotfixes.erroEm();
     return chave ? { chave, mensagem: mensagemDoErroDeHotfix(this.hotfixes.erroDaDecisao()) } : null;
   });
   protected readonly abas = ABAS;
+  protected readonly visoes = VISOES;
   protected readonly chip = CHIP;
   protected readonly tamanho = TAMANHO_DA_PAGINA_DE_ENTREGAS;
   /** Aplicações escolhidas há pouco, só nesta visita (nada no navegador). */
   protected readonly recentes = signal<string[]>([]);
 
+  /** Visão e Aplicações da última carga do Painel; busca e página não recarregam. */
+  private chaveDoPainel: string | null = null;
   private readonly router = inject(Router);
   private readonly rota = inject(ActivatedRoute);
 
@@ -139,7 +171,23 @@ export class EntregasListaPage {
       this.hotfixes.reiniciar();
       void this.hotfixes.carregar();
     }
-    this.rota.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => void this.entregas.aplicar(lerConsulta(params)));
+    this.painel.reiniciar();
+    this.rota.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      const consulta = lerConsulta(params);
+      this.visao.set(this.comPainel ? lerVisao(params) : 'lista');
+      if (this.visao() === 'painel') {
+        // O painel usa só as Aplicações da consulta; a lista não é lida enquanto ele está aberto.
+        this.entregas.definir(consulta);
+        const chave = JSON.stringify(consulta.aplicacaoIds);
+        if (chave !== this.chaveDoPainel) {
+          this.chaveDoPainel = chave;
+          void this.painel.carregar(consulta.aplicacaoIds);
+        }
+      } else {
+        this.chaveDoPainel = null;
+        void this.entregas.aplicar(consulta);
+      }
+    });
     // Link antigo ou lista que encolheu: a página além da última vai para a última, sem entrar no histórico.
     effect(() => {
       const ultima = this.entregas.totalPaginas();
@@ -150,7 +198,19 @@ export class EntregasListaPage {
   /** Põe a escolha na URL; o que não for pedir página volta à 1. */
   protected ir(mudanca: Partial<ConsultaDaLista>, replaceUrl = false): Promise<boolean> {
     const consulta = { ...this.entregas.consulta(), pagina: 1, ...mudanca };
-    return this.router.navigate([], { relativeTo: this.rota, queryParams: paraParams(consulta), replaceUrl });
+    if (this.visao() === 'painel') {
+      return this.router.navigate([], { relativeTo: this.rota, queryParams: { ...paraParams({ ...CONSULTA_PADRAO, aplicacaoIds: consulta.aplicacaoIds }), ...visaoParaParams('painel') }, replaceUrl });
+    }
+    return this.router.navigate([], { relativeTo: this.rota, queryParams: { ...paraParams(consulta), ...visaoParaParams(this.visao()) }, replaceUrl });
+  }
+
+  protected irParaVisao(visao: VisaoDasEntregas): Promise<boolean> {
+    if (visao === this.visao()) return Promise.resolve(true);
+    return this.router.navigate([], { relativeTo: this.rota, queryParams: { ...paraParams(visao === 'painel' ? { ...CONSULTA_PADRAO, aplicacaoIds: this.entregas.consulta().aplicacaoIds } : this.entregas.consulta()), ...visaoParaParams(visao) } });
+  }
+
+  protected recarregarPainel(): void {
+    void this.painel.carregar(this.entregas.consulta().aplicacaoIds);
   }
 
   protected decidirHotfix({ hotfix, decisao, texto }: DecisaoPedida): void {

@@ -1,5 +1,6 @@
 import type { ParamMap, Params } from '@angular/router';
 import type { GrupoDeEntrega } from './lista-entregas.tipos';
+import type { VisaoDasEntregas } from './painel-entregas.tipos';
 
 /** O que a pessoa está vendo em `/entregas`; a URL é a fonte (`aba`, `busca`, `aplicacaoId` repetido, `pagina`). */
 export interface ConsultaDaLista {
@@ -34,4 +35,13 @@ export function paraParams({ grupo, busca, aplicacaoIds, pagina }: ConsultaDaLis
     ...(aplicacaoIds.length && { aplicacaoId: aplicacaoIds }),
     ...(pagina > 1 && { pagina }),
   };
+}
+
+/** `?visao=painel` (X2); qualquer outro valor é a Lista, que é o padrão e fica fora da URL. */
+export function lerVisao(params: ParamMap): VisaoDasEntregas {
+  return params.get('visao') === 'painel' ? 'painel' : 'lista';
+}
+
+export function visaoParaParams(visao: VisaoDasEntregas): Params {
+  return visao === 'painel' ? { visao } : {};
 }

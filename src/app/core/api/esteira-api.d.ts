@@ -2097,6 +2097,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/entregas/painel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    aplicacaoId?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PainelDeEntregasDto"];
+                        "application/json": components["schemas"]["PainelDeEntregasDto"];
+                        "text/json": components["schemas"]["PainelDeEntregasDto"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/entregas/{id}": {
         parameters: {
             query?: never;
@@ -7352,6 +7402,85 @@ export interface components {
             estado: string;
             branch: string;
             link: null | string;
+        };
+        AbertasDto: {
+            /** Format: int32 */
+            total: number | string;
+            /** Format: int32 */
+            aplicacoes: number | string;
+        };
+        AguardandoPorTipoDto: {
+            tipo: string;
+            /** Format: int32 */
+            total: number | string;
+        };
+        AguardandoVoceDto: {
+            /** Format: int32 */
+            total: number | string;
+            porTipo: components["schemas"]["AguardandoPorTipoDto"][];
+        };
+        AmbienteDoPainelDto: {
+            estado: string;
+            /** Format: uuid */
+            entregaId?: null | string;
+            entregaNome?: null | string;
+            versao?: null | string;
+        };
+        BloqueadasOuComFalhaDto: {
+            /** Format: int32 */
+            total: number | string;
+            entregas: components["schemas"]["EntregaBloqueadaDto"][];
+        };
+        EntregaBloqueadaDto: {
+            /** Format: uuid */
+            id: string;
+            nome: null | string;
+            motivo: string;
+        };
+        GateDaSemanaDto: {
+            semana: string;
+            /** Format: int32 */
+            liberado: number | string;
+            /** Format: int32 */
+            bloqueado: number | string;
+        };
+        IndicadoresDoPainelDto: {
+            abertas: components["schemas"]["AbertasDto"];
+            aguardandoVoce?: components["schemas"]["AguardandoVoceDto"] | null;
+            bloqueadasOuComFalha: components["schemas"]["BloqueadasOuComFalhaDto"];
+            tempoMedioAteProducao: components["schemas"]["TempoMedioAteProducaoDto"];
+        };
+        PainelDeEntregasDto: {
+            indicadores: components["schemas"]["IndicadoresDoPainelDto"];
+            publicacoesPorSemana: components["schemas"]["PublicacoesDaSemanaDto"][];
+            gatePorSemana: components["schemas"]["GateDaSemanaDto"][];
+            tempoPorEtapa: components["schemas"]["TempoPorEtapaDto"][];
+            ambientes: components["schemas"]["ProjetoDoPainelDto"][];
+        };
+        ProjetoDoPainelDto: {
+            projeto: components["schemas"]["IdNomeDto"];
+            aplicacao: components["schemas"]["IdNomeDto"];
+            qa: components["schemas"]["AmbienteDoPainelDto"];
+            hml: components["schemas"]["AmbienteDoPainelDto"];
+            prd: components["schemas"]["AmbienteDoPainelDto"];
+        };
+        PublicacoesDaSemanaDto: {
+            semana: string;
+            /** Format: int32 */
+            total: number | string;
+        };
+        TempoMedioAteProducaoDto: {
+            /** Format: double */
+            horas: null | number | string;
+            /** Format: int32 */
+            amostra: number | string;
+        };
+        TempoPorEtapaDto: {
+            etapa: string;
+            /** Format: double */
+            horas: null | number | string;
+            /** Format: int32 */
+            amostra: number | string;
         };
         IdNomeDto: {
             /** Format: uuid */
