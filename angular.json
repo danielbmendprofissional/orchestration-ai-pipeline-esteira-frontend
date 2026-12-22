@@ -86,6 +86,10 @@
                   "with": "src/app/features/entregas/lista-entregas-api.service.preview.ts"
                 },
                 {
+                  "replace": "src/app/features/entregas/hotfixes-pedidos-api.service.ts",
+                  "with": "src/app/features/entregas/hotfixes-pedidos-api.service.preview.ts"
+                },
+                {
                   "replace": "src/app/features/entregas/abertura-api.service.ts",
                   "with": "src/app/features/entregas/abertura-api.service.preview.ts"
                 },

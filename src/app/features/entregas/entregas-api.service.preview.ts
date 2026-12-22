@@ -43,6 +43,8 @@ export const ENTREGAS_DO_PREVIEW = [
   '019a0000-0000-7000-8000-0000000000fb',
   '019a0000-0000-7000-8000-0000000000fc',
 ] as const;
+/** E3c: Entrega de hotfix (sem Fatias, Fluxo patch, sem Liberação), a que o pedido #150 do preview abriu. */
+export const ENTREGA_DE_HOTFIX_DO_PREVIEW = '019a0000-0000-7000-8000-0000000003c0';
 /**
  * E6 (Cancelamento e Rollback): Ids de exemplo de `/entregas/<id>`. Precisam de `Features:E6` ligada (o preview serve o
  * `public/features.json` como está; para ver estes cenários, ligue a flag no `features.json` local ou na rota do E2E).
@@ -252,6 +254,12 @@ const estaticas = (): Entrega[] => [
   ...cenariosE4c(),
   ...cenariosE6(),
   ...cenariosE7c(),
+  // E3c: Entrega de hotfix, QA concluído e HML aguardando aprovação.
+  {
+    ...entrega(0, 'aguardando-aprovacao', [{ ...fluxo('f-hf-api', 'valuto-api', [etapa('abertura', 'concluido'), etapa('qa', 'concluido'), etapa('hml', 'aguardando-aprovacao'), etapa('prd', 'nao-iniciado')], []), tipoMudanca: 'patch' }], 'Aprovador técnico'),
+    id: ENTREGA_DE_HOTFIX_DO_PREVIEW,
+    tipo: 'hotfix',
+  },
 ];
 
 let memoria = estaticas();

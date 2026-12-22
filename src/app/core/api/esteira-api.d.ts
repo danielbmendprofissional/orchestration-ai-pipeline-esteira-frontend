@@ -4898,6 +4898,98 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    /** E3c.7 (enxertado à mão: regenerar quebra o build por colisão de schemas) */
+    "/api/v1/hotfixes": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never; };
+        get: {
+            parameters: { query?: { aplicacaoId?: string; }; header?: never; path?: never; cookie?: never; };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: { headers: { [name: string]: unknown; }; content: { "application/json": components["schemas"]["ListaDeHotfixesDto"]; }; };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    /** E3c.8 (enxertado à mão): pedir hotfix */
+    "/api/v1/aplicacoes/{aplicacaoId}/hotfixes": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never; };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: { query?: never; header?: never; path: { aplicacaoId: string; }; cookie?: never; };
+            requestBody?: { content: { "application/json": components["schemas"]["PedirHotfixRequest"]; }; };
+            responses: {
+                /** @description OK */
+                200: { headers: { [name: string]: unknown; }; content: { "application/json": components["schemas"]["HotfixPedidoDto"]; }; };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aplicacoes/{aplicacaoId}/hotfixes/{issue}/aprovar": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never; };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: { query?: never; header?: never; path: { aplicacaoId: string; issue: number | string; }; cookie?: never; };
+            requestBody?: { content: { "application/json": { motivo?: null | string; }; }; };
+            responses: {
+                /** @description Accepted */
+                202: { headers: { [name: string]: unknown; }; content: { "application/json": components["schemas"]["AcoesPedidasDto"]; }; };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aplicacoes/{aplicacaoId}/hotfixes/{issue}/reprovar": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never; };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: { query?: never; header?: never; path: { aplicacaoId: string; issue: number | string; }; cookie?: never; };
+            requestBody?: { content: { "application/json": { comentario?: null | string; }; }; };
+            responses: {
+                /** @description Accepted */
+                202: { headers: { [name: string]: unknown; }; content: { "application/json": components["schemas"]["AcoesPedidasDto"]; }; };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aplicacoes/{aplicacaoId}/hotfixes/{issue}/reabrir": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never; };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: { query?: never; header?: never; path: { aplicacaoId: string; issue: number | string; }; cookie?: never; };
+            requestBody?: never;
+            responses: {
+                /** @description Accepted */
+                202: { headers: { [name: string]: unknown; }; content: { "application/json": components["schemas"]["AcoesPedidasDto"]; }; };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/aplicacoes/{id}/hotfixes": {
         parameters: {
             query?: never;
@@ -6789,6 +6881,8 @@ export interface components {
             liberacao: null | string;
             fatias: string[];
             fluxos: components["schemas"]["FluxoNaListaDto"][];
+            /** E3c: `normal` ou `hotfix` (enxertado à mão) */
+            tipo?: string;
         };
         EtapaNaListaDto: {
             etapa: string;
@@ -6867,6 +6961,14 @@ export interface components {
             vezDe: null | string;
             fluxos: components["schemas"]["FluxoDaEntregaDto"][];
             nome?: null | string;
+            /** E3c: `normal` ou `hotfix` (enxertado à mão) */
+            tipo?: string;
+            /** E3c: o pedido que originou a Entrega de hotfix (enxertado à mão; omitido nas demais) */
+            hotfix?: {
+                /** Format: int64 */
+                issue: number | string;
+                motivo: string;
+            } | null;
         };
         ErroNaResposta: {
             code: string;
@@ -7165,6 +7267,68 @@ export interface components {
             caminho: string;
             nome: string;
             jaVinculado: boolean;
+        };
+        /** E3c.8 (enxertado à mão) */
+        PedirHotfixRequest: {
+            /** Format: uuid */
+            projetoId: null | string;
+            motivo: null | string;
+            /** `agente` ou `humano` */
+            executor: null | string;
+        };
+        /** E3c.8 (enxertado à mão) */
+        HotfixPedidoDto: {
+            /** Format: int64 */
+            issue: number | string;
+            linkIssue?: null | string;
+            /** Format: uuid */
+            projetoId: string;
+            motivo: string;
+            executor: string;
+        };
+        ListaDeHotfixesDto: {
+            itens: components["schemas"]["HotfixNaListaDto"][];
+            avisos: components["schemas"]["AvisoDaListaDeHotfixDto"][];
+        };
+        AvisoDaListaDeHotfixDto: {
+            aplicacao: components["schemas"]["IdNomeDto"];
+            codigo: string;
+            mensagem: string;
+        };
+        HotfixNaListaDto: {
+            aplicacao: components["schemas"]["IdNomeDto"];
+            /** Format: int64 */
+            issue: number | string;
+            motivo: string;
+            linkIssue: null | string;
+            projeto: null | components["schemas"]["IdNomeDto"];
+            executor: null | string;
+            pedidoPor: null | components["schemas"]["NomeDto"];
+            /** Format: date-time */
+            pedidoEm: null | string;
+            estado: string;
+            mr: null | components["schemas"]["MrDaListaDeHotfixDto"];
+            /** Format: uuid */
+            entregaId: null | string;
+            permissoes: components["schemas"]["PermissoesDoHotfixDto"];
+            decisaoEmAndamento: null | string;
+        };
+        MrDaListaDeHotfixDto: {
+            repositorio: null | string;
+            /** Format: int64 */
+            iid: number | string;
+            titulo: string;
+            estado: string;
+            branch: string;
+            link: null | string;
+            statusPipeline: null | string;
+        };
+        PermissoesDoHotfixDto: {
+            podeAprovar: boolean;
+            podeReprovar: boolean;
+            podeReabrir: boolean;
+            podeAbrirEntrega: boolean;
+            autoaprovacao: boolean;
         };
         HotfixDto: {
             /** Format: int64 */

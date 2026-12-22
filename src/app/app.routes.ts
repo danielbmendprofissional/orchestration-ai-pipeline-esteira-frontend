@@ -77,6 +77,14 @@ export const routes: Routes = [
         loadComponent: () => import('./features/entregas/pages/abertura.page').then((m) => m.AberturaPage),
       },
       {
+        // Atrás do flag Features:E3c: desligado, a rota nem casa. Antes de entregas/:id, senão "pedir-hotfix" viraria id. Sem item de menu (o botão é da tela Entregas).
+        path: 'entregas/pedir-hotfix',
+        canMatch: [featureGuard],
+        title: 'Pedir hotfix — Esteira',
+        data: { feature: 'E3c' } satisfies RotaData,
+        loadComponent: () => import('./features/entregas/pages/pedir-hotfix.page').then((m) => m.PedirHotfixPage),
+      },
+      {
         // Atrás do flag Features:E1b: desligado, a rota nem casa e a URL cai no Não encontrado. Sem item de menu (o menu é da E1a).
         path: 'entregas/:id',
         canMatch: [featureGuard],

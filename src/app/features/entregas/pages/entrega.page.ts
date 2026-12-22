@@ -26,6 +26,7 @@ import { ExcecoesDaEntregaService } from '../excecoes-da-entrega.service';
 import { NotasDoFluxoService } from '../notas.service';
 import { NotasDeEntregaComponent } from '../components/notas-de-entrega.component';
 import { LiberacaoDaEntregaService } from '../liberacao-da-entrega.service';
+import { HotfixesPedidosService } from '../hotfixes-pedidos.service';
 import { LiberacaoSecaoComponent, type NotasDaSecao } from '../components/liberacao-secao.component';
 import { LiberarGavetaComponent } from '../components/liberar-gaveta.component';
 import { DesligarGavetaComponent } from '../components/desligar-gaveta.component';
@@ -64,7 +65,12 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
       } @else if (entregas.entrega(); as e) {
         <header data-testid="cabecalho" class="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
           <div>
-            <h1 class="text-3xl font-semibold tracking-tight text-fg">Entrega de {{ e.aplicacao.nome }}</h1>
+            <h1 class="flex flex-wrap items-center gap-3 text-3xl font-semibold tracking-tight text-fg">
+              Entrega de {{ e.aplicacao.nome }}
+              @if (hotfix()) {
+                <span data-testid="marca-hotfix" class="inline-flex items-center rounded-full border border-line-strong bg-surface-2 px-2.5 py-0.5 text-xs font-semibold text-fg-2">Hotfix</span>
+              }
+            </h1>
             <p class="mt-1 text-sm text-fg-muted">
               Aberta por {{ e.abertaPor.nome }} em <time [attr.datetime]="e.abertaEm">{{ e.abertaEm | date: 'dd/MM/yyyy HH:mm' }}</time>
             </p>
@@ -126,6 +132,36 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
           </div>
         </header>
 
+        @if (hotfix()) {
+          <section data-testid="sem-fatias" class="mt-6 rounded-xl border border-line bg-surface-1 p-5 shadow-edge" aria-labelledby="t-correcao">
+            <p class="text-sm text-fg-2">Entrega de hotfix, sem Fatias: um Projeto, versão PATCH. Ela conclui quando a produção é confirmada.</p>
+            @if (correcao(); as c) {
+              <div data-testid="correcao" class="mt-4 border-t border-line pt-4">
+                <h2 id="t-correcao" class="text-base font-semibold text-fg">Correção</h2>
+                <p class="mt-1 text-sm text-fg [overflow-wrap:anywhere]">{{ c.motivo }}</p>
+                <dl class="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-fg-muted">
+                  @if (c.executor) { <div class="flex gap-1.5"><dt>Executada por</dt><dd class="text-fg">{{ c.executor }}</dd></div> }
+                  <div class="flex gap-1.5">
+                    <dt>Issue</dt>
+                    <dd>
+                      @if (c.linkIssue) { <a data-testid="correcao-issue" class="text-brand-fg underline-offset-4 hover:underline" [href]="c.linkIssue" target="_blank" rel="noopener noreferrer">#{{ c.issue }}</a> }
+                      @else { <span data-testid="correcao-issue" class="text-fg">#{{ c.issue }}</span> }
+                    </dd>
+                  </div>
+                  @if (c.mr; as mr) {
+                    <div class="flex gap-1.5">
+                      <dt>MR</dt>
+                      <dd>
+                        @if (mr.link) { <a data-testid="correcao-mr" class="font-mono text-brand-fg underline-offset-4 hover:underline" [href]="mr.link" target="_blank" rel="noopener noreferrer">!{{ mr.iid }} {{ mr.branch }}</a> }
+                        @else { <span data-testid="correcao-mr" class="font-mono text-fg">!{{ mr.iid }} {{ mr.branch }}</span> }
+                      </dd>
+                    </div>
+                  }
+                </dl>
+              </div>
+            }
+          </section>
+        }
         <div class="mt-6 flex flex-col gap-4">
           @for (f of e.fluxos; track f.id) {
             <article [attr.data-testid]="'fluxo-' + f.id" class="rounded-xl border border-line bg-surface-1 p-5 shadow-edge">
@@ -305,7 +341,30 @@ export class EntregaPage implements OnDestroy {
   protected readonly entregas = inject(EntregasService);
   private readonly rota = inject(ActivatedRoute);
   /** Só com `Features:X1` ligado a Auditoria existe: senão nada aparece. */
-  protected readonly comAuditoria = inject(FeatureFlagsService).isEnabled('X1');
+  private readonly flags = inject(FeatureFlagsService);
+  protected readonly comAuditoria = this.flags.isEnabled('X1');
+
+  // --- E3c: Entrega de hotfix ---
+  private readonly pedidos = inject(HotfixesPedidosService);
+  /** A leitura da Entrega diz o tipo; sem Fatias e sem Liberação. */
+  protected readonly hotfix = computed(() => this.entregas.entrega()?.tipo === 'hotfix');
+  /**
+   * Correção da Entrega de hotfix: motivo e issue vêm da leitura da Entrega (valem mesmo concluída, quando a lista de pedidos já não a traz);
+   * a lista de pedidos acrescenta executor, link da issue e MR quando o pedido ainda está nela.
+   */
+  protected readonly correcao = computed(() => {
+    const e = this.entregas.entrega();
+    if (!e || !this.flags.isEnabled('E3c')) return null;
+    const lido = this.pedidos.itens().find((h) => h.entregaId === e.id);
+    if (lido) return lido;
+    return e.hotfix ? { motivo: e.hotfix.motivo, issue: e.hotfix.issue, executor: null, linkIssue: null, mr: null } : null;
+  });
+  private readonly efeitoDaCorrecao = effect(() => {
+    const e = this.entregas.entrega();
+    untracked(() => {
+      if (e?.tipo === 'hotfix' && this.flags.isEnabled('E3c')) void this.pedidos.carregar();
+    });
+  });
 
   protected readonly rotulo = computed(() => {
     const e = this.entregas.entrega();
@@ -432,7 +491,7 @@ export class EntregaPage implements OnDestroy {
   /** Seção Liberação (E7c): só com a flag e quando a Entrega está publicada/concluída ou a leitura traz `liberacao`. */
   protected readonly secaoDaLiberacao = computed(() => {
     const e = this.entregas.entrega();
-    if (!e || !this.liberacao.habilitado()) return false;
+    if (!e || !this.liberacao.habilitado() || e.tipo === 'hotfix') return false;
     return e.estado === 'publicada-aguardando-liberacao' || e.estado === 'concluida' || e.fluxos.some((f) => f.fatias.some((x) => !!x.liberacao));
   });
   protected readonly liberarAberta = signal(false);

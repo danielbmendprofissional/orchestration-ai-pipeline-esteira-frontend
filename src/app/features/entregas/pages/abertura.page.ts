@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, effect, inject, signal } from '@angular/core';
+import { FeatureFlagsService } from '../../../core/config/feature-flags.service';
 import { Notificador } from '../../../core/notificacao/notificador.service';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -10,6 +11,9 @@ import { AberturaConferenciaComponent } from '../components/abertura-conferencia
 import { AberturaFatiasComponent } from '../components/abertura-fatias.component';
 import { AberturaFluxosComponent } from '../components/abertura-fluxos.component';
 import { AberturaService } from '../abertura.service';
+import { versaoPatch } from '../abertura.apresentacao';
+import { AberturaDeHotfixService } from '../abertura-hotfix.service';
+import type { HotfixPedido } from '../hotfixes-pedidos.tipos';
 
 const NOME_MAXIMO = 80;
 const ETAPAS = ['Abertura', 'QA', 'HML', 'PRD', 'Liberação'];
@@ -20,7 +24,7 @@ const MOTIVO_DO_HOTFIX = 'Hotfix é aberto pela tela de Entregas, quando a MR ch
   selector: 'est-abertura-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, NgIcon, HlmButtonImports, HlmInputImports, HlmLabelImports, AberturaFatiasComponent, AberturaFluxosComponent, AberturaConferenciaComponent],
-  providers: [AberturaService, provideIcons({ lucideArrowRight, lucideCheck, lucideCircleDashed, lucideLayers, lucideLock, lucideTriangleAlert })],
+  providers: [AberturaService, AberturaDeHotfixService, provideIcons({ lucideArrowRight, lucideCheck, lucideCircleDashed, lucideLayers, lucideLock, lucideTriangleAlert })],
   template: `
     <section data-testid="abertura-page" class="mx-auto flex max-w-[1180px] flex-col gap-5">
       <header>
@@ -53,7 +57,7 @@ const MOTIVO_DO_HOTFIX = 'Hotfix é aberto pela tela de Entregas, quando a MR ch
             </div>
           </div>
         }
-        @for (b of abertura.bloqueios(); track b.codigo + b.mensagem) {
+        @for (b of (tipo() === 'normal' ? abertura.bloqueios() : []); track b.codigo + b.mensagem) {
           <div data-testid="faixa-bloqueio" class="flex items-start gap-3 rounded-xl border border-bad-line bg-bad-soft p-4">
             <ng-icon name="lucideLock" size="18" class="mt-0.5 shrink-0 text-bad-fg" aria-hidden="true" />
             <div>
@@ -62,13 +66,13 @@ const MOTIVO_DO_HOTFIX = 'Hotfix é aberto pela tela de Entregas, quando a MR ch
             </div>
           </div>
         }
-        @for (a of abertura.avisosSemBloqueio(); track a.codigo + a.texto) {
+        @for (a of (tipo() === 'normal' ? abertura.avisosSemBloqueio() : []); track a.codigo + a.texto) {
           <div data-testid="faixa-aviso" class="flex items-start gap-3 rounded-xl border border-run-line bg-run-soft p-4">
             <ng-icon name="lucideTriangleAlert" size="18" class="mt-0.5 shrink-0 text-run-fg" aria-hidden="true" />
             <p class="text-sm text-fg-2">{{ a.texto }}</p>
           </div>
         }
-        @if (abertura.ignoradas().length) {
+        @if (tipo() === 'normal' && abertura.ignoradas().length) {
           <p data-testid="ignoradas" class="text-sm text-fg-muted" role="status">
             {{ abertura.ignoradas().join(', ') }}: não {{ abertura.ignoradas().length > 1 ? 'estão Prontas' : 'está Pronta' }} para Entrega nesta Aplicação e ficou de fora.
           </p>
@@ -90,6 +94,7 @@ const MOTIVO_DO_HOTFIX = 'Hotfix é aberto pela tela de Entregas, quando a MR ch
                 }
               </select>
             </div>
+            @if (tipo() === 'normal') {
             <div class="flex flex-col gap-1.5">
               <label hlmLabel for="nome-da-entrega">Nome da Entrega</label>
               <input
@@ -104,27 +109,71 @@ const MOTIVO_DO_HOTFIX = 'Hotfix é aberto pela tela de Entregas, quando a MR ch
               />
               <p id="nome-dica" class="text-xs text-fg-dim">Em linguagem de produto: é assim que ela aparece na lista, nos avisos e para o aprovador de negócio.</p>
             </div>
+            }
           </div>
           <fieldset class="grid gap-3 md:grid-cols-2">
             <legend class="mb-2 text-sm font-semibold text-fg-2">Tipo</legend>
             <label class="flex cursor-pointer gap-3 rounded-lg border border-brand bg-brand-soft p-4">
-              <input type="radio" name="tipo" value="normal" data-testid="tipo-normal" checked class="mt-0.5 size-4 accent-brand" />
+              <input type="radio" name="tipo" value="normal" data-testid="tipo-normal" [checked]="tipo() === 'normal'" (change)="escolherTipo('normal')" class="mt-0.5 size-4 accent-brand" />
               <span>
                 <b class="text-fg">Normal</b>
                 <span class="mt-0.5 block text-sm text-fg-muted">Fatias Prontas para Entrega, de qualquer mistura (API, front ou as duas). Passa por todas as etapas.</span>
               </span>
             </label>
-            <label class="flex gap-3 rounded-lg border border-line p-4 opacity-70">
-              <input type="radio" name="tipo" value="hotfix" data-testid="tipo-hotfix" disabled aria-describedby="motivo-hotfix" class="mt-0.5 size-4" />
+            <label class="flex gap-3 rounded-lg border p-4" [class]="comHotfix ? 'cursor-pointer border-line' : 'border-line opacity-70'" [class.border-brand]="tipo() === 'hotfix'" [class.bg-brand-soft]="tipo() === 'hotfix'">
+              <input type="radio" name="tipo" value="hotfix" data-testid="tipo-hotfix" [disabled]="!comHotfix" [checked]="tipo() === 'hotfix'" (change)="escolherTipo('hotfix')" [attr.aria-describedby]="comHotfix ? null : 'motivo-hotfix'" class="mt-0.5 size-4 accent-brand" />
               <span>
                 <b class="text-fg">Hotfix</b>
-                <span class="mt-0.5 block text-sm text-fg-muted">Correção sobre o que está em produção. Um Projeto só, versão PATCH.</span>
-                <span id="motivo-hotfix" data-testid="motivo-hotfix" class="mt-1 block text-xs text-fg-dim">{{ motivoDoHotfix }}</span>
+                <span class="mt-0.5 block text-sm text-fg-muted">Correção sobre o que está em produção. Um Projeto só, versão PATCH. QA e HML normais; o Atalho é opcional.</span>
+                @if (!comHotfix) { <span id="motivo-hotfix" data-testid="motivo-hotfix" class="mt-1 block text-xs text-fg-dim">{{ motivoDoHotfix }}</span> }
               </span>
             </label>
           </fieldset>
         </section>
 
+        @if (tipo() === 'hotfix') {
+          <section data-testid="hotfix-prontos" class="rounded-xl border border-line bg-surface-1 p-5" aria-labelledby="t-hotfix">
+            <h2 id="t-hotfix" class="mb-1 text-lg font-semibold text-fg">Hotfix pronto para Entrega</h2>
+            <p class="mb-4 text-sm text-fg-muted">Só aparecem pedidos com a MR <span class="font-mono">hotfix/*</span> já mergeada na <span class="font-mono">main</span>. A Entrega leva um Projeto, sem Fatias.</p>
+            @for (a of hotfix.avisos(); track a.codigo + a.mensagem) {
+              <p data-testid="hotfix-aviso" role="status" class="mb-3 flex items-start gap-2 rounded-lg border border-run-line bg-run-soft px-3.5 py-2.5 text-sm text-fg-2">
+                <ng-icon name="lucideTriangleAlert" size="16" class="mt-0.5 shrink-0 text-run-fg" aria-hidden="true" />{{ a.mensagem }}
+              </p>
+            }
+            @if (hotfix.carregando() && !hotfix.prontos().length) {
+              <p data-testid="hotfix-carregando" role="status" class="text-sm text-fg-muted">Carregando os pedidos de hotfix…</p>
+            } @else if (hotfix.falhou()) {
+              <div data-testid="hotfix-erro-carga" role="alert" class="flex flex-wrap items-center gap-3 rounded-lg border border-bad-line bg-bad-soft px-3.5 py-2.5 text-sm text-fg-2">
+                <span>Não foi possível carregar os pedidos de hotfix.</span>
+                <button hlmBtn type="button" variant="outline" size="sm" data-testid="hotfix-tentar-de-novo" (click)="hotfix.carregar()">Tentar de novo</button>
+              </div>
+            } @else if (hotfix.vazio()) {
+              <p data-testid="hotfix-vazio" class="text-sm text-fg-muted">Nenhum hotfix com a MR na main. <a routerLink="/entregas/pedir-hotfix" class="text-brand-fg underline-offset-4 hover:underline">Peça um na tela Entregas</a>.</p>
+            } @else {
+              <fieldset class="flex flex-col gap-2">
+                <legend class="sr-only">Pedido de hotfix</legend>
+                @for (h of hotfix.prontos(); track h.issue) {
+                  <label data-testid="hotfix-opcao" class="flex cursor-pointer items-start gap-3 rounded-lg border p-3" [class]="selecionado(h) ? 'border-brand bg-brand-soft' : 'border-line'">
+                    <input type="radio" name="hotfix-pedido" class="mt-1 size-4 accent-brand" [attr.data-testid]="'hotfix-escolher-' + h.issue" [checked]="selecionado(h)" (change)="hotfix.escolher(h.issue)" />
+                    <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <b class="text-fg [overflow-wrap:anywhere]">{{ h.motivo }}</b>
+                      <span class="text-xs text-fg-muted">
+                        @if (h.projeto) { <span class="font-mono">{{ h.projeto.nome }}</span> · }
+                        issue #{{ h.issue }}@if (h.mr) { · MR !{{ h.mr.iid }} mergeada }
+                        @if (h.executor) { · executa: {{ h.executor }} }
+                      </span>
+                    </span>
+                    <span [attr.data-testid]="'hotfix-versao-' + h.issue" class="shrink-0 rounded-md border border-line px-2 py-0.5 font-mono text-xs text-fg">patch → v{{ versaoDo(h) }}</span>
+                  </label>
+                }
+              </fieldset>
+            }
+            @if (hotfix.erro(); as mensagem) {
+              <p data-testid="hotfix-erro" role="alert" class="mt-3 rounded-lg border border-bad-line bg-bad-soft px-3.5 py-2.5 text-sm text-fg-2">{{ mensagem }}</p>
+            }
+            <p class="mt-3 text-xs text-fg-dim">O hotfix abre mesmo com limpeza pendente ou Fluxo parado no Projeto; a main vermelha continua bloqueando (a API confere).</p>
+          </section>
+        } @else {
         <section class="rounded-xl border border-line bg-surface-1 p-5" aria-labelledby="t-fatias">
           <h2 id="t-fatias" class="mb-4 text-lg font-semibold text-fg">Fatias da Entrega <span class="ml-1 rounded-md border border-line px-1.5 text-2xs font-normal text-fg-muted" data-testid="qtd-fatias">{{ abertura.fatiasSelecionadas().length }}</span></h2>
           <est-abertura-fatias [fatias]="abertura.fatiasSelecionadas()" [projetos]="abertura.abertura()!.projetos" [travadas]="abertura.travadas()" (remover)="abertura.remover($event)" />
@@ -187,6 +236,7 @@ const MOTIVO_DO_HOTFIX = 'Hotfix é aberto pela tela de Entregas, quando a MR ch
           </dl>
           <est-abertura-conferencia [vaoJunto]="abertura.vaoJunto()" [limpezas]="abertura.limpezas()" [gitlabBase]="abertura.gitlabBase()" />
         </section>
+        }
 
         <div class="flex items-center justify-end gap-3 border-t border-line pt-4">
           <a hlmBtn variant="ghost" routerLink="/fatias">Cancelar</a>
@@ -194,7 +244,7 @@ const MOTIVO_DO_HOTFIX = 'Hotfix é aberto pela tela de Entregas, quando a MR ch
             hlmBtn
             type="button"
             data-testid="abrir"
-            [disabled]="abertura.faltas().length > 0 || abertura.enviando() || abertura.carregando()"
+            [disabled]="tipo() === 'hotfix' ? !hotfix.escolhido() || hotfix.enviando() : abertura.faltas().length > 0 || abertura.enviando() || abertura.carregando()"
             [attr.title]="titulo()"
             (click)="abrir()"
           >Abrir Entrega</button>
@@ -212,11 +262,43 @@ export class AberturaPage implements OnInit {
   protected readonly nomeMaximo = NOME_MAXIMO;
   protected readonly etapas = ETAPAS;
   protected readonly motivoDoHotfix = MOTIVO_DO_HOTFIX;
+  protected readonly hotfix = inject(AberturaDeHotfixService);
+  /** Sem `Features:E3c` o radio Hotfix fica desabilitado e a Abertura segue como antes. */
+  protected readonly comHotfix = inject(FeatureFlagsService).isEnabled('E3c');
+  protected readonly tipo = signal<'normal' | 'hotfix'>('normal');
+  private carregouHotfix = false;
+
+  constructor() {
+    effect(() => this.hotfix.aplicacaoId.set(this.abertura.aplicacaoId()));
+  }
 
   ngOnInit(): void {
     const consulta = this.rota.snapshot.queryParamMap;
     const fatias = (consulta.get('fatias') ?? '').split(',').map((c) => c.trim()).filter(Boolean);
     void this.abertura.iniciar(consulta.get('aplicacao'), fatias);
+    const pedido = consulta.get('hotfix');
+    if (this.comHotfix && pedido) {
+      this.escolherTipo('hotfix');
+      this.hotfix.escolher(pedido);
+    }
+  }
+
+  protected escolherTipo(tipo: 'normal' | 'hotfix'): void {
+    this.tipo.set(tipo);
+    if (tipo === 'hotfix' && !this.carregouHotfix) {
+      this.carregouHotfix = true;
+      void this.hotfix.carregar();
+    }
+  }
+
+  protected selecionado(h: HotfixPedido): boolean {
+    return Number(this.hotfix.escolhido()?.issue) === Number(h.issue);
+  }
+
+  /** `patch → X.Y.Z` sobre a versão em produção do Projeto do pedido. */
+  protected versaoDo(h: HotfixPedido): string {
+    const projeto = this.abertura.abertura()?.projetos.find((p) => p.id === h.projeto?.id);
+    return versaoPatch(projeto?.versaoEmProducao ?? null);
   }
 
   protected nomeDaAplicacao(): string {
@@ -224,6 +306,7 @@ export class AberturaPage implements OnInit {
   }
 
   protected titulo(): string | null {
+    if (this.tipo() === 'hotfix') return this.hotfix.escolhido() ? '' : 'Falta: escolher um pedido de hotfix Pronto';
     const faltas = this.abertura.faltas();
     return faltas.length ? `Falta: ${faltas.join('; ')}` : '';
   }
@@ -238,9 +321,9 @@ export class AberturaPage implements OnInit {
   }
 
   protected async abrir(): Promise<void> {
-    const id = await this.abertura.abrir();
+    const id = this.tipo() === 'hotfix' ? await this.hotfix.abrir() : await this.abertura.abrir();
     if (id) await this.router.navigate(['/entregas', id]);
-    else if (this.abertura.abriuSemId()) {
+    else if (this.tipo() === 'normal' && this.abertura.abriuSemId()) {
       this.notificador.aviso('A Entrega foi aberta. Procure por ela na lista de Entregas.');
       await this.router.navigate(['/entregas']);
     }
