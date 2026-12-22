@@ -24,7 +24,7 @@ const ABAS: { id: GrupoDeEntrega; rotulo: string }[] = [
 ];
 
 const CHIP =
-  'inline-flex h-8 items-center gap-1.5 rounded-full border border-line-strong bg-surface-1 px-3 text-xs font-semibold text-fg-2 hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-fg aria-pressed:border-brand-hover aria-pressed:bg-brand-soft aria-pressed:text-fg aria-selected:border-brand-hover aria-selected:bg-brand-soft aria-selected:text-fg';
+  'inline-flex h-8 items-center gap-1.5 rounded-full border border-line-strong bg-surface-1 px-3 text-xs font-semibold text-fg-2 hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-fg aria-pressed:border-brand-hover aria-pressed:bg-brand-soft aria-pressed:text-fg';
 
 const MAXIMO_RECENTES = 5;
 const VISOES: { id: VisaoDasEntregas; rotulo: string }[] = [

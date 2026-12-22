@@ -156,6 +156,13 @@ describe('[X2] conteúdo do painel de indicadores', () => {
     expect(celula.querySelector('span')!.textContent!.trim()).toBe('ocupado · em fila');
   });
 
+  it('14: em-fila sem ocupante (fila esperando a promoção) é "livre · com fila", nunca "ocupado"', () => {
+    const base = dados();
+    const el = montar(dados({ ambientes: [{ ...base.ambientes[0], hml: { estado: 'em-fila' } }] }));
+    const celula = todos(el, 'ambiente-celula')[1];
+    expect(celula.querySelector('span')!.textContent!.trim()).toBe('livre · com fila');
+  });
+
   it('11: o cartão Aguardando você diz que o número é de todas as suas Aplicações (ignora o filtro)', () => {
     expect(q(montar(dados()), 'cartao-aguardando')!.textContent).toContain('em todas as suas Aplicações');
   });

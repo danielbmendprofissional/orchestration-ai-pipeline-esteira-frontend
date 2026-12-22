@@ -25,7 +25,7 @@ const COR: Record<string, string> = { ocupado: 'text-run-fg', bloqueado: 'text-b
               <span role="rowheader" class="truncate text-fg" [title]="p.aplicacao.nome">{{ p.projeto.nome }}</span>
               @for (a of ambientesDe(p); track $index) {
                 <span role="cell" data-testid="ambiente-celula" class="min-w-0 rounded-md border border-line px-2 py-1" [class]="COR[a.estado] ?? 'text-fg-2'">
-                  <span class="block text-xs font-medium">{{ ESTADOS[a.estado] ?? a.estado }}</span>
+                  <span class="block text-xs font-medium">{{ a.estado === 'em-fila' && !a.entregaId ? 'livre · com fila' : (ESTADOS[a.estado] ?? a.estado) }}</span>
                   @if (a.entregaId) {
                     <a [routerLink]="['/entregas', a.entregaId]" class="block truncate text-fg underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring">{{ a.entregaNome ?? 'Entrega' }}</a>
                   }
