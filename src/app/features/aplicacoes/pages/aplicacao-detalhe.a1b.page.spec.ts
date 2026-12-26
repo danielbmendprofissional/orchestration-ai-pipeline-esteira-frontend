@@ -74,7 +74,7 @@ describe('[A1b] editor chave→valor do Destino mostra o erro da API', () => {
   it('segredo recusado: o aviso fica junto do editor, sem lista de palavras no front', async () => {
     await abrirEditor();
     api['criarDestino'].mockRejectedValue(erroDaApi('destino.configuracao-com-segredo', 'A chave "URL" parece guardar segredo.'));
-    await salvar('x', 'URL', 'https://u:senha@h');
+    await salvar('x', 'URL', 'https://u:senha@h'); // betterleaks:allow
 
     const aviso = document.querySelector('[role=dialog] [role=alert]')?.textContent ?? '';
     expect(aviso).toContain('A chave "URL" parece guardar segredo.');

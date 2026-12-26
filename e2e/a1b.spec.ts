@@ -113,7 +113,7 @@ test.describe('endurecimento do cadastro (A1b)', () => {
     await page.getByRole('button', { name: 'Adicionar destino de valuto/api em hml' }).click();
     await page.getByLabel('Nome do destino').fill('cluster-a');
     await page.getByLabel('Chave 1').fill('URL');
-    await page.getByLabel('Valor 1').fill('https://u:senha@host');
+    await page.getByLabel('Valor 1').fill('https://u:senha@host'); // betterleaks:allow
     await page.getByRole('button', { name: 'Salvar destino' }).click();
 
     await expect(page.getByRole('dialog').getByRole('alert')).toContainText('segredo');
