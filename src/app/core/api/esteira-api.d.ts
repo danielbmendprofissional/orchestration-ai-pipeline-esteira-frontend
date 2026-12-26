@@ -2469,6 +2469,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/entregas/{entregaId}/backups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    entregaId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["BackupDaEntregaDto"][];
+                        "application/json": components["schemas"]["BackupDaEntregaDto"][];
+                        "text/json": components["schemas"]["BackupDaEntregaDto"][];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/entregas/{entregaId}/fluxos/{fluxoId}/etapas/{etapa}/aprovar": {
         parameters: {
             query?: never;
@@ -7886,6 +7947,13 @@ export interface components {
             vaoJunto: components["schemas"]["VaoJuntoDto"][];
             limpezasPendentes: components["schemas"]["LimpezasDoProjetoDto"][];
             dependenciaNaoPublicada: components["schemas"]["DependenciaNaoPublicadaDto"][];
+        };
+        BackupDaEntregaDto: {
+            nome: string;
+            projeto: string;
+            versao: null | string;
+            /** Format: date-time */
+            feitoEm: string;
         };
         BloqueadasOuComFalhaDto: {
             /** Format: int32 */
