@@ -32,6 +32,8 @@ import { LiberarGavetaComponent } from '../components/liberar-gaveta.component';
 import { DesligarGavetaComponent } from '../components/desligar-gaveta.component';
 import { fatiasDaLiberacao, seraAutoaprovacaoDaLiberacao } from '../liberacao-secao.apresentacao';
 import { NotasApiService } from '../notas-api.service';
+import { BackupsDaEntregaService } from '../backups.service';
+import { BackupsDaEntregaComponent } from '../components/backups-da-entrega.component';
 import type { VisaoDasNotas } from '../notas.tipos';
 import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-excecao-gaveta.component';
 
@@ -39,7 +41,7 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
 @Component({
   selector: 'est-entrega-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, NgIcon, RouterLink, EstadoPillComponent, FluxoFaixaComponent, EtapaPainelComponent, EntregaTempoRealDevComponent, PedirExcecaoGavetaComponent, ExcecaoLoteDialogComponent, ReprovarEtapaGavetaComponent, AtalhoGavetaComponent, SubstituirGavetaComponent, ReexecutarGavetaComponent, NotasDeEntregaComponent, LiberacaoSecaoComponent, LiberarGavetaComponent, DesligarGavetaComponent, CancelarGavetaComponent, RollbackGavetaComponent],
+  imports: [DatePipe, NgIcon, RouterLink, EstadoPillComponent, FluxoFaixaComponent, EtapaPainelComponent, EntregaTempoRealDevComponent, PedirExcecaoGavetaComponent, ExcecaoLoteDialogComponent, ReprovarEtapaGavetaComponent, AtalhoGavetaComponent, SubstituirGavetaComponent, ReexecutarGavetaComponent, NotasDeEntregaComponent, LiberacaoSecaoComponent, LiberarGavetaComponent, DesligarGavetaComponent, CancelarGavetaComponent, RollbackGavetaComponent, BackupsDaEntregaComponent],
   providers: [provideIcons({ lucideBan, lucideHistory, lucideTriangleAlert, lucideUndo2 })],
   template: `
     <section data-testid="entrega-page">
@@ -208,6 +210,15 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
             </article>
           }
         </div>
+        @if (backups.habilitado()) {
+          <est-backups-da-entrega
+            class="mt-6 block"
+            [itens]="backups.itens()"
+            [carregando]="backups.carregando()"
+            [erro]="backups.erro()"
+            (tentarDeNovo)="backups.tentarDeNovo()"
+          />
+        }
         @if (secaoDaLiberacao()) {
           <est-liberacao-secao
             [entrega]="e"
@@ -596,6 +607,15 @@ export class EntregaPage implements OnDestroy {
     };
   });
 
+  // --- X4: backups antes de publicar ---
+  protected readonly backups = inject(BackupsDaEntregaService);
+  /** Só o id, então a recarga da Entrega não reabre a leitura. */
+  private readonly alvoDosBackups = computed(() => (this.backups.habilitado() ? (this.entregas.entrega()?.id ?? null) : null));
+  private readonly efeitoDosBackups = effect(() => {
+    const alvo = this.alvoDosBackups();
+    untracked(() => (alvo ? void this.backups.abrir(alvo) : this.backups.fechar()));
+  });
+
   constructor() {
     this.rota.paramMap.subscribe((p) => {
       const id = p.get('id');
@@ -666,6 +686,7 @@ export class EntregaPage implements OnDestroy {
     this.entregas.parar();
     this.analises.fechar();
     this.notas.fechar();
+    this.backups.fechar();
     this.excecoes.fecharPedido();
     this.excecoes.fecharLote();
     this.aprovacoes.fecharReprovar();

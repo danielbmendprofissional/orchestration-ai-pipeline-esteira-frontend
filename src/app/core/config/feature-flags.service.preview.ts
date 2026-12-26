@@ -3,7 +3,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 /** Flags que o build `preview` liga por cima do `features.json` servido, para o cenário da fatia aparecer sem mexer no arquivo de produção. */
-export const FLAGS_LIGADAS_NO_PREVIEW: readonly string[] = ['E1b', 'E1c', 'E3b', 'E3c', 'E7b', 'E8', 'E8b', 'X2'];
+export const FLAGS_LIGADAS_NO_PREVIEW: readonly string[] = ['E1b', 'E1c', 'E3b', 'E3c', 'E7b', 'E8', 'E8b', 'X2', 'X4'];
 
 /**
  * Feature flags do build `preview` (ADR-0022): mesma superfície de `feature-flags.service.ts` (conferida em
