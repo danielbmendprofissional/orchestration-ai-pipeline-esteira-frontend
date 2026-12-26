@@ -1,0 +1,20 @@
+# .gitlab-ci.yml do esteira-frontend (a própria Esteira, por isso ESTEIRA_FALLBACK=true).
+# O template define o workflow: não declarar workflow: aqui.
+#
+# Variáveis NO GITLAB (não ficam neste arquivo):
+#   Grupo:   ARGOCD_SERVER, ARGOCD_AUTH_TOKEN (protegida)
+#   Projeto: ARGOCD_APP=esteira-web-qa, DEPLOY_OVERLAY_DIR=apps/esteira/web/overlays
+include:
+  - project: orchestration-ai/ai-pipeline/template-ci
+    file: /ci-template.yml
+    ref: v1.0.0
+
+variables:
+  APP_TECHNOLOGY: angular
+  ANGULAR_DIST_PATH: dist/esteira-frontend/browser
+  ANGULAR_APP_NAME: web
+  TEST_COMMAND: test:ci
+  # Rota de saúde do nginx do template.
+  HEALTH_PATH: /healthz
+  # Repositório da própria Esteira: fora do esquema de Entrega, sem esteira-abrir.
+  ESTEIRA_FALLBACK: "true"
