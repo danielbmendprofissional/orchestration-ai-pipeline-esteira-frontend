@@ -16,6 +16,7 @@ export interface NovoProjeto {
 const ROTULO_WEBHOOK: Record<string, string> = { pendente: 'Pendente', registrado: 'Registrado', falhou: 'Falhou' };
 const ERRO_WEBHOOK: Record<string, string> = {
   'webhook.bot-nao-configurado': 'O bot da Esteira não está configurado para esse grupo.',
+  'webhook.nao-configurado': 'Webhook não configurado nesta instalação da Esteira (falta o segredo ou o endereço público).',
   'webhook.sem-permissao': 'O bot não tem permissão para criar o webhook nesse projeto.',
   'webhook.gitlab-indisponivel': 'O GitLab está indisponível no momento.',
 };
