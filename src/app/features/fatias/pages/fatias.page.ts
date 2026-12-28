@@ -24,6 +24,7 @@ import { ABAS_DA_E7B, type Aba, type AcaoDaFatia, type FatiaDoPainel, type Proje
 const ABAS: { id: Aba; rotulo: string; vazio: string }[] = [
   { id: 'andamento', rotulo: 'Em andamento', vazio: 'Quando uma Fatia ganhar spec, entrar em execução ou em revisão, ela aparece aqui.' },
   { id: 'prontas', rotulo: 'Prontas para Entrega', vazio: 'Quando uma Fatia for mergeada, ela espera aqui pela Entrega.' },
+  { id: 'em-entrega', rotulo: 'Em Entrega', vazio: 'As Fatias de uma Entrega aberta aparecem aqui até chegarem à produção.' },
   { id: 'aguardando', rotulo: 'Aguardando liberação', vazio: 'Quando uma Entrega for publicada sem liberar todas as Fatias, as que esperam aparecem aqui.' },
   { id: 'liberadas', rotulo: 'Liberadas', vazio: 'As Fatias liberadas, liberando ou com falha ao liberar aparecem aqui.' },
   { id: 'limpeza', rotulo: 'Limpeza pendente', vazio: 'Nenhuma limpeza pendente' },
@@ -63,6 +64,9 @@ const INTERVALO_DE_RELEITURA_MS = 60_000;
   providers: [provideIcons({ lucideCircleAlert, lucideListChecks, lucideMonitor, lucideSearch, lucideServer, lucideX })],
   template: `
     <h1 class="text-2xl font-semibold tracking-tight text-fg md:text-3xl">Painel de Fatias</h1>
+    @if (dominio.contagemDasAbas(); as c) {
+      <p data-testid="fatias-resumo" class="mt-1 text-sm text-fg-muted">{{ c.prontas }} prontas para Entrega · {{ c.aguardando }} aguardando liberação · {{ c.andamento }} em andamento</p>
+    }
 
     <div class="mt-4">
       <est-fatias-avisos [avisos]="dominio.avisos()" [carregando]="dominio.carregando()" (tentarDeNovo)="dominio.carregar()" />
@@ -121,7 +125,7 @@ const INTERVALO_DE_RELEITURA_MS = 60_000;
               (click)="dominio.selecionarAba(a.id)"
               (keydown.arrowright)="moverAba(1, $event)"
               (keydown.arrowleft)="moverAba(-1, $event)"
-            >{{ a.rotulo }}@if (a.id === 'aguardando' && dominio.contagemAguardando() !== null) { ({{ dominio.contagemAguardando() }}) }@if (a.id === 'limpeza' && dominio.contagemLimpeza() !== null) { ({{ dominio.contagemLimpeza() }}) }</button>
+            >{{ a.rotulo }}@if (contagemDaAba(a.id); as n) { ({{ n }}) }@else if (a.id === 'aguardando' && dominio.contagemAguardando() !== null) { ({{ dominio.contagemAguardando() }}) }@if (a.id === 'limpeza' && dominio.contagemLimpeza() !== null) { ({{ dominio.contagemLimpeza() }}) }</button>
           }
         </div>
         <est-atualizar-fatias
@@ -306,11 +310,19 @@ export class FatiasPage implements OnInit {
   private readonly roteador = inject(Router);
   /** Só com `Features:X1` ligado a Auditoria existe: a gaveta mostra "ver na auditoria". */
   protected readonly auditoriaLigada = inject(FeatureFlagsService).isEnabled('X1');
+  /** Sem a Abertura por seleção (E1a) a API não diz quem está em Entrega: a aba não existe. */
+  private readonly comEntregas = inject(FeatureFlagsService).isEnabled('E1a');
   /** As abas novas (E7b) só existem com `Features:E7b`. */
-  protected readonly abasVisiveis = computed(() => ABAS.filter((a) => (!ABAS_DA_E7B.includes(a.id) || this.dominio.abasNovasLigadas()) && (a.id !== 'limpeza' || this.dominio.limpezaLigada())));
+  protected readonly abasVisiveis = computed(() => ABAS.filter((a) => (a.id !== 'em-entrega' || this.comEntregas) && (!ABAS_DA_E7B.includes(a.id) || this.dominio.abasNovasLigadas()) && (a.id !== 'limpeza' || this.dominio.limpezaLigada())));
   /** E8b: o filtro Vencidas vale na aba Limpeza pendente e em Aguardando liberação. */
   protected readonly mostrarVencidas = computed(() => this.dominio.limpezaLigada() && (this.dominio.aba() === 'limpeza' || this.dominio.aba() === 'aguardando'));
   protected readonly projetos = PROJETOS;
+  /** Número ao lado da aba; zero não aparece (a de Aguardando liberação e a de Limpeza têm a leitura própria, que mostra o zero). */
+  protected contagemDaAba(aba: Aba): number | null {
+    const c = this.dominio.contagemDasAbas?.();
+    if (!c || aba === 'limpeza' || aba === 'aguardando') return null;
+    return Number(aba === 'em-entrega' ? c.emEntrega : c[aba]) || null;
+  }
   /** Aplicações escolhidas há pouco, só nesta sessão da página (nada no navegador). */
   protected readonly recentes = signal<string[]>([]);
   protected readonly selecionada = signal<FatiaDoPainel | null>(null);

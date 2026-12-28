@@ -29,7 +29,7 @@ import type {
   ReviewDaFatia,
 } from './fatias.tipos';
 
-export const TAMANHO_PADRAO = 20;
+export const TAMANHO_PADRAO = 8;
 /** Flag das ações de decisão (botões e seção de Ações); a rota a declara em `data.featureAcoes`. */
 export const FLAG_DAS_ACOES = 'P2';
 /** Flag da Abertura por seleção: ligada, a aba Prontas ganha caixas e o botão Abrir Entrega. */
@@ -171,6 +171,8 @@ export class FatiasService {
   readonly itens = computed(() => this.lida()?.itens ?? []);
   readonly total = computed(() => Number(this.lida()?.total ?? 0));
   readonly totalPaginas = computed(() => Number(this.lida()?.totalPaginas ?? 0));
+  /** Fatias por aba (a API conta com a mesma busca); `null` antes da primeira leitura. */
+  readonly contagemDasAbas = computed(() => this.lida()?.contagem ?? null);
   readonly avisos = computed(() => this.lida()?.avisos ?? []);
   readonly aplicacoes = computed(() => this.lida()?.aplicacoes ?? []);
   /** Instante do dado mais antigo da consulta, para "dados de HH:MM". */

@@ -8680,7 +8680,22 @@ export interface components {
             tempoPorEtapa: components["schemas"]["TempoPorEtapaDto"][];
             ambientes: components["schemas"]["ProjetoDoPainelDto"][];
         };
+        ContagemDasAbasDto: {
+            /** Format: int32 */
+            andamento: number;
+            /** Format: int32 */
+            prontas: number;
+            /** Format: int32 */
+            emEntrega: number;
+            /** Format: int32 */
+            aguardando: number;
+            /** Format: int32 */
+            liberadas: number;
+            /** Format: int32 */
+            todas: number;
+        };
         PainelListaDto: {
+            contagem?: null | components["schemas"]["ContagemDasAbasDto"];
             itens: components["schemas"]["FatiaDoPainelDto"][];
             /** Format: int32 */
             pagina: number;

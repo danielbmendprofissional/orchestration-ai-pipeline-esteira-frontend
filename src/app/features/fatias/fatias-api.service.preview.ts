@@ -260,7 +260,9 @@ export class FatiasApiService {
       ? this.fatiasE7b.filter((f) => ABA_DA_LINHA(f) === filtro.aba)
       : filtro.aba === 'todas'
         ? [...this.fatias, ...(filtro.fatia ? [...this.fatiasE7b, ...this.fatiasE8] : []), ...(pedido.tamanho === TAMANHO_DA_LEITURA_DE_LIMPEZA ? this.fatiasE8b : [])]
-        : this.fatias.filter((f) => (filtro.aba === 'prontas') === (f.estado === 'pronta-para-entrega'));
+        : filtro.aba === 'em-entrega'
+          ? this.fatias.filter((f) => !!f.entregaId)
+          : this.fatias.filter((f) => (filtro.aba === 'prontas') === (f.estado === 'pronta-para-entrega'));
     let filtradas = base
       .filter((f) => !filtro.aplicacoes?.length || filtro.aplicacoes.includes(f.aplicacaoId))
       .filter((f) => !filtro.projeto || f.repositorios.includes(filtro.projeto))
@@ -283,6 +285,14 @@ export class FatiasApiService {
       pagina: pedido.pagina,
       tamanhoPagina: pedido.tamanho,
       total: filtradas.length,
+      contagem: {
+        andamento: this.fatias.filter((f) => !f.entregaId && f.estado !== 'pronta-para-entrega').length,
+        prontas: this.fatias.filter((f) => f.estado === 'pronta-para-entrega').length,
+        emEntrega: this.fatias.filter((f) => !!f.entregaId).length,
+        aguardando: this.fatiasE7b.filter((f) => ABA_DA_LINHA(f) === 'aguardando').length,
+        liberadas: this.fatiasE7b.filter((f) => ABA_DA_LINHA(f) === 'liberadas').length,
+        todas: this.fatias.length,
+      },
       totalPaginas: Math.ceil(filtradas.length / pedido.tamanho),
       avisos: [
         {

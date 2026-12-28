@@ -190,3 +190,16 @@ export function textoDaVencida(v: { dias: number; prazoDias: number | null }): {
     apoio: v.prazoDias == null ? null : `Prazo da Aplicação: ${v.prazoDias} ${v.prazoDias === 1 ? 'dia' : 'dias'}`,
   };
 }
+
+/** O que falta na Fatia, em uma frase; sem nada a dizer, o progresso que a API leu (tasks). */
+export function textoDoProgresso(f: {
+  estado: string; progresso?: string | null; emCorrecao?: boolean; acoes?: { podeAprovar: { pode: boolean; motivo?: string | null } } | null;
+}): string {
+  if (f.estado === 'com-spec') return f.progresso ?? 'spec aprovada, execução não começou';
+  if (f.estado === 'em-revisao') {
+    if (f.emCorrecao) return 'reprovada, em correção';
+    if (f.acoes?.podeAprovar.pode) return 'CI verde, aguardando você';
+    if (f.acoes?.podeAprovar.motivo === 'ci-nao-verde') return 'aguardando o CI ficar verde';
+  }
+  return f.progresso ?? '';
+}

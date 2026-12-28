@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { fatiaTravada } from '../../entregas/abertura.apresentacao';
 import { lucideChevronRight, lucideClock, lucideMonitor, lucidePower, lucideRefreshCw, lucideRocket, lucideRotateCw, lucideServer, lucideTrash2, lucideTriangleAlert } from '@ng-icons/lucide';
-import { linkDaIssue, rotuloDoProjeto, textoDaIdade, textoDaVencida, vencidaDaLinha } from '../fatias.apresentacao';
+import { linkDaIssue, rotuloDoProjeto, textoDoProgresso, textoDaIdade, textoDaVencida, vencidaDaLinha } from '../fatias.apresentacao';
 import type { AcoesDaLinha } from '../fatias.service';
 import { liberacaoDaLinha, permissoesDaLiberacao, type ExclusaoDaFatia, type FatiaDoPainel } from '../fatias.tipos';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -151,7 +151,7 @@ export interface PedidoDeDecisao {
                 </div>
               </td>
               <td class="px-3 py-3 text-fg-muted">
-                {{ f.progresso ?? '' }}
+                {{ textoDoProgresso(f) }}
                 @if (f.aviso) {
                   <span data-testid="fatia-aviso" class="mt-1 inline-flex max-w-72 items-start gap-1 text-2xs text-run-fg"><ng-icon name="lucideTriangleAlert" size="12" aria-hidden="true" />{{ f.aviso }}</span>
                 }
@@ -218,6 +218,7 @@ export class FatiasTabelaComponent {
   readonly mostrarAplicacao = input(true);
   readonly abrir = output<FatiaDoPainel>();
   /** Ações por linha (chave: aplicação + código). Vazio ou só `null` = flag desligada: sem coluna. */
+  protected readonly textoDoProgresso = textoDoProgresso;
   readonly acoes = input<ReadonlyMap<string, AcoesDaLinha | null>>(new Map());
   readonly decidir = output<PedidoDeDecisao>();
   /** E1a: com `Features:E1a` ligada e na aba Prontas, cada linha ganha uma caixa de seleção. */
