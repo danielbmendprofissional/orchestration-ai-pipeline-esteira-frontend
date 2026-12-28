@@ -1,7 +1,8 @@
 import { ApplicationConfig, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
-import { provideSpartanHlm } from '@spartan-ng/helm/utils';
+// Pelo arquivo, e não pelo índice: o índice traria o tailwind-merge para o bundle inicial.
+import { provideSpartanHlm } from './shared/ui/utils/src/lib/provide-spartan-hlm';
 import { routes } from './app.routes';
 import { carregarFeatures, iniciarApp } from './core/boot';
 import { errorInterceptor } from './core/http/error.interceptor';

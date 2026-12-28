@@ -1,7 +1,6 @@
-import { inject } from '@angular/core';
+import { Injector, inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { FeatureFlagsService } from '../../core/config/feature-flags.service';
-import { AplicacoesService } from '../../features/aplicacoes/aplicacoes.service';
 import type { RotaData } from './rota-data';
 
 /**
@@ -12,7 +11,10 @@ import type { RotaData } from './rota-data';
 export const podeVerGuard: CanActivateFn = async (route) => {
   const flag = (route.data as RotaData).featurePapel;
   if (!flag || !inject(FeatureFlagsService).isEnabled(flag)) return true;
-  const aplicacoes = inject(AplicacoesService);
+  const injector = inject(Injector);
   const router = inject(Router);
+  // Importado só quando a rota é aberta: o serviço de Aplicações não pesa no bundle inicial.
+  const { AplicacoesService } = await import('../../features/aplicacoes/aplicacoes.service');
+  const aplicacoes = injector.get(AplicacoesService);
   return (await aplicacoes.podeVerAplicacoes()) || router.createUrlTree(['/sem-acesso']);
 };
