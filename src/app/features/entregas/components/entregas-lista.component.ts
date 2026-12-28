@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideBan, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideClock, lucideLoaderCircle, lucideLock, lucidePackage, lucideSkipForward } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { rotuloDaEntrega, rotuloDaVez, type TomDoEstado } from '../entregas.apresentacao';
+import { rotuloDaEntrega, rotuloDaVez, type TomDoEstado, focoDoMapa, nomeDaEtapa } from '../entregas.apresentacao';
 import { haQuanto, passosDoFluxo } from '../lista-entregas.apresentacao';
 import type { EntregaNaLista, GrupoDeEntrega } from '../lista-entregas.tipos';
 import { EstadoPillComponent } from './estado-pill.component';
@@ -24,6 +24,13 @@ const COR_DO_PASSO: Record<TomDoEstado, string> = {
 };
 
 const COLUNAS = 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_13rem_10rem_1rem]';
+
+/** A Etapa em que a Entrega está: a Liberação quando é o que falta; senão a mesma escolha do mapa de etapas. */
+function etapaAtualDe(e: EntregaNaLista): string | null {
+  if (e.estado === 'publicada-aguardando-liberacao') return 'Liberação';
+  const foco = focoDoMapa(e.fluxos.map((f) => ({ id: f.projeto.id, cancelamento: f.cancelado || null, etapas: f.etapas })));
+  return foco ? nomeDaEtapa(foco.etapa) : null;
+}
 
 /** Linhas da lista de Entregas (E1c), só a visão Lista: cada linha é um link para a Entrega. Só `input()`/`output()`. */
 @Component({
@@ -72,7 +79,7 @@ const COLUNAS = 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_13rem_10rem_1rem]';
                     <span data-testid="fluxo" class="flex flex-wrap items-center gap-x-3 gap-y-1">
                       <span class="min-w-0 basis-52 font-mono text-xs text-fg-2 [overflow-wrap:anywhere]">
                         <span data-testid="projeto">{{ f.projeto.nome }}</span>
-                        @if (f.versao) { <span data-testid="versao" class="text-fg-dim">v{{ f.versao }}</span> }
+                        @if (f.versao) { <span data-testid="versao" class="ml-1.5 text-fg-dim">v{{ f.versao }}</span> }
                       </span>
                       <span class="flex items-center gap-1.5">
                         @for (p of f.passos; track p.etapa) {
@@ -85,7 +92,10 @@ const COLUNAS = 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_13rem_10rem_1rem]';
                     </span>
                   }
                 </span>
-                <span data-testid="estado"><span class="sr-only">Estado: </span><est-estado-pill [rotulo]="l.estado" /></span>
+                <span class="flex flex-col items-start gap-1">
+                  <span data-testid="estado"><span class="sr-only">Estado: </span><est-estado-pill [rotulo]="l.estado" /></span>
+                  @if (l.etapaAtual; as etapa) { <span data-testid="etapa-atual" class="text-2xs text-fg-muted"><span class="sr-only">Etapa: </span>{{ etapa }}</span> }
+                </span>
                 <span class="flex flex-col text-xs text-fg-muted">
                   <span data-testid="vez"><span class="sr-only">Vez: </span>{{ l.vez }}</span>
                   <span data-testid="quando">{{ l.quando }}</span>
@@ -121,6 +131,7 @@ export class EntregasListaComponent {
       aplicacao: e.aplicacao.nome,
       fluxos: e.fluxos.map((f) => ({ projeto: f.projeto, versao: f.versao, passos: passosDoFluxo(f, e.liberacao) })),
       estado: rotuloDaEntrega(e.estado),
+      etapaAtual: etapaAtualDe(e),
       vez: e.vezDe ? rotuloDaVez(e.vezDe) : '—',
       quando: haQuanto(e.atualizadaEm, agora),
     }));

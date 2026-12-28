@@ -91,7 +91,7 @@ describe('[A1] AplicacoesListaPage', () => {
   it('com filtro ativo e nada encontrado, diz que não há com esses filtros', async () => {
     await montar(true, []);
 
-    botao('Todas', raiz)!.click();
+    botao(/^Todas/, raiz)!.click();
     await estavel();
 
     expect(raiz.textContent).toContain('Nenhuma aplicação com esses filtros');
@@ -100,7 +100,7 @@ describe('[A1] AplicacoesListaPage', () => {
   it('área indisponível (404): mostra aviso calmo, sem alerta de erro, e o botão continua pelas permissões', async () => {
     await montar(true);
     api.listar.mockRejectedValue(new HttpErrorResponse({ status: 404 }));
-    botao('Todas', raiz)!.click();
+    botao(/^Todas/, raiz)!.click();
     await estavel();
 
     expect(raiz.textContent).toContain('ainda não está disponível');
@@ -111,12 +111,12 @@ describe('[A1] AplicacoesListaPage', () => {
   it('o filtro Inativas pede ativa=false à API, e Todas pede sem filtro', async () => {
     await montar(true);
 
-    botao('Inativas', raiz)!.click();
+    botao(/^Inativas/, raiz)!.click();
     await estavel();
     expect(api.listar).toHaveBeenLastCalledWith(expect.objectContaining({ ativa: false }), { pagina: 1, tamanho: 20 });
-    expect(botao('Inativas', raiz)!.getAttribute('aria-pressed')).toBe('true');
+    expect(botao(/^Inativas/, raiz)!.getAttribute('aria-pressed')).toBe('true');
 
-    botao('Todas', raiz)!.click();
+    botao(/^Todas/, raiz)!.click();
     await estavel();
     expect(api.listar).toHaveBeenLastCalledWith(expect.objectContaining({ ativa: undefined }), { pagina: 1, tamanho: 20 });
   });

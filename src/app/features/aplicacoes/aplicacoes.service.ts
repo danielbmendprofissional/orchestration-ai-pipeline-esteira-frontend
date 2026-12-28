@@ -231,6 +231,20 @@ export class AplicacoesService {
     }
   }
 
+  private readonly contagens$ = signal<Partial<Record<Situacao, number>>>({});
+  /** Quantas Aplicações há em cada filtro, para o número ao lado do botão. */
+  readonly contagens = this.contagens$.asReadonly();
+
+  async carregarContagens(): Promise<void> {
+    try {
+      const um = { pagina: 1, tamanho: 1 };
+      const [ativas, inativas] = await Promise.all([this.api.listar({ ativa: true }, um), this.api.listar({ ativa: false }, um)]);
+      this.contagens$.set({ ativas: ativas.total, inativas: inativas.total, todas: ativas.total + inativas.total });
+    } catch {
+      // sem contagem, os botões ficam só com o nome
+    }
+  }
+
   irParaPagina(pagina: number): Promise<void> {
     return this.carregarLista(pagina);
   }

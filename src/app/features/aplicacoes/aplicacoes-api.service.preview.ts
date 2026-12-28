@@ -106,7 +106,7 @@ export class AplicacoesApiService {
       .filter((a) => !busca || `${a.nome} ${a.sigla} ${a.grupo}`.toLowerCase().includes(busca));
     const inicio = (pedido.pagina - 1) * pedido.tamanho;
     return Promise.resolve({
-      itens: filtradas.slice(inicio, inicio + pedido.tamanho),
+      itens: filtradas.slice(inicio, inicio + pedido.tamanho).map((a, i) => ({ ...a, entregasAbertas: (inicio + i) % 3 === 2 ? 0 : 3 - ((inicio + i) % 3), seusPapeis: (inicio + i) % 2 ? ['aprovador-tecnico'] : [] })),
       total: filtradas.length,
       totalPaginas: Math.ceil(filtradas.length / pedido.tamanho),
       pagina: pedido.pagina,

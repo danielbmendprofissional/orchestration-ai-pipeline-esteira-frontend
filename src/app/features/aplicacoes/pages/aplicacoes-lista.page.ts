@@ -1,11 +1,17 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideChevronRight } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmTableImports } from '@spartan-ng/helm/table';
 import { AplicacaoGavetaComponent } from '../components/aplicacao-gaveta.component';
 import { AplicacoesService, type Situacao } from '../aplicacoes.service';
 import type { ColunaOrdenavel } from '../aplicacoes.tipos';
+
+const PAPEIS: Record<string, string> = {
+  analista: 'Analista', membro: 'Membro', 'aprovador-tecnico': 'Aprovador técnico', 'aprovador-negocio': 'Aprovador de negócio', publicador: 'Publicador',
+};
 
 const SITUACOES: { valor: Situacao; rotulo: string }[] = [
   { valor: 'ativas', rotulo: 'Ativas' },
@@ -16,7 +22,8 @@ const SITUACOES: { valor: Situacao; rotulo: string }[] = [
 @Component({
   selector: 'est-aplicacoes-lista-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, HlmButtonImports, HlmInputImports, HlmTableImports, AplicacaoGavetaComponent],
+  providers: [provideIcons({ lucideChevronRight })],
+  imports: [NgIcon, RouterLink, HlmButtonImports, HlmInputImports, HlmTableImports, AplicacaoGavetaComponent],
   template: `
     <div class="flex flex-wrap items-center justify-between gap-3">
       <h1 class="text-3xl font-semibold tracking-tight text-fg">Aplicações</h1>
@@ -35,7 +42,7 @@ const SITUACOES: { valor: Situacao; rotulo: string }[] = [
             [variant]="dominio.situacaoAtual() === s.valor ? 'default' : 'outline'"
             [attr.aria-pressed]="dominio.situacaoAtual() === s.valor"
             (click)="dominio.filtrarPorSituacao(s.valor)"
-          >{{ s.rotulo }}</button>
+          >{{ s.rotulo }}@if (dominio.contagens?.(); as c) { <span class="ml-1.5 text-2xs opacity-80">{{ c[s.valor] }}</span> }</button>
         }
       </div>
       <input
@@ -62,7 +69,10 @@ const SITUACOES: { valor: Situacao; rotulo: string }[] = [
               <th hlmTh [attr.aria-sort]="ariaSort('sigla')"><button type="button" (click)="dominio.ordenarPor('sigla')">Sigla</button></th>
               <th hlmTh [attr.aria-sort]="ariaSort('grupo')"><button type="button" (click)="dominio.ordenarPor('grupo')">Grupo</button></th>
               <th hlmTh [attr.aria-sort]="ariaSort('quantidadeProjetos')"><button type="button" (click)="dominio.ordenarPor('quantidadeProjetos')">Projetos</button></th>
+              <th hlmTh>Entregas abertas</th>
+              <th hlmTh>Seus papéis</th>
               <th hlmTh>Situação</th>
+              <th hlmTh><span class="sr-only">Abrir</span></th>
             </tr>
           </thead>
           <tbody hlmTBody>
@@ -72,7 +82,10 @@ const SITUACOES: { valor: Situacao; rotulo: string }[] = [
                 <td hlmTd>{{ a.sigla }}</td>
                 <td hlmTd>{{ a.grupo }}</td>
                 <td hlmTd>{{ a.quantidadeProjetos }}</td>
+                <td hlmTd data-testid="entregas-abertas" [class.text-fg-muted]="!a.entregasAbertas">{{ a.entregasAbertas || 'nenhuma' }}</td>
+                <td hlmTd data-testid="seus-papeis">{{ papeis(a.seusPapeis) }}</td>
                 <td hlmTd>{{ a.ativa ? 'Ativa' : 'Inativa' }}</td>
+                <td hlmTd class="text-right"><ng-icon name="lucideChevronRight" size="16" class="text-fg-dim" aria-hidden="true" /></td>
               </tr>
             }
           </tbody>
@@ -112,6 +125,13 @@ export class AplicacoesListaPage implements OnInit {
 
   ngOnInit(): void {
     void this.dominio.carregarLista();
+    void this.dominio.carregarContagens?.();
+  }
+
+  /** Sem papel nenhum e mesmo assim na lista: só o MOR vê Aplicação em que não tem papel. */
+  protected papeis(lidos: string[] | undefined): string {
+    if (!lidos) return '—';
+    return lidos.length ? lidos.map((p) => PAPEIS[p] ?? p).join(', ') : 'MOR';
   }
 
   protected abrirNova(): void {

@@ -7911,6 +7911,9 @@ export interface components {
             /** Format: int32 */
             quantidadeProjetos?: number;
             ativa?: boolean;
+            /** Format: int32 */
+            entregasAbertas?: number;
+            seusPapeis?: string[];
         };
         AprovarHotfixRequest: {
             motivo?: null | string;
