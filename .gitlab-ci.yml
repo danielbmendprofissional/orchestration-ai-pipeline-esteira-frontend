@@ -16,6 +16,8 @@ variables:
   ANGULAR_DIST_PATH: dist/esteira-frontend/browser
   ANGULAR_APP_NAME: web
   TEST_COMMAND: test:ci
+  # O front ainda não tem o modo de preview (dados falsos): o preview usa o build normal.
+  PREVIEW_BUILD_COMMAND: build
   # Rota de saúde do nginx do template.
   HEALTH_PATH: /healthz
   # Repositório da própria Esteira: fora do esquema de Entrega, sem esteira-abrir.
