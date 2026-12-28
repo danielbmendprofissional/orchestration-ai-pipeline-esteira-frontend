@@ -1,4 +1,4 @@
-import type { ItemDaCaixa } from './aguardando.tipos';
+import type { ItemDaCaixa, TipoDeItem } from './aguardando.tipos';
 
 export interface SecoesDaCaixa {
   decisoes: ItemDaCaixa[];
@@ -62,6 +62,26 @@ export function rotaDoItem(item: Pick<ItemDaCaixa, 'id' | 'tipo'>): RotaDoItem {
       return { caminho: ['/entregas', id] };
   }
 }
+
+const ACAO: Partial<Record<TipoDeItem, string>> = {
+  'aprovar-fatia': 'Revisar', 'aprovar-excecao': 'Decidir', 'liberar-fatias': 'Ler notas e liberar', 'hotfix-pronto': 'Abrir Entrega',
+  'corrigir-gate': 'Ver o bloqueio', 'corrigir-reprovada': 'Ver o comentário', 'excecao-vencendo': 'Renovar ou corrigir', 'liberacao-atrasada': 'Liberar',
+};
+/** Texto do botão da linha; aprovar Etapa e confirmar produção repetem o título, que já é a ação ("Aprovar QA"). */
+export function acaoDoItem(item: Pick<ItemDaCaixa, 'tipo' | 'titulo'>): string {
+  if (item.tipo === 'aprovar-etapa' || item.tipo === 'confirmar-producao') return item.titulo;
+  return ACAO[item.tipo] ?? 'Abrir';
+}
+
+const ICONE: Record<TipoDeItem, string> = {
+  'aprovar-etapa': 'lucideFlaskConical', 'confirmar-producao': 'lucideRocket', 'liberar-fatias': 'lucideBriefcase', 'aprovar-fatia': 'lucideGitPullRequest',
+  'aprovar-excecao': 'lucideShield', 'hotfix-pronto': 'lucideTriangleAlert', 'corrigir-gate': 'lucideCircleX', 'corrigir-reprovada': 'lucideCircleX',
+  'excecao-vencendo': 'lucideTriangleAlert', 'excecao-pendente': 'lucideClock', 'liberacao-atrasada': 'lucideClock', 'pedido-hotfix': 'lucideClock',
+};
+export const iconeDoItem = (tipo: TipoDeItem): string => ICONE[tipo] ?? 'lucideClock';
+
+/** Item parado há um dia ou mais chama atenção no tempo. */
+export const MINUTOS_PARA_ATRASADO = 24 * 60;
 
 /** Abaixo disto o toque no item abre a folha de decisão em vez de levar à tela de origem (E3b.6). */
 export const LARGURA_DO_COMPUTADOR_PX = 760;
