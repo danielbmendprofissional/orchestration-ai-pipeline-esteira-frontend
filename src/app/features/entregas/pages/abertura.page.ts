@@ -79,7 +79,11 @@ const MOTIVO_DO_HOTFIX = 'Hotfix é aberto pela tela de Entregas, quando a MR ch
         }
 
         <section class="rounded-xl border border-line bg-surface-1 p-5" aria-labelledby="t-tipo">
-          <h2 id="t-tipo" class="mb-4 text-lg font-semibold text-fg">Tipo e nome</h2>
+          <div class="mb-4 flex items-center gap-3">
+            <span aria-hidden="true" class="inline-flex size-7 shrink-0 items-center justify-center rounded-md border text-2xs font-semibold" [class]="tipoCompleto() ? 'border-ok-line bg-ok-soft text-ok-fg' : 'border-line-strong bg-surface-2 text-fg-2'">@if (tipoCompleto()) { <ng-icon name="lucideCheck" size="14" /> } @else { 1 }</span>
+            <h2 id="t-tipo" class="text-lg font-semibold text-fg">Tipo e nome</h2>
+            <span class="ml-auto inline-flex items-center gap-1.5 text-2xs font-semibold" [class]="tipoCompleto() ? 'text-ok-fg' : 'text-fg-muted'">{{ tipoCompleto() ? 'Completo' : 'Pendente' }}</span>
+          </div>
           <div class="mb-5 grid gap-4 md:grid-cols-[minmax(220px,300px)_minmax(260px,1fr)]">
             <div class="flex flex-col gap-1.5">
               <label hlmLabel for="aplicacao">Aplicação</label>
@@ -118,6 +122,12 @@ const MOTIVO_DO_HOTFIX = 'Hotfix é aberto pela tela de Entregas, quando a MR ch
               <span>
                 <b class="text-fg">Normal</b>
                 <span class="mt-0.5 block text-sm text-fg-muted">Fatias Prontas para Entrega, de qualquer mistura (API, front ou as duas). Passa por todas as etapas.</span>
+                <span class="mt-2 flex flex-wrap items-center gap-1 text-2xs text-fg-2">
+                  @for (e of etapas; track e; let ultima = $last) {
+                    <span class="rounded-md border border-line bg-surface-2 px-2 py-0.5">{{ e }}</span>
+                    @if (!ultima) { <ng-icon name="lucideArrowRight" size="12" class="text-fg-dim" aria-hidden="true" /> }
+                  }
+                </span>
               </span>
             </label>
             <label class="flex gap-3 rounded-lg border p-4" [class]="comHotfix ? 'cursor-pointer border-line' : 'border-line opacity-70'" [class.border-brand]="tipo() === 'hotfix'" [class.bg-brand-soft]="tipo() === 'hotfix'">
@@ -125,6 +135,12 @@ const MOTIVO_DO_HOTFIX = 'Hotfix é aberto pela tela de Entregas, quando a MR ch
               <span>
                 <b class="text-fg">Hotfix</b>
                 <span class="mt-0.5 block text-sm text-fg-muted">Correção sobre o que está em produção. Um Projeto só, versão PATCH. QA e HML normais; o Atalho é opcional.</span>
+                <span class="mt-2 flex flex-wrap items-center gap-1 text-2xs text-fg-2">
+                  @for (e of etapas; track e; let ultima = $last) {
+                    <span class="rounded-md border border-line bg-surface-2 px-2 py-0.5">{{ e }}</span>
+                    @if (!ultima) { <ng-icon name="lucideArrowRight" size="12" class="text-fg-dim" aria-hidden="true" /> }
+                  }
+                </span>
                 @if (!comHotfix) { <span id="motivo-hotfix" data-testid="motivo-hotfix" class="mt-1 block text-xs text-fg-dim">{{ motivoDoHotfix }}</span> }
               </span>
             </label>
@@ -175,7 +191,11 @@ const MOTIVO_DO_HOTFIX = 'Hotfix é aberto pela tela de Entregas, quando a MR ch
           </section>
         } @else {
         <section class="rounded-xl border border-line bg-surface-1 p-5" aria-labelledby="t-fatias">
-          <h2 id="t-fatias" class="mb-4 text-lg font-semibold text-fg">Fatias da Entrega <span class="ml-1 rounded-md border border-line px-1.5 text-2xs font-normal text-fg-muted" data-testid="qtd-fatias">{{ abertura.fatiasSelecionadas().length }}</span></h2>
+          <div class="mb-4 flex items-center gap-3">
+            <span aria-hidden="true" class="inline-flex size-7 shrink-0 items-center justify-center rounded-md border text-2xs font-semibold" [class]="abertura.fatiasSelecionadas().length > 0 ? 'border-ok-line bg-ok-soft text-ok-fg' : 'border-line-strong bg-surface-2 text-fg-2'">@if (abertura.fatiasSelecionadas().length > 0) { <ng-icon name="lucideCheck" size="14" /> } @else { 2 }</span>
+            <h2 id="t-fatias" class="text-lg font-semibold text-fg">Fatias da Entrega <span class="ml-1 rounded-md border border-line px-1.5 text-2xs font-normal text-fg-muted" data-testid="qtd-fatias">{{ abertura.fatiasSelecionadas().length }}</span></h2>
+            <span class="ml-auto inline-flex items-center gap-1.5 text-2xs font-semibold" [class]="abertura.fatiasSelecionadas().length > 0 ? 'text-ok-fg' : 'text-fg-muted'">{{ abertura.fatiasSelecionadas().length > 0 ? 'Completo' : 'Pendente' }}</span>
+          </div>
           <est-abertura-fatias [fatias]="abertura.fatiasSelecionadas()" [projetos]="abertura.abertura()!.projetos" [travadas]="abertura.travadas()" (remover)="abertura.remover($event)" />
           @if (abertura.disponiveis().length) {
             <div class="mt-3 flex flex-wrap items-center gap-2">
@@ -197,8 +217,21 @@ const MOTIVO_DO_HOTFIX = 'Hotfix é aberto pela tela de Entregas, quando a MR ch
         </section>
 
         <section class="rounded-xl border border-line bg-surface-1 p-5" aria-labelledby="t-fluxos">
-          <h2 id="t-fluxos" class="mb-4 text-lg font-semibold text-fg">Fluxos e tipo da mudança</h2>
+          <div class="mb-4 flex items-center gap-3">
+            <span aria-hidden="true" class="inline-flex size-7 shrink-0 items-center justify-center rounded-md border text-2xs font-semibold" [class]="abertura.fluxos().length > 0 ? 'border-ok-line bg-ok-soft text-ok-fg' : 'border-line-strong bg-surface-2 text-fg-2'">@if (abertura.fluxos().length > 0) { <ng-icon name="lucideCheck" size="14" /> } @else { 3 }</span>
+            <h2 id="t-fluxos" class="text-lg font-semibold text-fg">Fluxos e tipo da mudança</h2>
+            <span class="ml-auto inline-flex items-center gap-1.5 text-2xs font-semibold" [class]="abertura.fluxos().length > 0 ? 'text-ok-fg' : 'text-fg-muted'">{{ abertura.fluxos().length > 0 ? 'Completo' : 'Pendente' }}</span>
+          </div>
           <est-abertura-fluxos [fluxos]="abertura.fluxos()" (alternarMajor)="abertura.alternarMajor($event)" />
+          @if (abertura.fluxos().length > 1) {
+            <p data-testid="ordem-dos-fluxos" class="mt-3 flex flex-wrap items-center gap-2 text-sm text-fg-muted">
+              Ordem
+              @for (f of abertura.fluxos(); track f.projeto.id; let ultimo = $last) {
+                <span class="font-mono text-fg">{{ f.projeto.nome }}</span>
+                @if (!ultimo) { <ng-icon name="lucideArrowRight" size="14" aria-hidden="true" /> }
+              }
+            </p>
+          }
         </section>
 
         <section class="rounded-xl border border-line bg-surface-1 p-5" aria-labelledby="t-resumo" data-testid="resumo">
@@ -261,6 +294,10 @@ export class AberturaPage implements OnInit {
 
   protected readonly nomeMaximo = NOME_MAXIMO;
   protected readonly etapas = ETAPAS;
+  /** Passo 1: a Entrega normal pede nome; o hotfix só o tipo. */
+  protected tipoCompleto(): boolean {
+    return this.tipo() === 'hotfix' || !!this.abertura.nome().trim();
+  }
   protected readonly motivoDoHotfix = MOTIVO_DO_HOTFIX;
   protected readonly hotfix = inject(AberturaDeHotfixService);
   /** Sem `Features:E3c` o radio Hotfix fica desabilitado e a Abertura segue como antes. */
