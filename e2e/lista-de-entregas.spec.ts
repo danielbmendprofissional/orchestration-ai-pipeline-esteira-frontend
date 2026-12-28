@@ -87,8 +87,9 @@ test.describe('[E1c] lista de Entregas', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   });
 
-  test('com a flag E1c desligada (features.json do repositório) não há menu nem tela', async ({ page }) => {
+  test('com a flag E1c desligada não há menu nem tela', async ({ page }) => {
     await comSessao(page);
+    await page.route('**/features.json', (r) => r.fulfill({ json: { E1b: true } }));
     await page.goto('/entregas');
 
     await expect(page.getByRole('heading', { name: 'Página não encontrada' })).toBeVisible();

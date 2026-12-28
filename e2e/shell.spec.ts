@@ -64,8 +64,8 @@ test.describe('sessão e shell', () => {
     await page.goto('/sem-acesso');
 
     await expect(page.getByRole('heading', { level: 1, name: 'Sem acesso' })).toBeVisible();
-    // marca + itens sem exigência: Aplicações (aplicacoes/03) e Exceções (entrega/04) são só de quem tem papel, que vem da API (`podeVer`), não do `me`.
-    await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link')).toHaveText(['Esteira', 'Início', 'Painel de Fatias', 'Auditoria']);
+    // marca + itens sem exigência: as telas de Aplicação (menu, Fatias, Entregas, Exceções, Auditoria) são só de quem tem papel, que vem da API (`podeVer`), não do `me`.
+    await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link')).toHaveText(['Esteira', 'Início']);
   });
 
   test('rota desconhecida mostra "não encontrado" dentro do shell', { tag: '@F0.5' }, async ({ page }) => {

@@ -56,7 +56,8 @@ export const routes: Routes = [
         path: 'fatias',
         canMatch: [featureGuard],
         title: 'Painel de Fatias — Esteira',
-        data: { menu: { rotulo: 'Painel de Fatias', icone: 'lucideListChecks' }, feature: 'P1', featureAcoes: 'P2' } satisfies RotaData,
+        canActivate: [podeVerGuard],
+        data: { menu: { rotulo: 'Painel de Fatias', icone: 'lucideListChecks' }, feature: 'P1', featureAcoes: 'P2', featurePapel: 'A1b' } satisfies RotaData,
         loadComponent: () => import('./features/fatias/pages/fatias.page').then((m) => m.FatiasPage),
       },
       {
@@ -64,7 +65,8 @@ export const routes: Routes = [
         path: 'entregas',
         canMatch: [featureGuard],
         title: 'Entregas — Esteira',
-        data: { menu: { rotulo: 'Entregas', icone: 'lucidePackage' }, feature: 'E1c', requer: 'E1b' } satisfies RotaData,
+        canActivate: [podeVerGuard],
+        data: { menu: { rotulo: 'Entregas', icone: 'lucidePackage' }, feature: 'E1c', requer: 'E1b', featurePapel: 'A1b' } satisfies RotaData,
         loadComponent: () => import('./features/entregas/pages/entregas-lista.page').then((m) => m.EntregasListaPage),
       },
       {
@@ -73,7 +75,8 @@ export const routes: Routes = [
         path: 'entregas/abrir',
         canMatch: [featureGuard],
         title: 'Abrir Entrega — Esteira',
-        data: { menu: { rotulo: 'Abrir Entrega', icone: 'lucidePackagePlus' }, feature: 'E1a' } satisfies RotaData,
+        canActivate: [podeVerGuard],
+        data: { menu: { rotulo: 'Abrir Entrega', icone: 'lucidePackagePlus' }, feature: 'E1a', featurePapel: 'A1b' } satisfies RotaData,
         loadComponent: () => import('./features/entregas/pages/abertura.page').then((m) => m.AberturaPage),
       },
       {
@@ -98,7 +101,8 @@ export const routes: Routes = [
         path: 'auditoria',
         canMatch: [featureGuard],
         title: 'Auditoria — Esteira',
-        data: { menu: { rotulo: 'Auditoria', icone: 'lucideScrollText' }, feature: 'X1' } satisfies RotaData,
+        canActivate: [podeVerGuard],
+        data: { menu: { rotulo: 'Auditoria', icone: 'lucideScrollText' }, feature: 'X1', featurePapel: 'A1b' } satisfies RotaData,
         children: [
           { path: '', loadComponent: () => import('./features/auditoria/pages/auditoria.page').then((m) => m.AuditoriaPage) },
           { path: ':id', loadComponent: () => import('./features/auditoria/pages/auditoria.page').then((m) => m.AuditoriaPage) },
@@ -123,7 +127,8 @@ export const routes: Routes = [
         path: 'aguardando',
         canMatch: [featureGuard],
         title: 'Aguardando você — Esteira',
-        data: { menu: { rotulo: 'Aguardando você', icone: 'lucideInbox' }, feature: 'E3b' } satisfies RotaData,
+        canActivate: [podeVerGuard],
+        data: { menu: { rotulo: 'Aguardando você', icone: 'lucideInbox' }, feature: 'E3b', featurePapel: 'A1b' } satisfies RotaData,
         loadComponent: () => import('./features/aguardando/pages/aguardando.page').then((m) => m.AguardandoPage),
       },
       {

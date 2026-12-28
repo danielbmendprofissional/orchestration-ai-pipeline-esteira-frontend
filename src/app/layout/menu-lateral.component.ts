@@ -29,7 +29,7 @@ import type { ItemMenu } from './menu';
         <est-logo />
         <span class="text-fg sr-only text-lg font-bold tracking-tight rail:not-sr-only">Esteira</span>
       </a>
-      <ul class="flex gap-1 md:flex-col">
+      <ul class="flex min-w-0 gap-1 overflow-x-auto md:flex-col md:overflow-visible">
         @for (item of itens(); track item.caminho) {
           <li>
             <a
