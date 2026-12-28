@@ -83,7 +83,7 @@ test.describe('@E2 Painel da Etapa: Análises e Achados', () => {
     await preparar(page, { E1b: true, E2: true });
     await page.goto(`/entregas/${ID}`);
     await expect(page.locator('[data-etapa="hml"]').first()).toContainText('Bloqueada');
-    await expect(page.locator('[data-etapa="hml"]').first().locator('ng-icon')).toBeVisible();
+    await expect(page.locator('[data-etapa="hml"]').first().locator('ng-icon').first()).toBeVisible();
     await page.locator('[data-etapa="hml"]').first().click();
 
     await expect(page.getByTestId('contador')).toHaveCount(4);

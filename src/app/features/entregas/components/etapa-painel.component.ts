@@ -3,9 +3,9 @@ import { ChangeDetectionStrategy, Component, computed, input, output, signal } f
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideBan, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideExternalLink, lucideFlag, lucideLoaderCircle, lucideRocket, lucideRotateCcw, lucideShieldCheck, lucideUserCheck, lucideX } from '@ng-icons/lucide';
 import { HlmTabsImports } from '@spartan-ng/helm/tabs';
-import { SEVERIDADES, textoDoGate } from '../analises.apresentacao';
+import { SEVERIDADES, resumoDaContagem, rotuloDoVeredito, textoDoGate } from '../analises.apresentacao';
 import type { DecisaoDaEtapa, EstadoDasAnalises, PedidoDoAchado, SeveridadeDoAchado } from '../analises.tipos';
-import { CLASSES_DO_TOM, MOTIVO_DO_REEXECUTAR_DESATIVADO, MOTIVO_MINIMO_DA_APROVACAO, falhaTraduzida, motivoDoBotaoDesativado, nomeDaEtapa, rotuloDaEtapa, rotuloDoDeploy, urlSegura, type TomDoEstado } from '../entregas.apresentacao';
+import { CLASSES_DO_TOM, MOTIVO_DO_REEXECUTAR_DESATIVADO, MOTIVO_MINIMO_DA_APROVACAO, falhaTraduzida, motivoDoBotaoDesativado, estadoDoFlagPorAmbiente, nomeDaEtapa, rotuloDaEtapa, rotuloDoDeploy, urlSegura, type TomDoEstado } from '../entregas.apresentacao';
 import type { EntregaEtapa, EntregaFluxo } from '../entregas.tipos';
 import { AnalisesAbaComponent } from './analises-aba.component';
 import { EstadoPillComponent } from './estado-pill.component';
@@ -180,6 +180,26 @@ const TEXTO_DO_TOM: Record<TomDoEstado, string> = { neutro: 'text-fg-2', azul: '
 
     <ng-template #detalhes>
       <dl class="mt-3 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2 text-sm">
+        @if (etapa().etapa !== 'abertura' && fluxo().sha; as sha) {
+          <dt class="text-fg-muted">Artefato</dt>
+          <dd data-testid="artefato" class="text-fg-2"><span class="font-mono">{{ sha.slice(0, 8) }}</span> · gerado uma vez e promovido por digest</dd>
+        }
+        @if (flags().length) {
+          <dt class="text-fg-muted">Flags no {{ nome() }}</dt>
+          <dd data-testid="flags-do-ambiente" class="flex flex-wrap gap-2">
+            @for (f of flags(); track f.codigo) {
+              <span class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-2xs font-semibold" [class]="f.classes"><span class="font-mono">{{ f.codigo }}</span> {{ f.texto }}</span>
+            }
+          </dd>
+        }
+        @if (verificacoes().length) {
+          <dt class="text-fg-muted">Análises</dt>
+          <dd data-testid="verificacoes" class="flex flex-wrap gap-2">
+            @for (v of verificacoes(); track v.id) {
+              <span class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-2xs font-semibold" [class]="v.classes" [attr.title]="v.resumo">{{ v.nome }} · {{ v.veredito }}</span>
+            }
+          </dd>
+        }
         @if (etapa().codigoFalha; as codigo) {
           <dt class="text-fg-muted">Falha</dt>
           <dd data-testid="falha" class="text-bad-fg">{{ falha(codigo) }}</dd>
@@ -291,6 +311,25 @@ export class EtapaPainelComponent {
   readonly tentarDeNovo = output<void>();
   readonly tentarAchadosDeNovo = output<void>();
 
+  /** Estado de cada flag das Fatias do Fluxo no Ambiente desta Etapa. */
+  protected readonly flags = computed(() => {
+    const ambiente = this.etapa().etapa;
+    if (ambiente === 'abertura') return [];
+    return this.fluxo().fatias.filter((f) => f.comFlag).flatMap((fatia) => {
+      const estado = estadoDoFlagPorAmbiente(this.fluxo(), fatia).find((x) => x.ambiente === ambiente);
+      return estado ? [{ codigo: fatia.codigo, texto: estado.texto.toLowerCase(), classes: CLASSES_DO_TOM[estado.tom] }] : [];
+    });
+  });
+  /** Uma marca por Análise recebida (agentes, ferramentas e DAST); o detalhe fica na aba Análises. */
+  protected readonly verificacoes = computed(() => {
+    const a = this.analises();
+    if (!a) return [];
+    const todas = [...a.doArtefato.map((x) => ({ x, destino: '' })), ...a.doDeploy.flatMap((d) => d.analises.map((x) => ({ x, destino: d.destino })))];
+    return todas.map(({ x, destino }) => {
+      const veredito = rotuloDoVeredito(x.veredito);
+      return { id: x.id, nome: destino ? `${x.fonte} (${destino})` : x.fonte, veredito: veredito.texto.toLowerCase(), classes: CLASSES_DO_TOM[veredito.tom], resumo: resumoDaContagem(x.contagem) };
+    });
+  });
   protected readonly aba = signal('geral');
   protected readonly motivoDaDecisao = signal('');
   private readonly permissoes = computed(() => this.fluxo().permissoes ?? null);

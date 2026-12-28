@@ -93,9 +93,10 @@ test.describe('@E1b Tela da Entrega', () => {
 
       await expect(page.getByTestId('estado-da-entrega')).toBeVisible();
       await expect(page.locator('est-fluxo-faixa')).toHaveCount(dados.fluxos.length);
-      await expect(page.getByTestId('etapa')).toHaveCount(dados.fluxos.length * 4);
+      await expect(page.getByTestId('etapa')).toHaveCount(dados.fluxos.length * 3);
+      await expect(page.getByTestId('abertura-do-mapa')).toBeVisible();
       for (const botao of await page.getByTestId('etapa').all()) {
-        await expect(botao.locator('ng-icon')).toBeVisible();
+        await expect(botao.locator('ng-icon').first()).toBeVisible();
         expect(((await botao.textContent()) ?? '').trim().length).toBeGreaterThan(4);
       }
       await expect(page.getByRole('button', { name: /aprovar|reprovar|atalho/i })).toHaveCount(0);

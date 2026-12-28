@@ -72,7 +72,8 @@ describe('[E1b] EntregaPage', () => {
     expect(estado.textContent).toContain('Em andamento');
     expect(estado.querySelector('ng-icon')).not.toBeNull();
     expect(el(fx).querySelectorAll('est-fluxo-faixa')).toHaveLength(2);
-    expect(el(fx).querySelectorAll('[data-testid="etapa"]')).toHaveLength(8);
+    expect(el(fx).querySelectorAll('[data-testid="etapa"]')).toHaveLength(6);
+    expect(el(fx).querySelectorAll('[data-testid="abertura-do-mapa"]')).toHaveLength(1);
   });
 
   it('vezDe aparece em texto quando houver', () => {
@@ -88,7 +89,7 @@ describe('[E1b] EntregaPage', () => {
     fx.detectChanges();
     expect(servico.abrirEtapa).toHaveBeenCalledWith('f2', 'qa');
     expect(el(fx).querySelectorAll('est-etapa-painel')).toHaveLength(1);
-    expect(el(fx).querySelector('[data-testid="fluxo-f2"] est-etapa-painel')).not.toBeNull();
+    expect(el(fx).querySelector('[data-testid="detalhe-f2"] est-etapa-painel')).not.toBeNull();
     el(fx).querySelector<HTMLButtonElement>('[aria-label="Fechar painel da Etapa"]')!.click();
     fx.detectChanges();
     expect(el(fx).querySelector('est-etapa-painel')).toBeNull();

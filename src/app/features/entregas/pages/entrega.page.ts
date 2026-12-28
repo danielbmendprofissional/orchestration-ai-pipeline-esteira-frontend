@@ -2,13 +2,13 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, Injector, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideBan, lucideHistory, lucideTriangleAlert, lucideUndo2 } from '@ng-icons/lucide';
+import { lucideBan, lucideBriefcase, lucideExternalLink, lucideFilePlus, lucideHistory, lucideTriangleAlert, lucideUndo2 } from '@ng-icons/lucide';
 import { FeatureFlagsService } from '../../../core/config/feature-flags.service';
 import { EntregaTempoRealDevComponent } from '../components/tempo-real-dev.component';
 import { EstadoPillComponent } from '../components/estado-pill.component';
 import { EtapaPainelComponent } from '../components/etapa-painel.component';
 import { FluxoFaixaComponent } from '../components/fluxo-faixa.component';
-import { CODIGO_SEM_VERSAO_ANTERIOR, MOTIVO_DO_CANCELAR_DESATIVADO, MOTIVO_DO_DESVINCULAR_DESATIVADO, MOTIVO_DO_ROLLBACK_DESATIVADO, MOTIVO_DO_VOLTAR_DESATIVADO, TEXTO_DA_ENTREGA_SUPERADA, estadoDaEntregaNaTela, motivoDoBotao, rotuloDaEntrega, rotuloDaVez, rotuloDoTempoReal } from '../entregas.apresentacao';
+import { CODIGO_SEM_VERSAO_ANTERIOR, MOTIVO_DO_CANCELAR_DESATIVADO, MOTIVO_DO_DESVINCULAR_DESATIVADO, MOTIVO_DO_ROLLBACK_DESATIVADO, MOTIVO_DO_VOLTAR_DESATIVADO, TEXTO_DA_ENTREGA_SUPERADA, estadoDaEntregaNaTela, motivoDoBotao, rotuloDaEntrega, rotuloDaEtapa, rotuloDaVez, rotuloDoTempoReal, CLASSES_DO_TOM, ESTADOS_QUE_PEDEM_ACAO, focoDoMapa, urlSegura } from '../entregas.apresentacao';
 import { AnalisesService } from '../analises.service';
 import type { EstadoDasAnalises } from '../analises.tipos';
 import { EntregasService } from '../entregas.service';
@@ -42,7 +42,7 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
   selector: 'est-entrega-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DatePipe, NgIcon, RouterLink, EstadoPillComponent, FluxoFaixaComponent, EtapaPainelComponent, EntregaTempoRealDevComponent, PedirExcecaoGavetaComponent, ExcecaoLoteDialogComponent, ReprovarEtapaGavetaComponent, AtalhoGavetaComponent, SubstituirGavetaComponent, ReexecutarGavetaComponent, NotasDeEntregaComponent, LiberacaoSecaoComponent, LiberarGavetaComponent, DesligarGavetaComponent, CancelarGavetaComponent, RollbackGavetaComponent, BackupsDaEntregaComponent],
-  providers: [provideIcons({ lucideBan, lucideHistory, lucideTriangleAlert, lucideUndo2 })],
+  providers: [provideIcons({ lucideBan, lucideBriefcase, lucideExternalLink, lucideFilePlus, lucideHistory, lucideTriangleAlert, lucideUndo2 })],
   template: `
     <section data-testid="entrega-page">
       @if (entregas.erro() === 'nao-encontrada') {
@@ -68,13 +68,16 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
         <header data-testid="cabecalho" class="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
           <div>
             <h1 class="flex flex-wrap items-center gap-3 text-3xl font-semibold tracking-tight text-fg">
-              Entrega de {{ e.aplicacao.nome }}
+              {{ e.nome || 'Entrega de ' + e.aplicacao.nome }}
               @if (hotfix()) {
                 <span data-testid="marca-hotfix" class="inline-flex items-center rounded-full border border-line-strong bg-surface-2 px-2.5 py-0.5 text-xs font-semibold text-fg-2">Hotfix</span>
               }
             </h1>
-            <p class="mt-1 text-sm text-fg-muted">
-              Aberta por {{ e.abertaPor.nome }} em <time [attr.datetime]="e.abertaEm">{{ e.abertaEm | date: 'dd/MM/yyyy HH:mm' }}</time>
+            <p class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-fg-muted">
+              @if (e.nome) { <span data-testid="aplicacao">{{ e.aplicacao.nome }}</span> }
+              @if (versoes(); as v) { <span data-testid="versoes" class="font-mono text-2xs">{{ v }}</span> }
+              @if (!hotfix()) { <span data-testid="total-de-fatias">{{ totalDeFatias() }}</span> }
+              <span>Aberta por {{ e.abertaPor.nome }} em <time [attr.datetime]="e.abertaEm">{{ e.abertaEm | date: 'dd/MM/yyyy HH:mm' }}</time></span>
             </p>
           </div>
           <div class="flex flex-col items-start gap-2 md:items-end">
@@ -87,6 +90,15 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
             </div>
             @if (orquestracao.habilitado() && e.estado === 'superada') {
               <p data-testid="entrega-superada" class="max-w-md text-2xs text-fg-muted md:text-right">{{ textoDaSuperada }}</p>
+            }
+            @if (linkDoGitLab(); as url) {
+              <a
+                data-testid="abrir-no-gitlab"
+                [href]="url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-strong bg-surface-2 px-3 text-2xs font-semibold text-fg shadow-edge hover:bg-surface-3 focus-visible:border-brand-hover focus-visible:shadow-focus focus-visible:outline-none"
+              ><ng-icon name="lucideExternalLink" size="14" aria-hidden="true" />Abrir no GitLab<span class="sr-only"> (abre em nova aba)</span></a>
             }
             @if (acoesDaEntrega(); as acoes) {
               <div class="flex flex-wrap items-center gap-2 md:justify-end" data-testid="acoes-da-entrega">
@@ -164,52 +176,86 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
             }
           </section>
         }
-        <div class="mt-6 flex flex-col gap-4">
-          @for (f of e.fluxos; track f.id) {
-            <article [attr.data-testid]="'fluxo-' + f.id" class="rounded-xl border border-line bg-surface-1 p-5 shadow-edge">
-              <est-fluxo-faixa [fluxo]="f" [aberta]="abertaDe(f.id)" [atalhoHabilitado]="aprovacoes.habilitado()" (abrir)="entregas.abrirEtapa(f.id, $event)" (usarAtalho)="aprovacoes.abrirAtalho(e.id, f.id)" [orquestracaoHabilitada]="orquestracao.habilitado()" (substituir)="abrirSubstituir(f.id)" [reversaoHabilitada]="reversao.habilitado()" (cancelar)="abrirCancelarFluxo(f.id)" (reverter)="abrirRollbackFluxo(f.id)" (reexecutarRollback)="reversao.reexecutarRollback(e.id, f.id)" />
-              @if (entregas.etapaAberta(); as aberta) {
-                @if (abertaDe(f.id)) {
-                  <est-etapa-painel
-                    [etapa]="aberta"
-                    [fluxo]="f"
-                    [analises]="estadoDasAnalises()"
-                    [podePedirExcecao]="excecoes.habilitado() && excecoes.podePedir()"
-                    [podeAceitarEmLote]="excecoes.habilitado() && excecoes.podeLote()"
-                    [acoesHabilitadas]="aprovacoes.habilitado()"
-                    [decidindo]="aprovacoes.decidindo()"
-                    [orquestracaoHabilitada]="orquestracao.habilitado()"
-                    [reexecutando]="orquestracao.enviando()"
-                    [erroDaReexecucao]="alvoDaReexecucao() || fluxoASubstituir() ? null : orquestracao.erro()"
-                    (abrirReexecutar)="abrirReexecutar(f.id, aberta.etapa)"
-                    [erroDaDecisao]="aprovacoes.reprovarAberto() || aprovacoes.atalhoAberto() ? null : aprovacoes.erro()"
-                    (aprovar)="aprovacoes.aprovar(e.id, f.id, aberta.etapa, $event)"
-                    (confirmar)="aprovacoes.confirmar(e.id, f.id, $event)"
-                    (abrirReprovar)="aprovacoes.abrirReprovar(e.id, f.id, aberta.etapa)"
-                    (pedirExcecao)="excecoes.abrirPedido({ aplicacao: e.aplicacao, entregaId: e.id, fluxoId: f.id }, $event)"
-                    (aceitarTodos)="excecoes.abrirLote(e.id, f.id, aberta.etapa)"
-                    (fechar)="entregas.fecharEtapa()"
-                    (abrirAchados)="analises.abrirAchados($event)"
-                    (fecharAchados)="analises.fecharAchados()"
-                    (filtrar)="analises.filtrarPorSeveridade($event)"
-                    (irParaPagina)="analises.irParaPagina($event)"
-                    (tentarDeNovo)="analises.tentarDeNovo()"
-                    (tentarAchadosDeNovo)="analises.tentarAchadosDeNovo()"
-                  />
-                  @if (notas.habilitado() && aberta.etapa === 'hml') {
-                    <est-notas-de-entrega
-                      [visao]="notas.visao()"
-                      (salvar)="notas.editar($event.codigoFatia, $event.texto, $event.versao)"
-                      (regenerar)="notas.regenerar($event)"
-                      (gerar)="notas.gerar()"
-                      (tentarDeNovo)="notas.tentarDeNovo()"
-                    />
-                  }
-                }
+        <section class="mt-6 rounded-xl border border-line bg-surface-1 p-5 shadow-edge" aria-labelledby="t-etapas" data-testid="mapa-de-etapas">
+          <h2 id="t-etapas" class="text-base font-semibold text-fg">Etapas</h2>
+          <div class="mt-4 flex flex-col gap-3 md:flex-row md:items-stretch">
+            @if (abertura(); as a) {
+              <button
+                type="button"
+                data-testid="abertura-do-mapa"
+                data-etapa="abertura"
+                class="flex shrink-0 flex-col items-center justify-center gap-2 rounded-lg border px-3 py-4 text-center shadow-edge hover:bg-surface-3 focus-visible:border-brand-hover focus-visible:shadow-focus focus-visible:outline-none md:w-36"
+                [class]="a.classes"
+                (click)="entregas.abrirEtapa(a.fluxoId, 'abertura')"
+              >
+                <span class="text-sm font-semibold text-fg">Abertura</span>
+                <ng-icon name="lucideFilePlus" size="24" aria-hidden="true" />
+                <span class="text-2xs font-semibold">{{ a.rotulo.texto }}</span>
+              </button>
+            }
+            <div class="flex min-w-0 flex-1 flex-col divide-y divide-line">
+              @for (f of e.fluxos; track f.id) {
+                <article [attr.data-testid]="'fluxo-' + f.id" class="py-3 first:pt-0 last:pb-0">
+                  <est-fluxo-faixa [fluxo]="f" [semAbertura]="true" [aqui]="foco()?.fluxoId === f.id ? foco()!.etapa : null" [aberta]="abertaDe(f.id)" [atalhoHabilitado]="aprovacoes.habilitado()" (abrir)="entregas.abrirEtapa(f.id, $event)" (usarAtalho)="aprovacoes.abrirAtalho(e.id, f.id)" [orquestracaoHabilitada]="orquestracao.habilitado()" (substituir)="abrirSubstituir(f.id)" [reversaoHabilitada]="reversao.habilitado()" (cancelar)="abrirCancelarFluxo(f.id)" (reverter)="abrirRollbackFluxo(f.id)" (reexecutarRollback)="reversao.reexecutarRollback(e.id, f.id)" />
+                </article>
               }
-            </article>
-          }
-        </div>
+            </div>
+            @if (cartaoDaLiberacao(); as l) {
+              <div data-testid="liberacao-do-mapa" class="flex shrink-0 flex-col items-center justify-center gap-2 rounded-lg border px-3 py-4 text-center shadow-edge md:w-36" [class]="l.classes">
+                <span class="text-sm font-semibold text-fg">Liberação</span>
+                <ng-icon name="lucideBriefcase" size="24" aria-hidden="true" />
+                <span class="text-2xs font-semibold">{{ l.texto }}</span>
+              </div>
+            }
+          </div>
+          <ul aria-label="Legenda" class="mt-4 flex flex-wrap justify-end gap-x-4 gap-y-1 text-2xs text-fg-muted">
+            <li class="text-ok-fg">Concluído</li>
+            <li class="text-run-fg">Aguardando</li>
+            <li class="text-brand-fg">Executando</li>
+            <li class="text-bad-fg">Bloqueada ou falhou</li>
+            <li>Não iniciado ou pulada</li>
+          </ul>
+        </section>
+
+        @for (p of painel(); track p.chave) {
+          <div [attr.data-testid]="'detalhe-' + p.fluxo.id">
+            <est-etapa-painel
+              [etapa]="p.etapa"
+              [fluxo]="p.fluxo"
+              [analises]="estadoDasAnalises()"
+              [podePedirExcecao]="excecoes.habilitado() && excecoes.podePedir()"
+              [podeAceitarEmLote]="excecoes.habilitado() && excecoes.podeLote()"
+              [acoesHabilitadas]="aprovacoes.habilitado()"
+              [decidindo]="aprovacoes.decidindo()"
+              [orquestracaoHabilitada]="orquestracao.habilitado()"
+              [reexecutando]="orquestracao.enviando()"
+              [erroDaReexecucao]="alvoDaReexecucao() || fluxoASubstituir() ? null : orquestracao.erro()"
+              (abrirReexecutar)="abrirReexecutar(p.fluxo.id, p.etapa.etapa)"
+              [erroDaDecisao]="aprovacoes.reprovarAberto() || aprovacoes.atalhoAberto() ? null : aprovacoes.erro()"
+              (aprovar)="aprovacoes.aprovar(e.id, p.fluxo.id, p.etapa.etapa, $event)"
+              (confirmar)="aprovacoes.confirmar(e.id, p.fluxo.id, $event)"
+              (abrirReprovar)="aprovacoes.abrirReprovar(e.id, p.fluxo.id, p.etapa.etapa)"
+              (pedirExcecao)="excecoes.abrirPedido({ aplicacao: e.aplicacao, entregaId: e.id, fluxoId: p.fluxo.id }, $event)"
+              (aceitarTodos)="excecoes.abrirLote(e.id, p.fluxo.id, p.etapa.etapa)"
+              (fechar)="entregas.fecharEtapa()"
+              (abrirAchados)="analises.abrirAchados($event)"
+              (fecharAchados)="analises.fecharAchados()"
+              (filtrar)="analises.filtrarPorSeveridade($event)"
+              (irParaPagina)="analises.irParaPagina($event)"
+              (tentarDeNovo)="analises.tentarDeNovo()"
+              (tentarAchadosDeNovo)="analises.tentarAchadosDeNovo()"
+            />
+            @if (notas.habilitado() && p.etapa.etapa === 'hml') {
+              <est-notas-de-entrega
+                [visao]="notas.visao()"
+                (salvar)="notas.editar($event.codigoFatia, $event.texto, $event.versao)"
+                (regenerar)="notas.regenerar($event)"
+                (gerar)="notas.gerar()"
+                (tentarDeNovo)="notas.tentarDeNovo()"
+              />
+            }
+          </div>
+        }
         @if (backups.habilitado()) {
           <est-backups-da-entrega
             class="mt-6 block"
@@ -382,6 +428,52 @@ export class EntregaPage implements OnDestroy {
     return rotuloDaEntrega(e ? estadoDaEntregaNaTela(e, this.reversao.habilitado()) : '');
   });
   protected readonly textoDaSuperada = TEXTO_DA_ENTREGA_SUPERADA;
+
+  // --- Mapa de etapas e cabeçalho ---
+  protected readonly foco = computed(() => focoDoMapa(this.entregas.entrega()?.fluxos ?? []));
+  protected readonly versoes = computed(() =>
+    (this.entregas.entrega()?.fluxos ?? []).flatMap((f) => {
+      const v = f.versao?.numero ?? f.versao?.prevista;
+      return v ? [`${f.projeto.nome} ${v}${f.versao?.numero ? '' : ' (prevista)'}`] : [];
+    }).join(' · '));
+  protected readonly totalDeFatias = computed(() => {
+    const n = new Set((this.entregas.entrega()?.fluxos ?? []).flatMap((f) => f.fatias.map((x) => x.codigo))).size;
+    return n === 1 ? '1 Fatia' : `${n} Fatias`;
+  });
+  protected readonly linkDoGitLab = computed(() => {
+    const url = this.foco()?.pipelineUrl ?? null;
+    return urlSegura(url) ? url : null;
+  });
+  protected readonly abertura = computed(() => {
+    const fluxo = this.entregas.entrega()?.fluxos[0];
+    if (!fluxo) return null;
+    const rotulo = rotuloDaEtapa(fluxo.etapas.find((x) => x.etapa === 'abertura')?.estado ?? 'nao-iniciado');
+    return { fluxoId: fluxo.id, rotulo, classes: CLASSES_DO_TOM[rotulo.tom] };
+  });
+  protected readonly cartaoDaLiberacao = computed(() => {
+    const e = this.entregas.entrega();
+    if (!e || !this.liberacao.habilitado() || e.tipo === 'hotfix') return null;
+    if (e.estado === 'concluida') return { texto: 'Concluído', classes: CLASSES_DO_TOM.verde };
+    if (e.estado === 'publicada-aguardando-liberacao') return { texto: 'Aguardando Liberação', classes: CLASSES_DO_TOM.ambar };
+    return { texto: 'Não iniciado', classes: CLASSES_DO_TOM.neutro };
+  });
+  /** Lista de um ou nenhum: a chave recria o painel ao trocar de Etapa, e o motivo digitado numa não segue para outra. */
+  protected readonly painel = computed(() => {
+    const aberta = this.entregas.etapaAberta();
+    const fluxo = this.entregas.entrega()?.fluxos.find((f) => aberta && f.etapas.includes(aberta));
+    return aberta && fluxo ? [{ chave: `${fluxo.id}|${aberta.etapa}`, etapa: aberta, fluxo }] : [];
+  });
+  /** Ao abrir a tela, o que espera alguém já vem aberto; uma vez por Entrega (fechou, fica fechado). */
+  private detalheAbertoDe: string | null = null;
+  private readonly efeitoDoDetalhe = effect(() => {
+    const id = this.entregas.entrega()?.id;
+    const foco = this.foco();
+    untracked(() => {
+      if (!id || this.detalheAbertoDe === id) return;
+      this.detalheAbertoDe = id;
+      if (foco && ESTADOS_QUE_PEDEM_ACAO.includes(foco.estado) && !this.entregas.etapaAberta()) this.entregas.abrirEtapa(foco.fluxoId, foco.etapa);
+    });
+  });
   protected readonly rotuloDaVez = rotuloDaVez;
   protected readonly rotuloTempoReal = computed(() => rotuloDoTempoReal(this.entregas.estadoTempoReal()));
 

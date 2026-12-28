@@ -64,6 +64,29 @@ export const CLASSES_DO_TOM: Record<TomDoEstado, string> = {
   vermelho: 'border-bad-line bg-bad-soft text-bad-fg',
 };
 
+/** Ícone de cada Etapa no mapa. */
+export const ICONE_DA_ETAPA: Record<string, string> = { abertura: 'lucideFilePlus', qa: 'lucideFlaskConical', hml: 'lucideMonitor', prd: 'lucideRocket' };
+
+/** Do que mais precisa de alguém ao que só está esperando: é a ordem em que o mapa escolhe o "você está aqui". */
+const ORDEM_DO_FOCO = ['aguardando-aprovacao', 'bloqueada', 'falhou', 'reprovada', 'executando'];
+/** Estados em que há uma decisão ou uma ação pendente: a tela já abre o detalhe. */
+export const ESTADOS_QUE_PEDEM_ACAO = ['aguardando-aprovacao', 'bloqueada', 'falhou'];
+
+interface FluxoNoMapa { id: string; estado?: string; cancelamento?: unknown; etapas: readonly { etapa: string; estado: string; pipelineUrl?: string | null }[] }
+export interface FocoDoMapa { fluxoId: string; etapa: string; estado: string; pipelineUrl: string | null }
+
+/** A Etapa em que a Entrega está agora: um só marcador no mapa inteiro. `null` quando nada está em andamento. */
+export function focoDoMapa(fluxos: readonly FluxoNoMapa[]): FocoDoMapa | null {
+  const vivos = fluxos.filter((f) => !f.cancelamento && f.estado !== 'superado');
+  for (const estado of ORDEM_DO_FOCO) {
+    for (const nome of ETAPAS_DO_FLUXO) {
+      const fluxo = vivos.find((f) => f.etapas.some((e) => e.etapa === nome && e.estado === estado));
+      if (fluxo) return { fluxoId: fluxo.id, etapa: nome, estado, pipelineUrl: fluxo.etapas.find((e) => e.etapa === nome)?.pipelineUrl ?? null };
+    }
+  }
+  return null;
+}
+
 /** Código de falha da pipeline (ADR-0013) em português; o que não é conhecido aparece como veio (sempre escapado). */
 export function falhaTraduzida(codigo: string): string {
   switch (codigo) {
