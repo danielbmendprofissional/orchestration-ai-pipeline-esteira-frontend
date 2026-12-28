@@ -45,6 +45,17 @@ describe('[P1] FatiasService', () => {
     expect(servico.falhouAoCarregar()).toBe(false);
   });
 
+  it('relê sozinho só quando há linha esperando o GitLab', async () => {
+    await servico.carregar();
+    await servico.relerSePendente();
+    expect(api.listar).toHaveBeenCalledTimes(1);
+
+    api.listar.mockResolvedValue(lista({ itens: [{ ...fatia('P1'), estado: 'em-revisao', progresso: 'CI rodando' }] }));
+    await servico.carregar();
+    await servico.relerSePendente();
+    expect(api.listar).toHaveBeenCalledTimes(3);
+  });
+
   it('trocar de aba volta para a página 1 e recarrega', async () => {
     await servico.carregar();
     await servico.irParaPagina(4);

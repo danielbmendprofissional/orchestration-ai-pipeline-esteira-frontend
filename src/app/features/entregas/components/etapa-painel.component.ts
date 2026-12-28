@@ -204,7 +204,7 @@ const TEXTO_DO_TOM: Record<TomDoEstado, string> = { neutro: 'text-fg-2', azul: '
         }
         @if (etapa().confirmadaEm; as confirmada) {
           <dt class="text-fg-muted">Produção</dt>
-          <dd data-testid="confirmada" class="text-fg-2">Produção confirmada em <time [attr.datetime]="confirmada">{{ confirmada | date: 'dd/MM/yyyy HH:mm' }}</time>; aguardando o deploy.</dd>
+          <dd data-testid="confirmada" class="text-fg-2">Produção confirmada em <time [attr.datetime]="confirmada">{{ confirmada | date: 'dd/MM/yyyy HH:mm' }}</time>@if (etapa().estado !== 'concluido') {<span>; aguardando o deploy</span>}.</dd>
         }
         @if (etapa().pulada; as pulada) {
           <dt class="text-fg-muted">Atalho</dt>

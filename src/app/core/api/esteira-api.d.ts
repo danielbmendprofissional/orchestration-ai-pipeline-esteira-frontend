@@ -8307,6 +8307,7 @@ export interface components {
             comContract?: boolean;
         };
         FatiaDoPainelDto: {
+            aviso?: null | string;
             /** Format: uuid */
             aplicacaoId: string;
             aplicacao: string;

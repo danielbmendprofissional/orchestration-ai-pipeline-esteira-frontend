@@ -154,6 +154,13 @@ export class FatiasService {
   readonly pagina = this.pagina$.asReadonly();
   readonly tamanhoDaPagina = this.tamanho$.asReadonly();
   readonly carregando = this.emCarga.asReadonly();
+
+  /** Alguma linha na tela espera o GitLab (CI ou prévia rodando, decisão em curso): é o que a releitura sozinha acompanha. */
+  readonly temPendencia = computed(() =>
+    this.itens().some(
+      (f) => f.progresso === 'CI rodando' || f.review?.estado === 'pedido' || ['aprovando', 'reprovando', 'reabrindo'].includes(f.decisao ?? ''),
+    ),
+  );
   /** A última consulta falhou; `itens()` continua com o que já tinha, e `carregar()` é o "tentar de novo". */
   readonly falhouAoCarregar = this.falhou.asReadonly();
   readonly atualizando = this.emAtualizacao.asReadonly();
@@ -686,6 +693,13 @@ export class FatiasService {
   }
 
   /** Atualiza a gaveta aberta sem esvaziá-la nem mostrar carga; erro mantém o que já estava. */
+  /** O gitlab.com não avisa a Esteira: com algo pendente e a aba visível, relê (a API guarda a leitura por 60 s). */
+  async relerSePendente(): Promise<void> {
+    if (document.visibilityState !== 'visible' || this.carregando() || !this.temPendencia()) return;
+    await this.carregar();
+    await this.recarregarGaveta();
+  }
+
   private async recarregarGaveta(): Promise<void> {
     const atual = this.gaveta$();
     if (!atual) return;

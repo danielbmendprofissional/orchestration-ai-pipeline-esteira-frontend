@@ -34,6 +34,7 @@ const PROJETOS: { id: ProjetoFiltro; rotulo: string; icone: string }[] = [
   { id: 'frontend', rotulo: 'Front', icone: 'lucideMonitor' },
 ];
 const MAXIMO_RECENTES = 5;
+const INTERVALO_DE_RELEITURA_MS = 60_000;
 
 /**
  * Painel de Fatias (smart): leitura mais, com `Features:P2` ligada, a decisão (Abrir review, Aprovar, Reprovar) das
@@ -539,7 +540,11 @@ export class FatiasPage implements OnInit {
   }
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.dominio.pararTempoReal());
+    const releitura = setInterval(() => void this.dominio.relerSePendente(), INTERVALO_DE_RELEITURA_MS);
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(releitura);
+      this.dominio.pararTempoReal();
+    });
   }
 
   ngOnInit(): void {

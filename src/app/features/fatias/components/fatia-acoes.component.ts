@@ -46,6 +46,9 @@ let proximo = 0;
           <ng-container *ngTemplateOutlet="botao; context: { id: 'reprovar', rotulo: 'Reprovar', p: a.reprovar, variante: 'destructive' }" />
           <ng-container *ngTemplateOutlet="botao; context: { id: 'aprovar', rotulo: 'Aprovar', p: a.aprovar, variante: 'default' }" />
         </div>
+        @if (!a.aprovar.pode && motivo(a.aprovar.motivo)) {
+          <span data-testid="motivo-aprovar" class="max-w-72 text-2xs text-fg-muted" aria-hidden="true">{{ motivo(a.aprovar.motivo) }}</span>
+        }
         @if (decisao(); as d) {
           <span data-testid="decisao-estado" class="inline-flex items-center gap-1 text-xs text-fg-2">
             <ng-icon [name]="d.icone" size="12" aria-hidden="true" />{{ d.texto }}

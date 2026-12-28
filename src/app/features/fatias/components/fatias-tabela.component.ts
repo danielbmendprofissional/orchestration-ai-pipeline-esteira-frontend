@@ -150,7 +150,12 @@ export interface PedidoDeDecisao {
                   }
                 </div>
               </td>
-              <td class="px-3 py-3 text-fg-muted">{{ f.progresso ?? '' }}</td>
+              <td class="px-3 py-3 text-fg-muted">
+                {{ f.progresso ?? '' }}
+                @if (f.aviso) {
+                  <span data-testid="fatia-aviso" class="mt-1 inline-flex max-w-72 items-start gap-1 text-2xs text-run-fg"><ng-icon name="lucideTriangleAlert" size="12" aria-hidden="true" />{{ f.aviso }}</span>
+                }
+              </td>
               @if (comAcoes()) {
                 <td class="px-3 py-3">
                   <est-fatia-acoes
