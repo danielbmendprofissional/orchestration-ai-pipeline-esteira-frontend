@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -24,8 +24,8 @@ import type { ItemMenu } from './menu';
         <span class="sr-only rail:not-sr-only">Esteira</span>
       </a>
       <ul class="flex min-w-0 gap-1 overflow-x-auto md:w-full md:flex-col md:gap-0 md:overflow-visible">
-        @for (item of itens(); track item.caminho) {
-          <li>
+        @for (item of linhas(); track item.caminho) {
+          <li class="relative" [class.rail:hidden]="item.pai && !aberto(item.pai)">
             <a
               [routerLink]="item.caminho"
               [class.on]="ativo() === item.caminho"
@@ -41,6 +41,18 @@ import type { ItemMenu } from './menu';
                 <span class="sr-only">{{ total }} {{ total === 1 ? 'decisão' : 'decisões' }}</span>
               }
             </a>
+            @if (item.temFilhos) {
+              <button
+                type="button"
+                class="abre hidden rail:flex"
+                data-testid="menu-abrir"
+                [attr.aria-expanded]="aberto(item.caminho)"
+                [attr.aria-label]="(aberto(item.caminho) ? 'Fechar' : 'Abrir') + ' o submenu de ' + item.rotulo"
+                (click)="alternar(item.caminho)"
+              >
+                <ng-icon name="lucideChevronDown" size="16" aria-hidden="true" />
+              </button>
+            }
           </li>
         }
       </ul>
@@ -65,4 +77,26 @@ export class MenuLateralComponent {
       .filter((c) => url === c || (c !== '/' && url.startsWith(c + '/')))
       .sort((a, b) => b.length - a.length)[0] ?? null;
   });
+
+  /** Cada item `filho` pertence ao último item de cima; o submenu começa fechado. */
+  protected readonly linhas = computed(() => {
+    let pai: string | null = null;
+    const itens = this.itens();
+    return itens.map((item, i) => {
+      if (!item.filho) pai = item.caminho;
+      return { ...item, pai: item.filho ? pai : null, temFilhos: !item.filho && !!itens[i + 1]?.filho };
+    });
+  });
+
+  private readonly escolhas = signal<Record<string, boolean>>({});
+
+  /** O que a pessoa escolheu; sem escolha, abre quando a tela atual é a de um filho. */
+  protected aberto(pai: string): boolean {
+    return this.escolhas()[pai] ?? this.linhas().some((i) => i.pai === pai && i.caminho === this.ativo());
+  }
+
+  protected alternar(pai: string): void {
+    const aberto = this.aberto(pai);
+    this.escolhas.update((e) => ({ ...e, [pai]: !aberto }));
+  }
 }

@@ -6,6 +6,7 @@ import { lucideCheck, lucideInbox } from '@ng-icons/lucide';
 import { AguardandoSecaoComponent } from '../components/aguardando-secao.component';
 import { FolhaDeDecisaoComponent } from '../components/folha-de-decisao.component';
 import { idDoFragmento } from '../aguardando.apresentacao';
+import { AguardandoContadorService } from '../aguardando-contador.service';
 import { AguardandoService } from '../aguardando.service';
 import { FolhaDeDecisaoService } from '../folha-de-decisao.service';
 
@@ -79,6 +80,9 @@ export class AguardandoPage {
     inject(DestroyRef).onDestroy(() => this.aguardando.parar());
     const lida = this.aguardando.carregar();
     this.aguardando.observar();
+    // O número do menu acompanha a lista que a pessoa está vendo: a mudança feita direto no GitLab não emite evento.
+    const contador = inject(AguardandoContadorService);
+    void lida.then(() => contador.atualizar());
     // Link do e-mail: só abre a folha, depois da caixa lida; nada é decidido sem a ação da pessoa logada.
     inject(ActivatedRoute).fragment.pipe(takeUntilDestroyed()).subscribe((fragmento) => {
       const id = idDoFragmento(fragmento);

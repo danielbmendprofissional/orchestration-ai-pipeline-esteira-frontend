@@ -106,7 +106,7 @@ export class ReviewsListaComponent {
         mrs: (fatia.mrs ?? []).map((m) => ({ repositorio: m.repositorio, iid: m.iid, projeto: rotuloDoProjeto(m.repositorio), link: linkSeguro(m.link), ci: rotuloDoCi(m.ci) })),
         preview: rotuloDoPreview(estado),
         review: estado === 'aberto' ? linkSeguro(acoes?.review.link) : null,
-        pipeline: estado === 'pedido' || estado === 'falhou' ? linkSeguro(fatia.pipelineDoReview) : null,
+        pipeline: linkSeguro(fatia.pipelineDoReview),
         pedir: podePedir
           ? { rotulo: estado === 'falhou' ? 'Tentar de novo' : 'Pedir preview', pode: acoes.abrirReview.pode, motivo: acoes.abrirReview.pode ? null : textoDoMotivo(acoes.abrirReview.motivo) }
           : null,
