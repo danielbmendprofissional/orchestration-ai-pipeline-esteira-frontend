@@ -9,7 +9,7 @@ import { EstadoPillComponent } from '../components/estado-pill.component';
 import { EtapaPainelComponent } from '../components/etapa-painel.component';
 import { FluxoFaixaComponent } from '../components/fluxo-faixa.component';
 import { RollbackExecucaoComponent } from '../components/rollback-execucao.component';
-import { CODIGO_SEM_VERSAO_ANTERIOR, MOTIVO_DO_CANCELAR_DESATIVADO, MOTIVO_DO_DESVINCULAR_DESATIVADO, MOTIVO_DO_ROLLBACK_DESATIVADO, MOTIVO_DO_VOLTAR_DESATIVADO, TEXTO_DA_ENTREGA_SUPERADA, estadoDaEntregaNaTela, motivoDoBotao, rotuloDaEntrega, rotuloDaEtapa, rotuloDaVez, rotuloDoTempoReal, falhaTraduzida, nomeDaEtapa, ESTADOS_QUE_PEDEM_ACAO, focoDoMapa, urlSegura } from '../entregas.apresentacao';
+import { CODIGO_SEM_VERSAO_ANTERIOR, MOTIVO_DO_CANCELAR_DESATIVADO, MOTIVO_DO_DESVINCULAR_DESATIVADO, MOTIVO_DO_ROLLBACK_DESATIVADO, MOTIVO_DO_VOLTAR_DESATIVADO, TEXTO_DA_ENTREGA_SUPERADA, estadoDaEntregaNaTela, motivoDoBotao, rotuloDaEntrega, rotuloDaEtapa, rotuloDaVez, rotuloDoTempoReal, falhaTraduzida, nomeDaEtapa, ESTADOS_QUE_PEDEM_ACAO, focoDoMapa, urlSegura, etapasVisiveis } from '../entregas.apresentacao';
 import { AnalisesService } from '../analises.service';
 import type { EstadoDasAnalises } from '../analises.tipos';
 import { EntregasService } from '../entregas.service';
@@ -144,7 +144,7 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
         <section class="panel" aria-labelledby="t-etapas" data-testid="mapa-de-etapas">
           <div class="ph"><h2 id="t-etapas"><span class="ib"><ng-icon name="lucideGitBranch" class="i" aria-hidden="true" /></span>Etapas</h2></div>
           <div class="canvas">
-            <div class="map" [style.--n]="e.fluxos.length">
+            <div class="map" [class.sem-hml]="!colunas().includes('hml')" [style.--n]="e.fluxos.length">
               @if (abertura(); as a) {
                 <button type="button" data-testid="abertura-do-mapa" data-etapa="abertura" class="st span" style="grid-column:2" [class.done]="a.rotulo.tom === 'verde'" [class.sel]="abertaDe(a.fluxoId) === 'abertura'" (click)="entregas.abrirEtapa(a.fluxoId, 'abertura')">
                   <span class="badge" aria-hidden="true">@if (a.rotulo.tom === 'verde') { <ng-icon name="lucideCheck" /> } @else { <ng-icon name="lucideX" /> }</span>
@@ -154,10 +154,10 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
                 </button>
               }
               @for (f of e.fluxos; track f.id; let i = $index) {
-                <est-fluxo-faixa parte="mapa" [linha]="i + 1" [fluxo]="f" [semAbertura]="true" [vez]="e.vezDe ? rotuloDaVez(e.vezDe) : null" [aqui]="foco()?.fluxoId === f.id ? foco()!.etapa : null" [aberta]="abertaDe(f.id)" (abrir)="entregas.abrirEtapa(f.id, $event)" [orquestracaoHabilitada]="orquestracao.habilitado()" [reversaoHabilitada]="reversao.habilitado()" />
+                <est-fluxo-faixa parte="mapa" [linha]="i + 1" [fluxo]="f" [colunas]="colunas()" [semAbertura]="true" [vez]="e.vezDe ? rotuloDaVez(e.vezDe) : null" [aqui]="foco()?.fluxoId === f.id ? foco()!.etapa : null" [aberta]="abertaDe(f.id)" (abrir)="entregas.abrirEtapa(f.id, $event)" [orquestracaoHabilitada]="orquestracao.habilitado()" [reversaoHabilitada]="reversao.habilitado()" />
               }
               @if (cartaoDaLiberacao(); as l) {
-                <div data-testid="liberacao-do-mapa" class="st span" style="grid-column:6" [class]="l.classes">
+                <div data-testid="liberacao-do-mapa" class="st span" [style.grid-column]="colunas().length + 2" [class]="l.classes">
                   <span class="badge" aria-hidden="true">@if (l.classes === 'done') { <ng-icon name="lucideCheck" /> } @else { <ng-icon name="lucideX" /> }</span>
                   <span class="t">Liberação</span>
                   <span class="ic"><ng-icon name="lucideBriefcase" aria-hidden="true" /></span>
@@ -299,6 +299,7 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
           />
           <est-atalho-gaveta
             [aberta]="aprovacoes.atalhoAberto()"
+            [semHml]="atalhoSemHml()"
             [enviando]="aprovacoes.decidindo()"
             [erro]="aprovacoes.atalhoAberto() ? aprovacoes.erro() : null"
             (enviar)="aprovacoes.usarAtalho($event)"
@@ -449,6 +450,11 @@ export class EntregaPage implements OnDestroy {
     });
   });
   protected readonly rotuloDaVez = rotuloDaVez;
+  protected readonly atalhoSemHml = computed(() => {
+    const fluxo = this.entregas.entrega()?.fluxos.find((f) => f.id === this.aprovacoes.fluxoDoAtalho());
+    return !!fluxo && !etapasVisiveis([fluxo]).includes('hml');
+  });
+  protected readonly colunas = computed(() => etapasVisiveis(this.entregas.entrega()?.fluxos ?? []));
   protected readonly ehFront = (nome: string): boolean => /front|web/i.test(nome);
   protected readonly fluxosEmRollback = computed(() => (this.entregas.entrega()?.fluxos ?? []).filter((f) => !!f.rollback));
   /** Faixas do topo para o que travou um Fluxo vivo: gate (Bloqueada) ou erro técnico (Falhou). */

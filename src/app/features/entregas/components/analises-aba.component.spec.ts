@@ -32,7 +32,7 @@ describe('[E2] AnalisesAbaComponent', () => {
       ],
     });
     expect(q(fx, 'coluna-artefato')!.textContent).toContain('Do Artefato');
-    expect(q(fx, 'coluna-artefato')!.textContent).toContain('opengrep');
+    expect(q(fx, 'coluna-artefato')!.textContent).toContain('SAST (Opengrep)');
     const deploy = q(fx, 'coluna-deploy')!;
     expect(deploy.textContent).toContain('Do Deploy');
     expect(deploy.textContent).toContain('k8s-a');

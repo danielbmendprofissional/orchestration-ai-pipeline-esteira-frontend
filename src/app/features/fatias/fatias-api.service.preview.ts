@@ -88,7 +88,7 @@ function montarFatiasE7b(): FatiaDoPainel[] {
     linhaE7b('Q2', 'Filtro <b>avançado</b> de extrato', ['api', 'frontend'], lib({ idadeDias: 12 }), true),
     linhaE7b('Q3', 'Tema escuro', ['frontend'], lib({ idadeDias: 41, vencida: true, prazoDias: 30 }), true),
     linhaE7b('Q4', 'Relatório mensal (sem permissão)', ['api'], lib({ idadeDias: 5 }), false),
-    linhaE7b('Q5', 'Atalhos de teclado', ['frontend'], lib({ estado: 'liberando', liberadaDepois: true, decididaPor: 'Rita Alves' }), false),
+    linhaE7b('Q5', 'Atalhos de teclado', ['frontend'], lib({ estado: 'liberando', liberadaDepois: true, decididaPor: 'Rita Alves', pipelineUrl: 'https://gitlab.com/grupo/atalhos-web/-/pipelines/501' }), false),
     linhaE7b('Q6', 'Resumo na tela inicial', ['api'], lib({ estado: 'liberada', liberadaDepois: true, decididaPor: 'Rita Alves' }), false),
     linhaE7b('Q7', 'Busca por CPF', ['api'], lib({ estado: 'falha-ao-liberar', liberadaDepois: true, decididaPor: 'Rita Alves' }), false),
     linhaE7b('Q8', 'Importação legada', ['api'], lib({ estado: 'excluida', excluidaPor: 'Rita Alves', motivoExclusao: 'Escopo cancelado: <i>não vai mais</i> a produção.' }), false),

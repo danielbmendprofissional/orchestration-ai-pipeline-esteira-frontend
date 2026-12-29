@@ -31,6 +31,7 @@ export class AprovacoesDaEntregaService {
   readonly erro = this.erro$.asReadonly();
   readonly reprovarAberto = this.reprovarAberto$.asReadonly();
   readonly atalhoAberto = computed(() => this.alvoDoAtalho$() !== null);
+  readonly fluxoDoAtalho = computed(() => this.alvoDoAtalho$()?.fluxoId ?? null);
   readonly etapaDaReprovacao = computed(() => this.alvoDaReprovacao$()?.etapa ?? null);
 
   aprovar(entregaId: string, fluxoId: string, etapa: string, motivo: string | null): Promise<boolean> {

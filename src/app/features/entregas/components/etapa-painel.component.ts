@@ -1,9 +1,9 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideBan, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideExternalLink, lucideFlag, lucideLoaderCircle, lucideRocket, lucideRotateCcw, lucideShieldCheck, lucideUserCheck, lucideX, lucideBot, lucideBox, lucideFastForward, lucideFilePlus, lucideFlaskConical, lucideLayers, lucideList, lucideMonitor } from '@ng-icons/lucide';
+import { lucideBan, lucideBug, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideExternalLink, lucideFlag, lucideLoaderCircle, lucideRocket, lucideRotateCcw, lucideShieldCheck, lucideTriangleAlert, lucideUserCheck, lucideX, lucideBot, lucideBox, lucideFastForward, lucideFilePlus, lucideFlaskConical, lucideLayers, lucideList, lucideMonitor } from '@ng-icons/lucide';
 import { HlmTabsImports } from '@spartan-ng/helm/tabs';
-import { SEVERIDADES, resumoDaContagem, rotuloDoVeredito, textoDoGate } from '../analises.apresentacao';
+import { CARTOES_DE_SEVERIDADE, fonteDaAnalise, legendaDoCartao, resumoDaContagem, rotuloDoVeredito, textoDoGate } from '../analises.apresentacao';
 import type { EstadoDasAnalises, PedidoDoAchado, SeveridadeDoAchado } from '../analises.tipos';
 import { ICONE_DA_ETAPA, MOTIVO_DO_REEXECUTAR_DESATIVADO, MOTIVO_MINIMO_DA_APROVACAO, falhaTraduzida, motivoDoBotaoDesativado, estadoDoFlagPorAmbiente, nomeDaEtapa, rotuloDaEtapa, rotuloDoDeploy, urlSegura, type TomDoEstado } from '../entregas.apresentacao';
 import type { Entrega, EntregaEtapa, EntregaFluxo } from '../entregas.tipos';
@@ -21,7 +21,7 @@ const PILL_DO_TOM: Record<TomDoEstado, string> = { neutro: '', azul: 'blue', amb
   selector: 'est-etapa-painel',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DatePipe, NgIcon, NgTemplateOutlet, HlmTabsImports, EstadoPillComponent, AnalisesAbaComponent],
-  providers: [provideIcons({ lucideBan, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideExternalLink, lucideFlag, lucideLoaderCircle, lucideRocket, lucideRotateCcw, lucideShieldCheck, lucideUserCheck, lucideX, lucideBot, lucideBox, lucideFastForward, lucideFilePlus, lucideFlaskConical, lucideLayers, lucideList, lucideMonitor })],
+  providers: [provideIcons({ lucideBug, lucideTriangleAlert, lucideBan, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideExternalLink, lucideFlag, lucideLoaderCircle, lucideRocket, lucideRotateCcw, lucideShieldCheck, lucideUserCheck, lucideX, lucideBot, lucideBox, lucideFastForward, lucideFilePlus, lucideFlaskConical, lucideLayers, lucideList, lucideMonitor })],
   template: `
     <section class="panel" id="detalhe" [attr.aria-label]="'Etapa ' + nome()" data-testid="etapa-painel">
       <div class="ph">
@@ -41,8 +41,12 @@ const PILL_DO_TOM: Record<TomDoEstado, string> = { neutro: '', azul: 'blue', amb
           <div hlmTabsContent="geral">
             @if (a.gate; as g) {
               <div class="sev">
-                @for (s of severidades; track s.id) {
-                  <div data-testid="contador" class="sv"><span class="top">{{ s.rotulo }}</span><b [class]="g.contagem[s.id] ? s.classe : ''">{{ g.contagem[s.id] }}</b></div>
+                @for (s of cartoes; track s.id) {
+                  <button type="button" data-testid="contador" class="sv" [style.--c]="s.cor" (click)="aba.set('analises')">
+                    <span class="top">{{ s.rotulo }}<ng-icon [name]="s.icone" class="i" [color]="s.cor" aria-hidden="true" /></span>
+                    <b [class]="g.contagem[s.id] ? s.classe : ''">{{ g.contagem[s.id] }}</b>
+                    <small>{{ legenda(s.id, +g.contagem[s.id], g.decisao) }}</small>
+                  </button>
                 }
               </div>
             }
@@ -245,7 +249,8 @@ export class EtapaPainelComponent {
     const todas = [...a.doArtefato.map((x) => ({ x, destino: '' })), ...a.doDeploy.flatMap((d) => d.analises.map((x) => ({ x, destino: d.destino })))];
     return todas.map(({ x, destino }) => {
       const veredito = rotuloDoVeredito(x.veredito);
-      return { id: x.id, nome: destino ? `${x.fonte} (${destino})` : x.fonte, veredito: veredito.texto.toLowerCase(), tom: veredito.tom, resumo: resumoDaContagem(x.contagem) };
+      const fonte = fonteDaAnalise(x.fonte).nome;
+      return { id: x.id, nome: destino ? `${fonte} · ${destino}` : fonte, veredito: veredito.texto.toLowerCase(), tom: veredito.tom, resumo: resumoDaContagem(x.contagem) };
     });
   });
   protected readonly aba = signal('geral');
@@ -272,7 +277,8 @@ export class EtapaPainelComponent {
   protected podeDecidir = (autorizado: boolean): boolean => autorizado && this.motivoOk() && !this.decidindo();
   protected tituloDe = (autorizado: boolean): string | null =>
     !autorizado ? this.papelExigido() : !this.motivoOk() ? `Falta o motivo da autoaprovação (mínimo de ${MOTIVO_MINIMO_DA_APROVACAO} caracteres).` : null;
-  protected readonly severidades = SEVERIDADES;
+  protected readonly cartoes = CARTOES_DE_SEVERIDADE;
+  protected readonly legenda = legendaDoCartao;
   protected readonly textoDoGate = textoDoGate;
   protected readonly nome = computed(() => nomeDaEtapa(this.etapa().etapa));
   protected readonly rotulo = computed(() => rotuloDaEtapa(this.etapa().estado));

@@ -37,8 +37,13 @@ describe('[E1b] FluxoFaixaComponent', () => {
 
   it('SHA ausente não deixa buraco e Etapa faltante aparece como não iniciado', () => {
     const el = raiz(montar({ ...fluxo, sha: null, etapas: [etapa('abertura', 'concluido')] }));
-    expect(el.querySelectorAll('[data-testid="etapa"]').length).toBe(4);
     expect(el.querySelector<HTMLElement>('[data-etapa="prd"]')!.textContent).toContain('Não iniciado');
+  });
+
+  it('sem a Etapa HML (Projeto sem HML) ela não aparece, nem como pulada', () => {
+    const el = raiz(montar({ ...fluxo, etapas: fluxo.etapas.filter((e) => e.etapa !== 'hml') }));
+    expect(Array.from(el.querySelectorAll('[data-testid="etapa"]')).map((b) => b.getAttribute('data-etapa'))).toEqual(['abertura', 'qa', 'prd']);
+    expect(el.textContent).not.toContain('HML');
   });
 
   it('clicar emite a Etapa e a aberta fica com aria-expanded', () => {

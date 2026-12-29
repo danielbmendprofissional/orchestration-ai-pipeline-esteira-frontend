@@ -12,6 +12,10 @@ export interface RotuloDeEstado {
 /** Ordem fixa das Etapas na faixa (ADR-0023). */
 export const ETAPAS_DO_FLUXO = ['abertura', 'qa', 'hml', 'prd'] as const;
 
+/** Ambiente que o Projeto não tem não aparece: a API não manda a Etapa `hml` dele. */
+export const etapasVisiveis = (fluxos: readonly { etapas: readonly { etapa: string }[] }[]) =>
+  ETAPAS_DO_FLUXO.filter((nome) => nome !== 'hml' || fluxos.some((f) => f.etapas.some((e) => e.etapa === 'hml')));
+
 const NOMES: Record<string, string> = { abertura: 'Abertura', qa: 'QA', hml: 'HML', prd: 'PRD' };
 export const nomeDaEtapa = (etapa: string): string => NOMES[etapa] ?? etapa;
 
@@ -142,7 +146,7 @@ export const MOTIVO_DO_SUBSTITUIR_DESATIVADO = 'Requer o papel Publicador (ou MO
 export function ambienteDaFila(etapas: readonly { etapa: string; estado: string }[]): 'hml' | 'prd' | null {
   const estado = (n: string) => etapas.find((e) => e.etapa === n)?.estado;
   if (estado('hml') === 'nao-iniciado' && estado('qa') === 'concluido') return 'hml';
-  if (estado('prd') === 'nao-iniciado' && estado('hml') === 'concluido') return 'prd';
+  if (estado('prd') === 'nao-iniciado' && (estado('hml') ?? estado('qa')) === 'concluido') return 'prd';
   return null;
 }
 
@@ -225,7 +229,8 @@ export function estadoDoFlagPorAmbiente(fluxo: FluxoComFlags, fatia: { codigo: s
     else if (flag.ligado) prd = LIGADO;
     if (flag.divergente) prd = { texto: `${prd.texto}, divergente`, icone: 'lucideTriangleAlert', tom: 'ambar' };
   }
-  return [derivado('qa'), derivado('hml'), { ambiente: 'prd', ligado: !!flag?.ligado, ...prd }];
+  const hml = fluxo.etapas.some((e) => e.etapa === 'hml') ? [derivado('hml')] : [];
+  return [derivado('qa'), ...hml, { ambiente: 'prd', ligado: !!flag?.ligado, ...prd }];
 }
 
 interface FatiaMarcavel { codigo: string; comFlag: boolean; liberacao?: { estado: string; semFlag: boolean } | null }

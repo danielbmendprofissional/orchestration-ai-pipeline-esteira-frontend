@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideChevronRight, lucideFilePlus, lucideFlaskConical, lucideMonitor, lucideRocket, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideClock, lucideLoaderCircle, lucideLock, lucideSkipForward, lucideBan, lucideFastForward, lucideReplace, lucideFlag, lucideRotateCcw, lucideTriangleAlert, lucideUndo2, lucideCheck, lucideGitBranch, lucideX } from '@ng-icons/lucide';
-import { ambienteDaFila, ETAPAS_DO_FLUXO, ETAPAS_PENDENTES, ICONE_DA_ETAPA, MOTIVO_DO_ATALHO_DESATIVADO, MOTIVO_DO_CANCELAR_DESATIVADO, MOTIVO_DO_ROLLBACK_DESATIVADO, MOTIVO_DO_SUBSTITUIR_DESATIVADO, motivoDoBotao, nomeDaEtapa, rotuloDaEtapa, textoDoCancelamento } from '../entregas.apresentacao';
+import { ambienteDaFila, ETAPAS_PENDENTES, etapasVisiveis, ICONE_DA_ETAPA, MOTIVO_DO_ATALHO_DESATIVADO, MOTIVO_DO_CANCELAR_DESATIVADO, MOTIVO_DO_ROLLBACK_DESATIVADO, MOTIVO_DO_SUBSTITUIR_DESATIVADO, motivoDoBotao, nomeDaEtapa, rotuloDaEtapa, textoDoCancelamento } from '../entregas.apresentacao';
 import type { EntregaEtapa, EntregaFluxo } from '../entregas.tipos';
 
 /** Quem decidiu (reprovada) ou ordenou (pulada), e o motivo, na faixa: o texto vem de pessoa, entra só por interpolação. */
@@ -38,7 +38,7 @@ const PULAVEIS = ['nao-iniciado', 'executando', 'aguardando-aprovacao', 'bloquea
           data-testid="etapa"
           class="st {{ e.cartao }} tom-{{ e.stat }}"
           [style.grid-row]="linha()"
-          [style.grid-column]="i + (semAbertura() ? 3 : 2)"
+          [style.grid-column]="coluna(e.etapa)"
           [class.sel]="aberta() === e.etapa"
           [attr.data-etapa]="e.etapa"
           [attr.aria-expanded]="aberta() === e.etapa"
@@ -111,11 +111,16 @@ export class FluxoFaixaComponent {
   protected readonly temAcoes = computed(() => this.temAcaoDaReversao() || this.mostraSubstituir() || this.mostraAtalho());
   protected readonly progresso = computed(() => {
     const feitas = this.fluxo().etapas.filter((e) => e.estado === 'concluido' || e.estado === 'pulada').length;
-    return `${Math.round((feitas / ETAPAS_DO_FLUXO.length) * 100)}%`;
+    return `${Math.round((feitas / etapasVisiveis([this.fluxo()]).length) * 100)}%`;
   });
   /** Etapa deste Fluxo com o painel aberto. */
   readonly aberta = input<string | null>(null);
   readonly abrir = output<string>();
+  /** As Etapas do mapa inteiro, para os Fluxos ficarem alinhados; sem valor, as do próprio Fluxo. */
+  readonly colunas = input<readonly string[] | null>(null);
+  protected coluna(etapa: string): number {
+    return (this.colunas() ?? etapasVisiveis([this.fluxo()])).indexOf(etapa) + 2;
+  }
   /** No mapa a Abertura é um cartão só, na ponta: a faixa não a repete. */
   readonly semAbertura = input(false);
   /** Etapa em que a Entrega está agora, quando é deste Fluxo. */
@@ -184,14 +189,14 @@ export class FluxoFaixaComponent {
   /** O Atalho pula `qa` e `hml`: só faz sentido enquanto as duas ainda podem ser puladas (não decididas nem reprovadas). */
   protected readonly mostraAtalho = computed(() => {
     if (!this.atalhoHabilitado() || this.superado() || this.cancelado()) return false;
-    return ['qa', 'hml'].every((n) => {
+    return etapasVisiveis([this.fluxo()]).filter((n) => n === 'qa' || n === 'hml').every((n) => {
       const estado = this.fluxo().etapas.find((x) => x.etapa === n)?.estado;
       return !!estado && PULAVEIS.includes(estado);
     });
   });
 
   protected readonly etapas = computed(() =>
-    ETAPAS_DO_FLUXO.filter((nome) => !this.semAbertura() || nome !== 'abertura').map((nome) => {
+    etapasVisiveis([this.fluxo()]).filter((nome) => !this.semAbertura() || nome !== 'abertura').map((nome) => {
       const dados = this.fluxo().etapas.find((x) => x.etapa === nome);
       const estado = dados?.estado ?? 'nao-iniciado';
       const rotulo = rotuloDaEtapa((this.superado() || this.cancelado()) && ETAPAS_PENDENTES.includes(estado) ? 'cancelada' : estado);

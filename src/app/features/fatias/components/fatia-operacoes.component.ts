@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideClock, lucidePower, lucideRefreshCw, lucideRocket, lucideRotateCw, lucideTrash2, lucideTriangleAlert } from '@ng-icons/lucide';
+import { lucideClock, lucideExternalLink, lucidePower, lucideRefreshCw, lucideRocket, lucideRotateCw, lucideTrash2, lucideTriangleAlert } from '@ng-icons/lucide';
+import { urlSegura } from '../../entregas/entregas.apresentacao';
 import { linkDaIssue, textoDaIdade, textoDaVencida, textoDoProgresso, vencidaDaLinha } from '../fatias.apresentacao';
 import type { AcoesDaLinha } from '../fatias.service';
 import { liberacaoDaLinha, permissoesDaLiberacao, type ExclusaoDaFatia, type FatiaDoPainel } from '../fatias.tipos';
@@ -19,7 +20,7 @@ export interface PedidoDeDecisao {
   selector: 'est-fatia-operacoes',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgIcon, FatiaAcoesComponent],
-  providers: [provideIcons({ lucideClock, lucidePower, lucideRefreshCw, lucideRocket, lucideRotateCw, lucideTrash2, lucideTriangleAlert })],
+  providers: [provideIcons({ lucideExternalLink, lucideClock, lucidePower, lucideRefreshCw, lucideRocket, lucideRotateCw, lucideTrash2, lucideTriangleAlert })],
   template: `
     @let f = fatia();
     <div data-testid="fatia-operacoes" class="pilha sub font-normal">
@@ -76,6 +77,9 @@ export interface PedidoDeDecisao {
             </button>
           }
         </div>
+        @if (urlSegura(l.pipelineUrl ?? null)) {
+          <a data-testid="liberacao-pipeline" class="linkr" [href]="l.pipelineUrl" target="_blank" rel="noopener noreferrer"><ng-icon class="i" name="lucideExternalLink" aria-hidden="true" />Acompanhar a pipeline<span class="sr-only"> (abre em nova aba)</span></a>
+        }
         @if (l.liberadaDepois && l.estado !== 'aguardando' && l.estado !== 'excluida') {
           <span data-testid="liberada-depois" class="txt">liberada depois, sem smoke nem ZAP{{ l.decididaPor ? ' · por ' + l.decididaPor : '' }}</span>
         }
@@ -132,6 +136,7 @@ export class FatiaOperacoesComponent {
   readonly pedirLimpeza = output<FatiaDoPainel>();
 
   protected readonly linkDaIssue = linkDaIssue;
+  protected readonly urlSegura = urlSegura;
   protected readonly textoDoProgresso = textoDoProgresso;
   protected readonly liberacao = liberacaoDaLinha;
   protected readonly permissoes = permissoesDaLiberacao;

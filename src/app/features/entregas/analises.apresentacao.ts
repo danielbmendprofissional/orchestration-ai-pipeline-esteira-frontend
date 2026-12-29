@@ -30,6 +30,43 @@ export function resumoDaContagem(c: Contagem): string {
   return partes.length ? partes.join(' · ') : 'sem Achados';
 }
 
+const FONTES: Record<string, { nome: string; icone: string }> = {
+  opengrep: { nome: 'SAST (Opengrep)', icone: 'lucideShield' },
+  'trivy-fs': { nome: 'SCA (Trivy)', icone: 'lucideBox' },
+  'trivy-image': { nome: 'Imagem (Trivy)', icone: 'lucideBox' },
+  betterleaks: { nome: 'Segredos (Betterleaks)', icone: 'lucideKeyRound' },
+  checkov: { nome: 'Infraestrutura (Checkov)', icone: 'lucideServer' },
+  zap: { nome: 'DAST (ZAP)', icone: 'lucideBug' },
+  smoke: { nome: 'Smoke', icone: 'lucideFlaskConical' },
+  'agent-code-review': { nome: 'code-review (agente)', icone: 'lucideCode' },
+  'agent-security': { nome: 'security (agente)', icone: 'lucideShield' },
+  'agent-qa': { nome: 'qa-agent', icone: 'lucideBot' },
+};
+
+/** Nome e ícone da ferramenta ou agente; o que a tela não conhece aparece como a pipeline mandou. */
+export function fonteDaAnalise(fonte: string): { nome: string; icone: string } {
+  // A pipeline nomeia o scan de imagem como "trivy-image-<imagem>".
+  const imagem = /^trivy-image-(.+)$/.exec(fonte)?.[1];
+  if (imagem) return { nome: `Imagem ${imagem} (Trivy)`, icone: 'lucideBox' };
+  return FONTES[fonte] ?? { nome: fonte, icone: 'lucideShieldCheck' };
+}
+
+/** Os cartões da Visão geral: a contagem do gate já exclui o que tem Exceção. */
+export const CARTOES_DE_SEVERIDADE: readonly { id: SeveridadeDoAchado; rotulo: string; classe: string; cor: string; icone: string }[] = SEVERIDADES.map((s) => ({
+  id: s.id,
+  rotulo: s.rotulo,
+  classe: s.classe,
+  cor: { critica: 'var(--bad)', alta: 'var(--run)', media: '#C9B458', baixa: 'var(--low)', info: 'var(--low)' }[s.id],
+  icone: s.id === 'critica' || s.id === 'alta' ? 'lucideTriangleAlert' : 'lucideBug',
+}));
+
+export function legendaDoCartao(severidade: SeveridadeDoAchado, quantos: number, decisao: string): string {
+  if (quantos === 0) return 'nenhuma';
+  if (severidade === 'baixa') return 'informativas';
+  if (severidade === 'media' && decisao !== 'bloqueado' && decisao !== 'bloqueou') return 'não bloqueiam';
+  return 'sem Exceção';
+}
+
 export const custoEmDolar = (valor: number | string): string => `US$ ${Number(valor).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 /** Linha "Gate de segurança": Liberado / Avisou / Bloqueou, com o motivo que a API devolveu. */

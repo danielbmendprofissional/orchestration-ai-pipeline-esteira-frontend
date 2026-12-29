@@ -8586,6 +8586,7 @@ export interface components {
             vencida?: boolean;
             /** Format: int32 */
             prazoDias?: number;
+            pipelineUrl?: string;
         };
         LiberarDepoisRequest: {
             motivoAutoaprovacao?: null | string;
@@ -8844,6 +8845,7 @@ export interface components {
             versaoEmProducao: null | string;
             dependeDe: string[];
             emRollback?: boolean;
+            temHml?: boolean;
         };
         ProjetoDoPainelDto: {
             projeto: components["schemas"]["IdNomeDto"];

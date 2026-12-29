@@ -48,11 +48,19 @@ describe('[E2] EtapaPainelComponent (Análises)', () => {
   it('Visão geral: quatro contadores, linha "Gate de segurança" com o motivo e a data', () => {
     const fx = montar(estado());
     const contadores = Array.from(el(fx).querySelectorAll('[data-testid="contador"]')).map((c) => c.textContent!.replace(/\s+/g, ' ').trim());
-    expect(contadores).toEqual(['Crítica2', 'Alta1', 'Média4', 'Baixa7']);
+    expect(contadores).toEqual(['Crítica2sem Exceção', 'Alta1sem Exceção', 'Média4sem Exceção', 'Baixa7informativas']);
     const gate = q(fx, 'gate')!.textContent!;
     expect(gate).toContain('Gate de segurança');
     expect(gate).toContain('Bloqueou: 2 críticas · 1 alta');
     expect(gate).toContain('28/11/2026');
+  });
+
+  it('cartão de severidade leva para as Análises', () => {
+    const fx = montar(estado());
+    el(fx).querySelector<HTMLButtonElement>('[data-testid="contador"]')!.click();
+    fx.detectChanges();
+    const ativa = el(fx).querySelector('[role="tab"][aria-selected="true"]')!;
+    expect(ativa.textContent).toContain('Análises');
   });
 
   it('gate liberado e sem decisão', () => {

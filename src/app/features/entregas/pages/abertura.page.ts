@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ViewEncapsulation, OnInit, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ViewEncapsulation, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FeatureFlagsService } from '../../../core/config/feature-flags.service';
 import { Notificador } from '../../../core/notificacao/notificador.service';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -89,7 +89,7 @@ const MOTIVO_DO_HOTFIX = 'Hotfix é aberto pela tela de Entregas, quando a MR ch
               <label class="opc">
                 <input type="radio" name="tipo" value="normal" data-testid="tipo-normal" [checked]="tipo() === 'normal'" (change)="escolherTipo('normal')" />
                 <span><b>Normal</b><span class="desc">Fatias Prontas para Entrega, de qualquer mistura (API, front ou as duas). Passa por todas as etapas.</span><span class="trilha">
-                  @for (e of etapas; track e; let ultima = $last) {
+                  @for (e of etapas(); track e; let ultima = $last) {
                     <span>{{ e }}</span>
                     @if (!ultima) { <ng-icon class="i" name="lucideChevronRight" size="12" aria-hidden="true" /> }
                   }
@@ -97,8 +97,8 @@ const MOTIVO_DO_HOTFIX = 'Hotfix é aberto pela tela de Entregas, quando a MR ch
               </label>
               <label class="opc" [class.off]="!comHotfix">
                 <input type="radio" name="tipo" value="hotfix" data-testid="tipo-hotfix" [disabled]="!comHotfix" [checked]="tipo() === 'hotfix'" (change)="escolherTipo('hotfix')" [attr.aria-describedby]="comHotfix ? null : 'motivo-hotfix'" />
-                <span><b>Hotfix</b><span class="desc">Correção sobre o que está em produção. Um Projeto só, versão PATCH. QA e HML normais; o Atalho é opcional.</span><span class="trilha">
-                  @for (e of etapas; track e; let ultima = $last) {
+                <span><b>Hotfix</b><span class="desc">Correção sobre o que está em produção. Um Projeto só, versão PATCH. {{ textoDoHotfix() }}; o Atalho é opcional.</span><span class="trilha">
+                  @for (e of etapas(); track e; let ultima = $last) {
                     <span>{{ e }}</span>
                     @if (!ultima) { <ng-icon class="i" name="lucideChevronRight" size="12" aria-hidden="true" /> }
                   }
@@ -196,7 +196,7 @@ const MOTIVO_DO_HOTFIX = 'Hotfix é aberto pela tela de Entregas, quando a MR ch
               } @empty { <span class="stat none">nenhum</span> }
             </dd></div>
             <div class="linha"><dt class="rot"><ng-icon class="i" name="lucideGitBranch" size="16" aria-hidden="true" />Etapas</dt><dd class="val"><span class="trilha">
-                  @for (e of etapas; track e; let ultima = $last) {
+                  @for (e of etapas(); track e; let ultima = $last) {
                     <span>{{ e }}</span>
                     @if (!ultima) { <ng-icon class="i" name="lucideChevronRight" size="12" aria-hidden="true" /> }
                   }
@@ -228,7 +228,13 @@ export class AberturaPage implements OnInit {
   private readonly notificador = inject(Notificador);
 
   protected readonly nomeMaximo = NOME_MAXIMO;
-  protected readonly etapas = ETAPAS;
+  /** Sem HML em nenhum Projeto da Aplicação, a trilha não o mostra. */
+  protected readonly etapas = computed(() => {
+    const projetos = this.abertura.abertura()?.projetos ?? [];
+    const semHml = projetos.length > 0 && projetos.every((p) => p.temHml === false);
+    return semHml ? ETAPAS.filter((e) => e !== 'HML') : ETAPAS;
+  });
+  protected readonly textoDoHotfix = computed(() => (this.etapas().includes('HML') ? 'QA e HML normais' : 'QA normal'));
   /** Passo 1: a Entrega normal pede nome; o hotfix só o tipo. */
   protected tipoCompleto(): boolean {
     return this.tipo() === 'hotfix' || !!this.abertura.nome().trim();

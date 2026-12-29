@@ -92,7 +92,7 @@ test.describe('@E2 Painel da Etapa: Análises e Achados', () => {
     await semViolacoes(page);
 
     await page.getByRole('tab', { name: 'Análises' }).click();
-    await expect(page.getByTestId('coluna-artefato')).toContainText('opengrep');
+    await expect(page.getByTestId('coluna-artefato')).toContainText('SAST (Opengrep)');
     await expect(page.getByTestId('coluna-artefato')).toContainText('US$ 0,31');
     await expect(page.getByTestId('coluna-deploy')).toContainText('k8s-hml-a');
     await expect(page.getByTestId('coluna-deploy')).toContainText('k8s-hml-b');
@@ -104,7 +104,7 @@ test.describe('@E2 Painel da Etapa: Análises e Achados', () => {
     const chamadas = await preparar(page, { E1b: true, E2: true });
     await abrirHml(page);
     await page.getByRole('tab', { name: 'Análises' }).click();
-    await page.getByTestId('coluna-artefato').getByRole('button', { name: /opengrep/ }).click();
+    await page.getByTestId('coluna-artefato').getByRole('button', { name: /Opengrep/ }).click();
 
     await expect(page.getByTestId('achado')).toHaveCount(2);
     await expect(page.getByTestId('achado').first()).toContainText('<script>window.__xss=1</script>');
@@ -140,7 +140,7 @@ test.describe('@E2 Painel da Etapa: Análises e Achados', () => {
 
     resposta = { status: 200, json: ANALISES };
     await page.getByTestId('tentar-de-novo').click();
-    await expect(page.getByTestId('coluna-artefato')).toContainText('opengrep');
+    await expect(page.getByTestId('coluna-artefato')).toContainText('SAST (Opengrep)');
   });
 
   test('entrega.atualizada recarrega as Análises sem a pessoa apertar nada', { tag: '@E2' }, async ({ page }) => {

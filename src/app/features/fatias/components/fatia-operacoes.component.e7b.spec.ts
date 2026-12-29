@@ -65,6 +65,15 @@ describe('[E7b] FatiaOperacoesComponent: Fatias do menu Aguardando liberação',
     expect(montar([linha('Q6', lib({ estado: 'liberada', liberadaDepois: false }), false, 'liberada')]).raiz.querySelector('[data-testid="liberada-depois"]')).toBeNull();
   });
 
+  it('liberando com pipeline: link para acompanhar em nova aba; sem link quando a API não manda', () => {
+    const com = montar([linha('Q5', lib({ estado: 'liberando', pipelineUrl: 'https://gitlab.com/g/p/-/pipelines/7' }), true, 'liberada')]).raiz;
+    const link = com.querySelector<HTMLAnchorElement>('[data-testid="liberacao-pipeline"]')!;
+    expect(link.getAttribute('href')).toBe('https://gitlab.com/g/p/-/pipelines/7');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.textContent).toContain('Acompanhar a pipeline');
+    expect(montar([linha('Q5', lib({ estado: 'liberando' }), true, 'liberada')]).raiz.querySelector('[data-testid="liberacao-pipeline"]')).toBeNull();
+  });
+
   it('só a troca de estado é anunciada: a célula do estado é aria-live=polite', () => {
     const { raiz } = montar([linha('Q1', lib())]);
     expect(raiz.querySelector('[data-testid="estado-live"]')!.getAttribute('aria-live')).toBe('polite');

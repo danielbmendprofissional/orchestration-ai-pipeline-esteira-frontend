@@ -26,7 +26,7 @@ import type { OrdemDoAtalho } from '../entregas.tipos';
             <header class="dh">
               <div class="min-w-0">
                 <span class="pill run"><ng-icon name="lucideFastForward" class="i" aria-hidden="true" />Atalho</span>
-                <h2 hlmSheetTitle>Pular QA e HML</h2>
+                <h2 hlmSheetTitle>{{ alvo() }}</h2>
               </div>
               <button type="button" class="x" data-testid="atalho-fechar" aria-label="Fechar" (click)="cancelar.emit()">
                 <ng-icon name="lucideX" size="16" aria-hidden="true" />
@@ -75,7 +75,7 @@ import type { OrdemDoAtalho } from '../entregas.tipos';
           <div class="g-pe">
             <button type="button" class="btn g esq" data-testid="atalho-cancelar" (click)="cancelar.emit()">Cancelar</button>
             <button type="button" class="btn p" data-testid="atalho-confirmar" [disabled]="enviando() || faltam().length > 0" [attr.title]="faltam().length ? 'Falta: ' + faltam().join('; ') : null" (click)="confirmar()">
-              <ng-icon name="lucideFastForward" class="i" aria-hidden="true" />{{ enviando() ? 'Pulando…' : 'Pular QA e HML' }}
+              <ng-icon name="lucideFastForward" class="i" aria-hidden="true" />{{ enviando() ? 'Pulando…' : alvo() }}
             </button>
           </div>
         </div>
@@ -85,6 +85,9 @@ import type { OrdemDoAtalho } from '../entregas.tipos';
 })
 export class AtalhoGavetaComponent {
   readonly aberta = input.required<boolean>();
+  /** O Projeto do Fluxo não tem HML: o Atalho pula só o QA. */
+  readonly semHml = input(false);
+  protected readonly alvo = computed(() => (this.semHml() ? 'Pular QA' : 'Pular QA e HML'));
   readonly enviando = input(false);
   /** Mensagem da API do último envio; ausente = sem erro. */
   readonly erro = input<string | null>(null);

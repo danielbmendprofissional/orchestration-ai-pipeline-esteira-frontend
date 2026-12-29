@@ -2,8 +2,8 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideArrowLeft, lucideChevronRight, lucideCode, lucideServer, lucideShieldCheck, lucideTriangleAlert } from '@ng-icons/lucide';
-import { SEVERIDADES, classeDaSeveridade, custoEmDolar, resumoDaContagem, rotuloDaSeveridade, rotuloDoVeredito } from '../analises.apresentacao';
+import { lucideArrowLeft, lucideBot, lucideBox, lucideBug, lucideChevronRight, lucideCode, lucideFlaskConical, lucideKeyRound, lucideServer, lucideShield, lucideShieldCheck, lucideTriangleAlert } from '@ng-icons/lucide';
+import { SEVERIDADES, classeDaSeveridade, custoEmDolar, fonteDaAnalise, resumoDaContagem, rotuloDaSeveridade, rotuloDoVeredito } from '../analises.apresentacao';
 import type { Achado, AnaliseDaEtapa, EstadoDasAnalises, PedidoDoAchado, SeveridadeDoAchado } from '../analises.tipos';
 import { CLASSES_DO_TOM } from '../entregas.apresentacao';
 
@@ -18,7 +18,7 @@ const BOTAO = 'btn g sm';
   selector: 'est-analises-aba',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgIcon, NgTemplateOutlet, RouterLink],
-  providers: [provideIcons({ lucideArrowLeft, lucideChevronRight, lucideCode, lucideServer, lucideShieldCheck, lucideTriangleAlert })],
+  providers: [provideIcons({ lucideArrowLeft, lucideBot, lucideBox, lucideBug, lucideChevronRight, lucideCode, lucideFlaskConical, lucideKeyRound, lucideServer, lucideShield, lucideShieldCheck, lucideTriangleAlert })],
   template: `
     @let e = estado();
     @if (e.erro) {
@@ -124,7 +124,7 @@ const BOTAO = 'btn g sm';
     <ng-template #linha let-a>
       <li data-testid="analise">
         <button type="button" class="linha" (click)="abrirAchados.emit(a.id)">
-          <span class="rot mono shrink-0 whitespace-nowrap">{{ a.fonte }}</span>
+          <span class="rot shrink-0 whitespace-nowrap"><ng-icon [name]="fonte(a.fonte).icone" class="i" aria-hidden="true" />{{ fonte(a.fonte).nome }}</span>
           <span class="val">
             <span>{{ resumo(a) }}@if (a.tipo === 'agente' && a.custoUsd !== null) { · custo {{ custo(a.custoUsd) }} }</span>
             <span class="inline-flex shrink-0 rounded-full border px-2 py-0.5 text-2xs font-semibold" [class]="veredito(a).classe">{{ veredito(a).texto }}</span>
@@ -152,6 +152,7 @@ export class AnalisesAbaComponent {
   protected readonly cor = classeDaSeveridade;
   protected readonly rotulo = rotuloDaSeveridade;
   protected readonly custo = custoEmDolar;
+  protected readonly fonte = fonteDaAnalise;
   protected pedir(achado: Achado): void {
     const e = this.estado();
     const todas = [...e.doArtefato, ...e.doDeploy.flatMap((d) => d.analises)];
