@@ -23,7 +23,7 @@ export const MAXIMO_VISIVEL = 8;
         #gatilho
         type="button"
         data-testid="filtro-aplicacao"
-        class="sel cbb"
+        class="sel cbb inline-flex items-center gap-2"
         aria-haspopup="true"
         aria-controls="filtro-aplicacao-painel"
         [attr.aria-expanded]="aberto()"

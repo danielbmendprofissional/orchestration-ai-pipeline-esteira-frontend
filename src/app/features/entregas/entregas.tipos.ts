@@ -33,7 +33,7 @@ export type Entrega = Omit<Esquemas['EntregaDto'], 'fluxos'> & { fluxos: Entrega
 /** Valores que a API devolve em `etapa` e `estado` (string solta no OpenAPI): ADR-0023. */
 export type NomeDaEtapa = 'abertura' | 'qa' | 'hml' | 'prd';
 export type EstadoDaEtapa = 'nao-iniciado' | 'executando' | 'aguardando-aprovacao' | 'concluido' | 'pulada' | 'falhou' | 'bloqueada' | 'reprovada' | 'cancelada';
-export type EstadoDaEntrega = 'bloqueada-ou-falha' | 'aguardando-aprovacao' | 'em-andamento' | 'superada' | 'publicada-aguardando-liberacao' | 'concluida' | 'em-rollback';
+export type EstadoDaEntrega = 'bloqueada-ou-falha' | 'aguardando-aprovacao' | 'em-andamento' | 'superada' | 'publicada-aguardando-liberacao' | 'concluida' | 'em-rollback' | 'revertida';
 /** Valores que a API devolve em `vezDe` (string solta no OpenAPI); E7 acrescenta `aprovador-de-negocio`. */
 export type VezDe = 'aprovador-tecnico' | 'publicador' | 'aprovador-de-negocio';
 export type LiberacaoDecidida = Esquemas['LiberacaoDecididaDto'];

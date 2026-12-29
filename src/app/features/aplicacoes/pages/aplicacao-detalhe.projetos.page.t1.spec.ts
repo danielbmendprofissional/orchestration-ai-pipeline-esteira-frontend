@@ -71,7 +71,7 @@ describe('[T1] AplicacaoDetalhePage: estado do webhook do Projeto', () => {
     expect(linhas[0]).not.toContain('webhook.bot-nao-configurado');
     expect(linhas[1]).toContain('Registrado');
     expect(linhas[2]).toContain('Pendente');
-    expect(linhas[3]).toContain('Sem registro');
+    expect(linhas[3]).toContain('Não usado: status por consulta');
   });
 
   it('MOR vê Reexecutar só no Projeto com webhook falhou; clicar chama a API e passa a Pendente', async () => {

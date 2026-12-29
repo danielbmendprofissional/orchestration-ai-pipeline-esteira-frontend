@@ -48,7 +48,7 @@ const ABAS = [
       <div class="meta">
         <span class="mono">{{ a.sigla }}</span>
         <span><ng-icon class="i" name="lucideGitCommitHorizontal" aria-hidden="true" /><span class="mono">{{ a.grupo }}</span></span>
-        <span><ng-icon class="i" name="lucideBox" aria-hidden="true" />{{ a.projetos?.length ?? 0 }} projetos</span>
+        <span><ng-icon class="i" name="lucideBox" aria-hidden="true" />{{ a.projetos?.length ?? 0 }} {{ a.projetos?.length === 1 ? 'projeto' : 'projetos' }}</span>
       </div>
 
       <div [brnTabs]="aba()" (tabActivated)="aba.set($event)">

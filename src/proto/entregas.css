@@ -8,7 +8,7 @@
 .alterna button{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--mu);padding:6px 12px;border-radius:7px;font-size:13px}
 .alterna button.on{background:var(--s3);color:var(--tx);box-shadow:inset 0 1px 0 var(--hl)}
 .filtrobar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
-.campo{display:flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid var(--ln2);border-radius:9px;background:var(--s1);color:var(--mu);min-width:260px}
+.campo{display:flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid var(--ln2);border-radius:9px;background:var(--s1);color:var(--mu);min-width:min(320px,100%)}
 .campo input{border:0;background:none;color:var(--tx);font:inherit;outline:none;width:100%}
 .sel{padding:7px 12px;border:1px solid var(--ln2);border-radius:9px;background:var(--s1);color:var(--tx2);font:inherit}
 
@@ -21,8 +21,8 @@
 .nome{display:flex;align-items:center;gap:8px;font-weight:600}
 .sub2{color:var(--di);font-size:12.5px;margin-top:2px}
 .faixas{display:grid;gap:6px}
-.fx{display:grid;grid-template-columns:180px auto;gap:12px;align-items:center;font-size:12.5px}
-.fx .proj{color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx{display:grid;grid-template-columns:260px auto;gap:12px;align-items:center;font-size:12.5px}
+.fx .proj{color:var(--tx2);overflow-wrap:anywhere}
 .passos{display:flex;align-items:center;gap:3px}
 .ps{position:relative;width:20px;height:20px;display:grid;place-items:center;color:var(--di)}
 .ps :is(.i,ng-icon){width:15px;height:15px}

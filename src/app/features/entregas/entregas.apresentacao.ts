@@ -30,6 +30,7 @@ const ETAPA: Record<string, RotuloDeEstado> = {
 const ENTREGA: Record<string, RotuloDeEstado> = {
   /** E6: o primeiro da ordem (ADR-0023); só com `Features:E6`. */
   'em-rollback': { texto: 'Em rollback', icone: 'lucideUndo2', tom: 'vermelho' },
+  revertida: { texto: 'Concluída com rollback', icone: 'lucideUndo2', tom: 'neutro' },
   /** E6: Entrega encerrada pelo humano; derivada na tela de "todos os Fluxos cancelados". */
   cancelada: { texto: 'Cancelada', icone: 'lucideBan', tom: 'neutro' },
   'bloqueada-ou-falha': { texto: 'Bloqueada ou com falha', icone: 'lucideCircleX', tom: 'vermelho' },
@@ -170,7 +171,7 @@ export function textoDoCancelamento(destino: string): string {
 
 /** E6: a Entrega cancelada não vem da API como estado: é a Entrega cuja totalidade de Fluxos foi cancelada (e só com `Features:E6`). */
 export function estadoDaEntregaNaTela(entrega: { estado: string; fluxos: readonly { cancelamento?: unknown }[] }, e6: boolean): string {
-  return e6 && entrega.estado !== 'em-rollback' && entrega.fluxos.length > 0 && entrega.fluxos.every((f) => !!f.cancelamento) ? 'cancelada' : entrega.estado;
+  return e6 && entrega.estado !== 'em-rollback' && entrega.estado !== 'revertida' && entrega.fluxos.length > 0 && entrega.fluxos.every((f) => !!f.cancelamento) ? 'cancelada' : entrega.estado;
 }
 
 const PAPEL_DA_REVERSAO = 'Requer o papel Publicador (ou MOR) na Aplicação.';

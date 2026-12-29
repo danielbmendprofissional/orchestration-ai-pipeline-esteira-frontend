@@ -87,7 +87,7 @@ const ERRO_WEBHOOK: Record<string, string> = {
                       <button type="button" class="btn g sm" [attr.aria-label]="'Reexecutar o registro do webhook de ' + p.caminho" (click)="reexecutarWebhook.emit(p.id ?? '')">Reexecutar</button>
                     }
                   } @else {
-                    <span style="color:var(--di)">Sem registro</span>
+                    <span style="color:var(--di)">Não usado: status por consulta</span>
                   }
                 </td>
               }
