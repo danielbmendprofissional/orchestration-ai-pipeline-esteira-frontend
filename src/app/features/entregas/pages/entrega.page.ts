@@ -467,7 +467,7 @@ export class EntregaPage implements OnDestroy {
           chave: `${f.id}|${x.etapa}`,
           icone: gate ? 'lucideLock' : 'lucideCircleX',
           titulo: gate ? `O gate de segurança bloqueou o ${onde}` : `Falha no ${onde}`,
-          texto: gate ? 'Veja os Achados na Etapa: corrigir, pedir uma Exceção ou, o Publicador, usar o Atalho.' : x.codigoFalha ? falhaTraduzida(x.codigoFalha) : 'Abra a Etapa para ver a pipeline.',
+          texto: gate ? x.codigoFalha?.startsWith('gate.') ? 'Veja os Achados na Etapa: corrigir ou pedir uma Exceção e depois Reexecutar. O Publicador pode usar o Atalho.' : 'Veja os Achados na Etapa: corrigir, pedir uma Exceção ou, o Publicador, usar o Atalho.' : x.codigoFalha ? falhaTraduzida(x.codigoFalha) : 'Abra a Etapa para ver a pipeline.',
         };
       })));
   protected readonly rotuloTempoReal = computed(() => rotuloDoTempoReal(this.entregas.estadoTempoReal()));

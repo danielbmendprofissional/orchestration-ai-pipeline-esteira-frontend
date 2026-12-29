@@ -92,7 +92,7 @@ const PILL_DO_TOM: Record<TomDoEstado, string> = { neutro: '', azul: 'blue', amb
         }
       </div>
     }
-    @if (orquestracaoHabilitada() && etapa().estado === 'falhou') {
+    @if (orquestracaoHabilitada() && reexecutavel()) {
       <div data-testid="acoes-da-reexecucao" class="barra-acao">
         <button type="button" data-testid="reexecutar" class="btn p" [disabled]="!podeReexecutar() || reexecutando()" [attr.title]="podeReexecutar() ? null : motivoDoReexecutar" (click)="abrirReexecutar.emit()"><ng-icon name="lucideRotateCcw" class="i" aria-hidden="true" />Reexecutar</button>
         @if (erroDaReexecucao(); as mensagem) {
@@ -259,6 +259,11 @@ export class EtapaPainelComponent {
   protected readonly autoaprovacao = computed(() => !!this.permissoes()?.seraAutoaprovacao);
   protected readonly podeAprovar = computed(() => !!this.permissoes()?.podeAprovar);
   protected readonly podeReprovar = computed(() => !!this.permissoes()?.podeReprovar);
+  /** Falhou, ou o gate barrou antes do deploy: só uma pipeline nova tira a Etapa dali. */
+  protected readonly reexecutavel = computed(() => {
+    const e = this.etapa();
+    return e.estado === 'falhou' || (e.estado === 'bloqueada' && !!e.codigoFalha?.startsWith('gate.'));
+  });
   protected readonly podeReexecutar = computed(() => !!this.permissoes()?.podeReexecutar && this.etapa().podeReexecutar !== false);
   protected readonly motivoDoReexecutar = MOTIVO_DO_REEXECUTAR_DESATIVADO;
   protected readonly deploys = computed(() => this.etapa().deploys ?? []);

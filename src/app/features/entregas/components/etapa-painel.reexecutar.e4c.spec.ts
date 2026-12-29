@@ -43,6 +43,12 @@ describe('[E4c] EtapaPainelComponent (Reexecutar e Deploys)', () => {
     expect(btn(fx, 'reexecutar')!.disabled).toBe(true);
   });
 
+  it('Etapa barrada no gate: Reexecutar aparece; barrada pelo resultado, não', () => {
+    const perm = { ...PERM, podeReexecutar: true };
+    expect(q(montar(etapa('qa', 'bloqueada', { codigoFalha: 'gate.bloqueado' }), perm), 'reexecutar')).not.toBeNull();
+    expect(q(montar(etapa('qa', 'bloqueada', { codigoFalha: 'resultado.bloqueado' }), perm), 'reexecutar')).toBeNull();
+  });
+
   it('Etapa em outro estado: o botão não existe', () => {
     for (const estado of ['executando', 'concluido', 'nao-iniciado', 'bloqueada']) {
       expect(q(montar(etapa('hml', estado), { ...PERM, podeReexecutar: true }), 'reexecutar')).toBeNull();
