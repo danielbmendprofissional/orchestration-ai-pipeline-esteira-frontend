@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import type { ItemDaCaixa } from '../aguardando.tipos';
 import { FolhaDeDecisaoComponent, type PedidoDeDecisao } from './folha-de-decisao.component';
 
@@ -14,6 +15,8 @@ describe('[E3b] FolhaDeDecisaoComponent', () => {
   let fechou: ReturnType<typeof vi.fn<() => void>>;
 
   async function montar(entradas: { item?: ItemDaCaixa; enviando?: boolean; erro?: string | null } = {}) {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
     fixture = TestBed.createComponent(FolhaDeDecisaoComponent);
     const valores = { item: item(), enviando: false, erro: null, ...entradas };
     for (const [k, v] of Object.entries(valores)) fixture.componentRef.setInput(k, v);

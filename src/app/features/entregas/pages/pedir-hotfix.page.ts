@@ -1,15 +1,11 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ViewEncapsulation, OnInit, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCheck, lucideCode, lucideCopy, lucideExternalLink, lucideLayers, lucidePlay, lucideTriangleAlert, lucideUserCheck } from '@ng-icons/lucide';
+import { lucideCheck, lucideChevronRight, lucideCircleCheck, lucideCode, lucideCopy, lucideExternalLink, lucideLayers, lucidePlay, lucideTriangleAlert, lucideUserCheck } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { Notificador } from '../../../core/notificacao/notificador.service';
 import { fraseParaOAgente, passosDoHotfix } from '../pedir-hotfix.apresentacao';
 import { PedirHotfixService } from '../pedir-hotfix.service';
-
-const CAMPO =
-  'rounded-md border border-line-strong bg-surface-2 px-3 text-sm text-fg focus-visible:border-brand-hover focus-visible:shadow-focus focus-visible:outline-none';
 
 /**
  * Pedir hotfix (E3c, ADR-0027): Aplicação, Projeto, motivo e quem executa. A Esteira cria a issue; com executor `agente` a tela
@@ -18,27 +14,25 @@ const CAMPO =
 @Component({
   selector: 'est-pedir-hotfix-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, NgIcon, HlmButtonImports, HlmLabelImports],
-  providers: [PedirHotfixService, provideIcons({ lucideCheck, lucideCode, lucideCopy, lucideExternalLink, lucideLayers, lucidePlay, lucideTriangleAlert, lucideUserCheck })],
+  encapsulation: ViewEncapsulation.None,
+  styleUrl: '../../../../proto/pedir-hotfix.css',
+  imports: [RouterLink, NgIcon, HlmButtonImports],
+  providers: [PedirHotfixService, provideIcons({ lucideCheck, lucideChevronRight, lucideCircleCheck, lucideCode, lucideCopy, lucideExternalLink, lucideLayers, lucidePlay, lucideTriangleAlert, lucideUserCheck })],
   template: `
-    <section data-testid="pedir-hotfix-page" class="mx-auto flex max-w-[980px] flex-col gap-5">
-      <header>
-        <h1 data-testid="titulo" class="text-3xl font-semibold tracking-tight text-fg">Pedir hotfix</h1>
-        <p class="mt-1 text-sm text-fg-muted">O hotfix só nasce por pedido de uma pessoa. A Esteira cria a issue no GitLab; a Entrega só abre depois da correção mergeada na <span class="font-mono">main</span>.</p>
-      </header>
+    <section data-testid="pedir-hotfix-page" class="pg-hotfix">
+      <div class="crumb"><ng-icon class="i" name="lucideLayers" size="16" aria-hidden="true" /><a routerLink="/entregas">Entregas</a> <ng-icon class="i" name="lucideChevronRight" size="16" aria-hidden="true" /> Pedir hotfix</div>
+      <div class="head"><h1 data-testid="titulo">Pedir hotfix</h1></div>
+      <p class="lead">O hotfix só nasce por pedido de uma pessoa. A Esteira cria a issue no GitLab; a Entrega só abre depois da correção mergeada na <span class="mono">main</span>.</p>
 
       @if (hotfix.criado(); as pedido) {
-        <section data-testid="pedido-registrado" class="rounded-xl border border-line bg-surface-1 p-5" aria-labelledby="t-feito">
-          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 id="t-feito" class="flex items-center gap-2 text-lg font-semibold text-fg"><ng-icon name="lucideCheck" size="18" class="text-ok-fg" aria-hidden="true" />Pedido registrado</h2>
-            <span class="rounded-full border border-line-strong px-2.5 py-0.5 text-xs font-semibold text-fg-2">Aguardando a correção</span>
-          </div>
-          <p class="text-sm text-fg-2">
+        <section data-testid="pedido-registrado" class="panel" aria-labelledby="t-feito">
+          <div class="ph"><h2 id="t-feito"><span class="ib"><ng-icon class="i" name="lucideCheck" size="16" aria-hidden="true" /></span>Pedido registrado</h2><span class="pill ok"><ng-icon class="i" name="lucideCircleCheck" size="13" aria-hidden="true" />Aguardando a correção</span></div>
+          <p class="txt">
             A Esteira criou a issue
             @if (pedido.linkIssue) {
-              <a data-testid="link-issue" class="inline-flex items-center gap-1 text-brand-fg underline underline-offset-4" [href]="pedido.linkIssue" target="_blank" rel="noopener noreferrer">#{{ pedido.issue }}<ng-icon name="lucideExternalLink" size="14" aria-hidden="true" /><span class="sr-only">(abre em outra aba)</span></a>
+              <a data-testid="link-issue" class="linkr" [href]="pedido.linkIssue" target="_blank" rel="noopener noreferrer">#{{ pedido.issue }}<ng-icon class="i" name="lucideExternalLink" size="14" aria-hidden="true" /><span class="sr-only">(abre em outra aba)</span></a>
             } @else {
-              <span data-testid="link-issue" class="font-mono">#{{ pedido.issue }}</span>
+              <span data-testid="link-issue" class="mono">#{{ pedido.issue }}</span>
             }
             no GitLab. O pedido aparece em <b>Hotfixes pedidos</b>, na tela Entregas.
           </p>
@@ -49,13 +43,13 @@ const CAMPO =
               <button hlmBtn variant="outline" size="sm" type="button" class="mt-2" data-testid="copiar" (click)="copiar()"><ng-icon name="lucideCopy" size="14" aria-hidden="true" />Copiar frase</button>
             </div>
           }
-          <ol data-testid="passos" class="mt-4 divide-y divide-line overflow-hidden rounded-lg border border-line">
+          <ol data-testid="passos" class="passos2">
             @for (p of passos(); track p.texto; let i = $index) {
-              <li class="flex items-start gap-3 px-4 py-2.5 text-sm text-fg-2"><ng-icon [name]="p.icone" size="16" class="mt-0.5 shrink-0 text-fg-muted" aria-hidden="true" /><span>{{ i + 1 }}. {{ p.texto }}</span></li>
+              <li><ng-icon [name]="p.icone" size="16" class="i" aria-hidden="true" /><span>{{ i + 1 }}. {{ p.texto }}</span></li>
             }
           </ol>
-          <div class="mt-5 flex justify-end"><a hlmBtn variant="outline" routerLink="/entregas">Voltar às Entregas</a></div>
-        </section>
+          </section>
+        <div class="barra-acao"><a class="btn g" routerLink="/entregas">Voltar às Entregas</a></div>
       } @else if (hotfix.carregando() && !hotfix.aplicacaoId()) {
         <p class="text-fg-muted" data-testid="carregando" role="status">Carregando as Aplicações…</p>
       } @else if (hotfix.falhou()) {
@@ -66,7 +60,7 @@ const CAMPO =
         </div>
       } @else {
         @if (hotfix.semPermissao()) {
-          <div data-testid="sem-permissao" role="status" class="rounded-xl border border-line bg-surface-1 p-4 text-sm text-fg-2">
+          <div data-testid="sem-permissao" role="status" class="faixa cinza">
             Só Membro da Aplicação ou MOR pede hotfix. Você não tem esse papel nesta Aplicação.
           </div>
         }
@@ -80,62 +74,56 @@ const CAMPO =
             </div>
           </div>
         }
-        <section class="rounded-xl border border-line bg-surface-1 p-5" aria-labelledby="t-form">
-          <h2 id="t-form" class="mb-4 text-lg font-semibold text-fg">O que precisa de correção</h2>
-          <div class="mb-4 grid gap-4 md:grid-cols-[minmax(220px,300px)_minmax(260px,1fr)]">
-            <div class="flex flex-col gap-1.5">
-              <label hlmLabel for="aplicacao">Aplicação</label>
-              <select id="aplicacao" data-testid="aplicacao" class="h-9 {{ campo }}" (change)="trocarAplicacao($any($event.target).value)">
+        <section class="panel" aria-labelledby="t-form">
+          <div class="ph"><h2 id="t-form"><span class="ib"><ng-icon class="i" name="lucideTriangleAlert" size="16" aria-hidden="true" /></span>O que precisa de correção</h2></div>
+          <div class="form2">
+            <div class="fld">
+              <label for="aplicacao">Aplicação</label>
+              <select id="aplicacao" data-testid="aplicacao" class="sel" (change)="trocarAplicacao($any($event.target).value)">
                 @for (a of hotfix.aplicacoes(); track a.id) {
                   <option [value]="a.id" [selected]="a.id === hotfix.aplicacaoId()">{{ a.nome }}</option>
                 }
               </select>
             </div>
-            <div class="flex flex-col gap-1.5">
-              <label hlmLabel for="projeto">Projeto</label>
-              <select id="projeto" data-testid="projeto" class="h-9 {{ campo }}" aria-describedby="versao-prevista" (change)="hotfix.projetoId.set($any($event.target).value)">
+            <div class="fld">
+              <label for="projeto">Projeto</label>
+              <select id="projeto" data-testid="projeto" class="sel" aria-describedby="versao-prevista" (change)="hotfix.projetoId.set($any($event.target).value)">
                 @for (p of hotfix.projetos(); track p.id) {
                   <option [value]="p.id" [selected]="p.id === hotfix.projetoId()">{{ p.nome }}</option>
                 }
               </select>
-              <p id="versao-prevista" data-testid="versao-prevista" class="text-xs text-fg-dim">
+              <small id="versao-prevista" data-testid="versao-prevista">
                 @if (hotfix.versaoEmProducao(); as atual) {
                   Em produção v{{ atual }}
                   @if (hotfix.versaoPrevista(); as prevista) { · a correção sai como patch, v{{ prevista }} (prevista) }
                 } @else if (hotfix.projeto()) {
                   Sem versão em produção ainda.
                 }
-              </p>
+              </small>
             </div>
           </div>
-          <div class="mb-4 flex flex-col gap-1.5">
-            <label hlmLabel for="motivo">Motivo</label>
-            <textarea
-              id="motivo"
-              data-testid="motivo"
-              class="min-h-20 resize-y py-2 {{ campo }}"
-              placeholder="ex.: extrato de contas encerradas devolve erro 500 desde a v3.7.0"
-              aria-describedby="motivo-dica"
-              [value]="hotfix.motivo()"
-              (input)="hotfix.motivo.set($any($event.target).value)"
-            ></textarea>
-            <p id="motivo-dica" class="text-xs text-fg-dim">Obrigatório. Vira o título e o corpo da issue <span class="font-mono">Hotfix: &lt;motivo&gt;</span> e é repetido no Atalho, se for usado.</p>
+          <div class="fld">
+            <label for="motivo">Motivo</label>
+            <textarea id="motivo" data-testid="motivo" class="inp" placeholder="ex.: extrato de contas encerradas devolve erro 500 desde a v3.7.0" aria-describedby="motivo-dica" [value]="hotfix.motivo()" (input)="hotfix.motivo.set($any($event.target).value)"></textarea>
+            <small id="motivo-dica">Obrigatório. Vira o título e o corpo da issue <span class="mono">Hotfix: &lt;motivo&gt;</span> e é repetido no Atalho, se for usado.</small>
           </div>
-          <fieldset class="grid gap-3 md:grid-cols-2">
-            <legend class="mb-2 text-sm font-semibold text-fg-2">Quem executa a correção</legend>
-            <label class="flex cursor-pointer gap-3 rounded-lg border p-4 has-[:checked]:border-brand has-[:checked]:bg-brand-soft has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-fg" [class.border-line]="hotfix.executor() !== 'agente'">
-              <input type="radio" name="exe" value="agente" data-testid="executor-agente" class="mt-0.5 size-4 accent-brand" [checked]="hotfix.executor() === 'agente'" (change)="hotfix.executor.set('agente')" />
-              <span><b class="text-fg">O agente</b><span class="mt-0.5 block text-sm text-fg-muted">Você pede a ele, numa sessão do Claude Code, que implemente a issue. Ele cria a branch <span class="font-mono">hotfix/*</span> a partir da <span class="font-mono">main</span>, implementa com TDD, passa pelo <span class="font-mono">/code-review</span> e abre a MR. <b>Para aí.</b></span></span>
-            </label>
-            <label class="flex cursor-pointer gap-3 rounded-lg border p-4 has-[:checked]:border-brand has-[:checked]:bg-brand-soft has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-fg" [class.border-line]="hotfix.executor() !== 'humano'">
-              <input type="radio" name="exe" value="humano" data-testid="executor-humano" class="mt-0.5 size-4 accent-brand" [checked]="hotfix.executor() === 'humano'" (change)="hotfix.executor.set('humano')" />
-              <span><b class="text-fg">Eu mesmo</b><span class="mt-0.5 block text-sm text-fg-muted">Você escreve o código numa branch <span class="font-mono">hotfix/*</span> a partir da <span class="font-mono">main</span> e abre a MR citando a issue. A issue existe do mesmo jeito: o template recusa MR sem ela.</span></span>
-            </label>
+          <fieldset>
+            <legend class="rot-campo">Quem executa a correção</legend>
+            <div class="tipos">
+              <label class="opc">
+                <input type="radio" name="exe" value="agente" data-testid="executor-agente" [checked]="hotfix.executor() === 'agente'" (change)="hotfix.executor.set('agente')" />
+                <span><b>O agente</b><span class="desc">Você pede a ele, numa sessão do Claude Code, que implemente a issue. Ele cria a branch <span class="mono">hotfix/*</span> a partir da <span class="mono">main</span>, implementa com TDD, passa pelo <span class="mono">/code-review</span> e abre a MR. <b>Para aí.</b></span></span>
+              </label>
+              <label class="opc">
+                <input type="radio" name="exe" value="humano" data-testid="executor-humano" [checked]="hotfix.executor() === 'humano'" (change)="hotfix.executor.set('humano')" />
+                <span><b>Eu mesmo</b><span class="desc">Você escreve o código numa branch <span class="mono">hotfix/*</span> a partir da <span class="mono">main</span> e abre a MR citando a issue. A issue existe do mesmo jeito: o template recusa MR sem ela.</span></span>
+              </label>
+            </div>
           </fieldset>
         </section>
-        <div class="flex items-center justify-end gap-3 border-t border-line pt-4">
-          <a hlmBtn variant="ghost" routerLink="/entregas">Cancelar</a>
-          <button hlmBtn type="button" data-testid="pedir" [disabled]="!hotfix.podeEnviar()" [attr.title]="titulo()" (click)="pedir()">Pedir hotfix</button>
+        <div class="barra-acao">
+          <a class="btn g" routerLink="/entregas">Cancelar</a>
+          <button type="button" class="btn p" data-testid="pedir" [disabled]="!hotfix.podeEnviar()" [attr.title]="titulo()" (click)="pedir()"><ng-icon class="i" name="lucideTriangleAlert" size="16" aria-hidden="true" />Pedir hotfix</button>
         </div>
       }
     </section>
@@ -144,7 +132,6 @@ const CAMPO =
 export class PedirHotfixPage implements OnInit {
   protected readonly hotfix = inject(PedirHotfixService);
   private readonly notificador = inject(Notificador);
-  protected readonly campo = CAMPO;
 
   protected readonly frase = computed(() => {
     const pedido = this.hotfix.criado();

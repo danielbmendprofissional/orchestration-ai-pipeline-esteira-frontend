@@ -1,5 +1,4 @@
-import { TestBed } from '@angular/core/testing';
-import { FatiasTabelaComponent } from './fatias-tabela.component';
+import { montarOperacoes } from './fatia-operacoes.harness.spec-helper';
 import type { FatiaDoPainel } from '../fatias.tipos';
 
 const fatia = (parcial: Partial<FatiaDoPainel> = {}): FatiaDoPainel => ({
@@ -8,16 +7,13 @@ const fatia = (parcial: Partial<FatiaDoPainel> = {}): FatiaDoPainel => ({
   flag: true, permissoes: { podeLiberar: false, podeExcluir: true }, ...parcial,
 });
 
-function montar(itens: FatiaDoPainel[], entradas: Record<string, unknown> = {}) {
-  const f = TestBed.createComponent(FatiasTabelaComponent);
-  f.componentRef.setInput('itens', itens);
-  for (const [k, v] of Object.entries({ excluirProntaLigada: true, gitlabBase: 'https://gl.local', ...entradas })) f.componentRef.setInput(k, v);
-  f.detectChanges();
-  return { f, el: f.nativeElement as HTMLElement };
-}
+const montar = (itens: FatiaDoPainel[], entradas: Record<string, unknown> = {}) => {
+  const { raiz, eventos } = montarOperacoes(itens, { excluirProntaLigada: true, gitlabBase: 'https://gl.local', ...entradas });
+  return { el: raiz, eventos };
+};
 const ids = (el: HTMLElement, id: string) => Array.from(el.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`));
 
-describe('[E8] FatiasTabelaComponent Excluir Fatia Pronta', () => {
+describe('[E8] FatiaOperacoesComponent Excluir Fatia Pronta', () => {
   it('botão Excluir só com podeExcluir, só em Pronta fora de Entrega e só com E8 ligada', () => {
     const { el } = montar([
       fatia({ codigo: 'A1' }),
@@ -34,11 +30,9 @@ describe('[E8] FatiasTabelaComponent Excluir Fatia Pronta', () => {
   });
 
   it('o clique emite a Fatia', () => {
-    const { f, el } = montar([fatia({ codigo: 'A1' })]);
-    const emitidas: string[] = [];
-    f.componentInstance.excluir.subscribe((x) => emitidas.push(x.codigo));
+    const { el, eventos } = montar([fatia({ codigo: 'A1' })]);
     ids(el, 'excluir-fatia')[0].click();
-    expect(emitidas).toEqual(['A1']);
+    expect(eventos).toEqual(['excluir:A1']);
   });
 
   it('Fatia Excluída mostra badge, quem, motivo, idade, link da issue e o aviso de bloqueio (sem flag)', () => {
@@ -60,15 +54,13 @@ describe('[E8] FatiasTabelaComponent Excluir Fatia Pronta', () => {
   });
 
   it('Excluída com flag não avisa bloqueio; sem issue oferece Pedir a limpeza de novo e emite', () => {
-    const { f, el } = montar([
+    const { el, eventos } = montar([
       fatia({ codigo: 'V17', estado: 'excluida', permissoes: { podeLiberar: false, podeExcluir: false }, exclusao: { excluidaPor: 'Rita', motivo: 'não vai mais', idadeDias: 0, semFlag: false, issueDeLimpeza: null, podePedirLimpeza: true } }),
     ]);
     expect(ids(el, 'exclusao-bloqueia')).toHaveLength(0);
     expect(ids(el, 'exclusao-issue')).toHaveLength(0);
-    const emitidas: string[] = [];
-    f.componentInstance.pedirLimpeza.subscribe((x) => emitidas.push(x.codigo));
     ids(el, 'pedir-limpeza-linha')[0].click();
-    expect(emitidas).toEqual(['V17']);
+    expect(eventos).toEqual(['pedirLimpeza:V17']);
   });
 
   it('sem permissão não há Pedir a limpeza de novo', () => {

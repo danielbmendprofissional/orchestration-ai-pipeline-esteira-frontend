@@ -1,25 +1,38 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { BrnDialogState } from '@spartan-ng/brain/dialog';
-import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { HlmInputImports } from '@spartan-ng/helm/input';
-import { HlmLabelImports } from '@spartan-ng/helm/label';
+import { BrnSheetImports } from '@spartan-ng/brain/sheet';
+import { NgIcon, provideIcons } from '@ng-icons/core';
 import { HlmSheetImports } from '@spartan-ng/helm/sheet';
-import { HlmTableImports } from '@spartan-ng/helm/table';
+import { RouterLink } from '@angular/router';
+import { lucideCheck, lucideChevronRight, lucideClock, lucideLock, lucidePlus, lucideSearch, lucideUsers, lucideX } from '@ng-icons/lucide';
 import type { ResultadoComando } from '../aplicacoes.service';
 import type { PapelResumo, PessoaLista } from '../aplicacoes.tipos';
 
 export const PAPEIS = [
-  { id: 'analista', rotulo: 'analista' },
-  { id: 'membro', rotulo: 'membro' },
-  { id: 'aprovador-tecnico', rotulo: 'aprovador técnico' },
-  { id: 'aprovador-negocio', rotulo: 'aprovador negócio' },
-  { id: 'publicador', rotulo: 'publicador' },
+  { id: 'analista', rotulo: 'Analista', dica: 'Mantém projetos, ambientes, destinos e a configuração de publicação' },
+  { id: 'membro', rotulo: 'Membro', dica: 'Abre Entrega (seleciona as Fatias), reexecuta' },
+  { id: 'aprovador-tecnico', rotulo: 'Aprovador técnico', dica: 'Aprova a MR da Fatia, o QA e o HML; aprova Exceções; ajusta a política de segurança' },
+  { id: 'aprovador-negocio', rotulo: 'Aprovador de negócio', dica: 'Libera e exclui Fatias, lendo as Notas de entrega' },
+  { id: 'publicador', rotulo: 'Publicador', dica: 'Confirma a produção e usa o Atalho' },
 ] as const;
 
 interface PessoaDaMatriz {
   usuario: string;
   nome: string;
+  email: string;
+  /** papel → id do vínculo (vazio enquanto não gravado). */
   papeis: Map<string, string>;
+}
+
+function matriz(papeis: PapelResumo[]): PessoaDaMatriz[] {
+  const porUsuario = new Map<string, PessoaDaMatriz>();
+  for (const p of papeis) {
+    const usuario = p.usuario ?? '';
+    const existente = porUsuario.get(usuario) ?? { usuario, nome: p.nome || usuario, email: p.email ?? '', papeis: new Map<string, string>() };
+    existente.papeis.set(p.papel ?? '', p.id ?? '');
+    porUsuario.set(usuario, existente);
+  }
+  return [...porUsuario.values()];
 }
 
 /**
@@ -29,98 +42,84 @@ interface PessoaDaMatriz {
 @Component({
   selector: 'est-pessoas-aba',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [HlmSheetImports, HlmButtonImports, HlmInputImports, HlmLabelImports, HlmTableImports],
+  imports: [HlmSheetImports, BrnSheetImports, NgIcon, RouterLink],
+  providers: [provideIcons({ lucideCheck, lucideChevronRight, lucideClock, lucideLock, lucidePlus, lucideSearch, lucideUsers, lucideX })],
   template: `
-    <div class="mt-4 flex items-center justify-between gap-3">
-      <p class="text-fg-muted">{{ pessoas().length }} pessoa(s) com papel nesta aplicação.</p>
-      @if (podeGerenciar()) {
-        <button hlmBtn type="button" (click)="abrir()">Adicionar pessoa</button>
-      }
-    </div>
-
-    @if (erro(); as mensagem) {
-      <p class="mt-3 text-destructive" role="alert">{{ mensagem }}</p>
+    @if (!podeGerenciar()) {
+      <div class="so-leitura"><ng-icon class="i" name="lucideLock" aria-hidden="true" />Somente leitura · quem altera: MOR</div>
     }
-
-    <div hlmTableContainer class="mt-4">
-      <table hlmTable>
-        <thead hlmTHead>
-          <tr hlmTr>
-            <th hlmTh>Pessoa</th>
+    <div class="mor-g"><span><strong style="color:var(--tx2)">MOR</strong> pode tudo, sem papel aqui.</span></div>
+    @if (erro(); as mensagem) {
+      <p class="erro-tx" role="alert">{{ mensagem }}</p>
+    }
+    <div class="box tw">
+      <table class="pap">
+        <thead>
+          <tr>
+            <th>Pessoa</th>
             @for (p of papeisDisponiveis; track p.id) {
-              <th hlmTh>{{ p.rotulo }}</th>
+              <th class="c"><span class="dic" [title]="p.dica">{{ p.rotulo }}</span></th>
             }
+            @if (podeGerenciar()) { <th><span class="sr-only">Tirar</span></th> }
           </tr>
         </thead>
-        <tbody hlmTBody>
+        <tbody>
           @for (pessoa of pessoas(); track pessoa.usuario) {
-            <tr hlmTr>
-              <td hlmTd class="font-medium">{{ pessoa.nome }}</td>
+            <tr [class.nova]="nova(pessoa)">
+              <td>
+                <div class="pessoa"><span class="av sm" aria-hidden="true">{{ iniciais(pessoa.nome) }}</span><div>{{ pessoa.nome }}<small class="mono">{{ pessoa.email }}</small></div></div>
+                @if (!pessoa.papeis.size) { <div class="erro-tx">marque ao menos um papel</div> }
+              </td>
               @for (p of papeisDisponiveis; track p.id) {
-                <td hlmTd>
-                  <input
-                    type="checkbox"
-                    [attr.aria-label]="pessoa.nome + ': ' + p.rotulo"
-                    [checked]="pessoa.papeis.has(p.id)"
-                    [disabled]="!podeGerenciar()"
-                    (change)="alternar(pessoa, p.id, $any($event.target).checked)"
-                  />
+                <td class="c">
+                  @if (podeGerenciar()) {
+                    <input type="checkbox" [attr.aria-label]="pessoa.nome + ': ' + p.rotulo" [checked]="pessoa.papeis.has(p.id)" (change)="alternar(pessoa, p.id, $any($event.target).checked)" />
+                  } @else if (pessoa.papeis.has(p.id)) {
+                    <span class="stat ok"><ng-icon class="i" name="lucideCheck" aria-hidden="true" /><span class="sr-only">sim</span></span>
+                  } @else {
+                    <span aria-hidden="true" style="color:var(--ln2)">—</span><span class="sr-only">não</span>
+                  }
                 </td>
+              }
+              @if (podeGerenciar()) {
+                <td class="dir"><button type="button" class="icone" [title]="'Tirar ' + pessoa.nome + ' da aplicação'" [attr.aria-label]="'Tirar ' + pessoa.nome + ' da aplicação'" (click)="tirar(pessoa.usuario)"><ng-icon class="i" name="lucideX" aria-hidden="true" /></button></td>
               }
             </tr>
           } @empty {
-            <tr hlmTr><td hlmTd [attr.colspan]="6" class="text-fg-muted">Ninguém tem papel nesta aplicação ainda.</td></tr>
+            <tr><td [attr.colspan]="podeGerenciar() ? 7 : 6">Ninguém tem papel nesta aplicação ainda.</td></tr>
           }
         </tbody>
       </table>
     </div>
+    @if (auditoria()) {
+      <div class="links"><a class="link-aud" routerLink="/auditoria" [queryParams]="{ app: aplicacaoId(), cat: 'papeis' }"><ng-icon class="i" name="lucideClock" aria-hidden="true" />Quem deu ou tirou papel: ver na auditoria<ng-icon class="i" name="lucideChevronRight" aria-hidden="true" /></a></div>
+    }
 
     <hlm-sheet side="right" [state]="gavetaAberta() ? 'open' : 'closed'" (stateChanged)="aoMudarEstado($event)">
-      <hlm-sheet-content *hlmSheetPortal>
-        <hlm-sheet-header>
-          <h2 hlmSheetTitle>Adicionar pessoa</h2>
-          <p hlmSheetDescription>Só aparece quem já entrou na Esteira ao menos uma vez.</p>
-        </hlm-sheet-header>
-
-        <div class="flex flex-col gap-4 px-4">
-          <div class="flex flex-col gap-1.5">
-            <label hlmLabel for="pessoa-busca">Buscar pessoa</label>
-            <input hlmInput id="pessoa-busca" type="search" placeholder="Nome ou e-mail" (change)="buscar($any($event.target).value)" />
-          </div>
-
-          <ul class="flex flex-col gap-1">
-            @for (r of resultados(); track r.sub) {
-              <li>
-                <button hlmBtn variant="outline" size="sm" type="button" [attr.aria-pressed]="escolhida()?.sub === r.sub" (click)="escolhida.set(r)">
-                  {{ r.nome }} ({{ r.email }})
-                </button>
-              </li>
-            }
-          </ul>
-
-          @if (escolhida(); as e) {
-            <p>Pessoa escolhida: <strong>{{ e.nome }}</strong></p>
-          }
-
-          <div class="flex flex-col gap-1.5">
-            <label hlmLabel for="pessoa-papel">Papel</label>
-            <select hlmInput id="pessoa-papel" (change)="papel.set($any($event.target).value)">
-              @for (p of papeisDisponiveis; track p.id) {
-                <option [value]="p.id" [selected]="p.id === papel()">{{ p.rotulo }}</option>
-              }
-            </select>
-          </div>
-
-          @if (mensagem(); as aviso) {
-            <p class="text-sm text-destructive" role="alert">{{ aviso }}</p>
-          }
+      <div class="gaveta" *hlmSheetPortal>
+        <div class="dh">
+          <div><span class="pill blue">MOR</span><h2 brnSheetTitle>Adicionar pessoa</h2></div>
+          <button type="button" class="x" aria-label="Fechar" (click)="gavetaAberta.set(false)"><ng-icon class="i" name="lucideX" aria-hidden="true" /></button>
         </div>
-
-        <hlm-sheet-footer>
-          <button hlmBtn type="button" [disabled]="!escolhida() || enviando()" (click)="vincularEscolhida()">Vincular</button>
-          <button hlmBtn variant="outline" type="button" (click)="gavetaAberta.set(false)">Cancelar</button>
-        </hlm-sheet-footer>
-      </hlm-sheet-content>
+        <label class="campo" style="margin-bottom:10px">
+          <ng-icon class="i" name="lucideSearch" aria-hidden="true" />
+          <input type="search" aria-label="Buscar pessoa" placeholder="Nome ou e-mail" (change)="buscar($any($event.target).value)" />
+        </label>
+        @if (resultados(); as lista) {
+          <div class="box">
+            @for (r of lista; track r.sub) {
+              <button type="button" class="res" [class.ja]="jaTem(r.sub)" [disabled]="jaTem(r.sub)" (click)="incluir(r)">
+                <span class="av sm" aria-hidden="true">{{ iniciais(r.nome ?? '') }}</span>{{ r.nome }}<span class="mono" style="color:var(--di)">{{ r.email }}</span>
+                <span class="dir">@if (jaTem(r.sub)) { já tem papel } @else { <ng-icon class="i" name="lucidePlus" aria-hidden="true" />Adicionar }</span>
+              </button>
+            } @empty {
+              <div class="empty" style="border:0">Ninguém encontrado</div>
+            }
+          </div>
+        }
+        <p class="obs"><ng-icon class="i" name="lucideUsers" aria-hidden="true" />Entra como Membro; ajuste na tabela antes de salvar. Só aparece quem já entrou na Esteira.</p>
+        <div class="acoes dir"><button type="button" class="btn g" (click)="gavetaAberta.set(false)">Fechar</button></div>
+      </div>
     </hlm-sheet>
   `,
 })
@@ -130,39 +129,85 @@ export class PessoasAbaComponent {
   readonly erro = input<string | null>(null);
   readonly buscarPessoas = input.required<(texto: string) => Promise<PessoaLista[]>>();
   readonly vincular = input.required<(usuario: string, papel: string) => Promise<ResultadoComando>>();
-
-  readonly desvincular = output<string>();
-  readonly marcar = output<{ usuario: string; papel: string }>();
+  readonly desvincular = input.required<(id: string) => Promise<void>>();
+  readonly aplicacaoId = input('');
+  readonly auditoria = input(false);
 
   protected readonly papeisDisponiveis = PAPEIS;
   protected readonly gavetaAberta = signal(false);
-  protected readonly resultados = signal<PessoaLista[]>([]);
-  protected readonly escolhida = signal<PessoaLista | null>(null);
-  protected readonly papel = signal<string>('analista');
-  protected readonly mensagem = signal<string | null>(null);
-  protected readonly enviando = signal(false);
+  protected readonly resultados = signal<PessoaLista[] | null>(null);
+  readonly salvando = signal(false);
+  /** `null` = nada mexido: a tabela é o que veio da API. */
+  private readonly rascunho = signal<PessoaDaMatriz[] | null>(null);
 
-  protected readonly pessoas = computed<PessoaDaMatriz[]>(() => {
-    const porUsuario = new Map<string, PessoaDaMatriz>();
-    for (const p of this.papeis()) {
-      const usuario = p.usuario ?? '';
-      const existente = porUsuario.get(usuario) ?? { usuario, nome: p.nome || usuario, papeis: new Map<string, string>() };
-      existente.papeis.set(p.papel ?? '', p.id ?? '');
-      porUsuario.set(usuario, existente);
-    }
-    return [...porUsuario.values()];
+  private readonly gravadas = computed(() => matriz(this.papeis()));
+  protected readonly pessoas = computed(() => this.rascunho() ?? this.gravadas());
+
+  private readonly aIncluir = computed(() => {
+    const atuais = new Map(this.gravadas().map((p) => [p.usuario, p]));
+    return this.pessoas().flatMap((p) => [...p.papeis.keys()].filter((papel) => !atuais.get(p.usuario)?.papeis.has(papel)).map((papel) => ({ usuario: p.usuario, papel })));
   });
+  private readonly aTirar = computed(() => {
+    const desejadas = new Map(this.pessoas().map((p) => [p.usuario, p]));
+    return this.gravadas().flatMap((p) => [...p.papeis].filter(([papel]) => !desejadas.get(p.usuario)?.papeis.has(papel)).map(([, id]) => id));
+  });
+  readonly sujo = computed(() => this.aIncluir().length + this.aTirar().length > 0);
+  /** Por que não dá para salvar (vazio quando dá). */
+  readonly impedimento = computed(() => (this.pessoas().some((p) => !p.papeis.size) ? 'Toda pessoa precisa de ao menos um papel' : ''));
 
-  protected alternar(pessoa: PessoaDaMatriz, papel: string, ligado: boolean): void {
-    if (ligado) this.marcar.emit({ usuario: pessoa.usuario, papel });
-    else this.desvincular.emit(pessoa.papeis.get(papel) ?? '');
+  protected nova(pessoa: PessoaDaMatriz): boolean {
+    return !this.gravadas().some((p) => p.usuario === pessoa.usuario);
   }
 
-  protected abrir(): void {
-    this.resultados.set([]);
-    this.escolhida.set(null);
-    this.papel.set('analista');
-    this.mensagem.set(null);
+  protected iniciais(nome: string): string {
+    return nome.split(' ').map((x) => x[0]).slice(0, 2).join('').toUpperCase();
+  }
+
+  protected jaTem(sub: string | undefined): boolean {
+    return this.pessoas().some((p) => p.usuario === sub);
+  }
+
+  protected alternar(pessoa: PessoaDaMatriz, papel: string, ligado: boolean): void {
+    this.rascunho.set(
+      this.pessoas().map((p) => {
+        if (p.usuario !== pessoa.usuario) return p;
+        const papeis = new Map(p.papeis);
+        if (ligado) papeis.set(papel, this.gravadas().find((g) => g.usuario === p.usuario)?.papeis.get(papel) ?? '');
+        else papeis.delete(papel);
+        return { ...p, papeis };
+      }),
+    );
+  }
+
+  protected tirar(usuario: string): void {
+    this.rascunho.set(this.pessoas().filter((p) => p.usuario !== usuario));
+  }
+
+  /** Entra como Membro; só vale depois de "Salvar papéis". */
+  protected incluir(r: PessoaLista): void {
+    this.rascunho.set([...this.pessoas(), { usuario: r.sub ?? '', nome: r.nome ?? '', email: r.email ?? '', papeis: new Map([['membro', '']]) }]);
+    this.gavetaAberta.set(false);
+  }
+
+  descartar(): void {
+    this.rascunho.set(null);
+  }
+
+  async gravar(): Promise<void> {
+    this.salvando.set(true);
+    try {
+      for (const { usuario, papel } of this.aIncluir()) {
+        if (!(await this.vincular()(usuario, papel)).ok) return;
+      }
+      for (const id of this.aTirar()) await this.desvincular()(id);
+      this.rascunho.set(null);
+    } finally {
+      this.salvando.set(false);
+    }
+  }
+
+  abrir(): void {
+    this.resultados.set(null);
     this.gavetaAberta.set(true);
   }
 
@@ -171,25 +216,10 @@ export class PessoasAbaComponent {
   }
 
   protected async buscar(texto: string): Promise<void> {
-    this.escolhida.set(null);
     try {
       this.resultados.set(await this.buscarPessoas()(texto));
     } catch {
       this.resultados.set([]);
-    }
-  }
-
-  protected async vincularEscolhida(): Promise<void> {
-    const pessoa = this.escolhida();
-    if (!pessoa) return;
-    this.enviando.set(true);
-    this.mensagem.set(null);
-    try {
-      const resultado = await this.vincular()(pessoa.sub ?? '', this.papel());
-      if (resultado.ok) this.gavetaAberta.set(false);
-      else this.mensagem.set(resultado.mensagem ?? 'Não foi possível vincular o papel.');
-    } finally {
-      this.enviando.set(false);
     }
   }
 }

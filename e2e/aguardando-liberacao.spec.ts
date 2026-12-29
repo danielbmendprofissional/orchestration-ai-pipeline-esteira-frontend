@@ -25,6 +25,8 @@ async function comMenu(page: Page, fatias: Fatia[]) {
   const posts: { url: string; corpo: unknown }[] = [];
   await comSessao(page);
   await page.route('**/features.json', (r) => json(r, 200, { A1: true, P1: true, E7b: true }));
+  // a gaveta Liberar pergunta à Entrega de origem se será autoaprovação
+  await page.route('**/api/v1/entregas/*', (r) => json(r, 200, { fluxos: [] }));
   await page.route('**/api/v1/fatias**', (rota) => {
     const aba = new URL(rota.request().url()).searchParams.get('aba') ?? 'todas';
     const doEstado = (f: Fatia) => f.liberacao?.estado;
@@ -61,6 +63,16 @@ const semViolacoes = async (page: Page) => {
   expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
 };
 
+/** A tabela é resumida: progresso, decisões e liberação ficam na gaveta da Fatia. */
+async function abrirFatia(page: Page, codigo: string) {
+  await page.getByLabel(`Abrir ${codigo}`, { exact: true }).click();
+  await expect(page.getByTestId('gaveta')).toBeVisible();
+}
+const fecharFatia = async (page: Page) => {
+  await page.getByTestId('gaveta-fechar').click();
+  await expect(page.getByTestId('gaveta')).toHaveCount(0);
+};
+
 test.describe('[E7b] Aguardando liberação', () => {
   test('Aprovador de negócio: abre a aba, libera uma Fatia e exclui outra, com axe nas gavetas', { tag: '@E7b' }, async ({ page }) => {
     const posts = await comMenu(page, [
@@ -69,13 +81,16 @@ test.describe('[E7b] Aguardando liberação', () => {
       linha('Q3', 'Tema escuro', ['frontend'], lib({ idadeDias: 41 })),
     ]);
     await page.goto('/fatias');
-    await expect(page.getByRole('tab', { name: /Aguardando liberação \(3\)/ })).toBeVisible();
+    await expect(page.getByRole('tab', { name: /Aguardando liberação\s*3/ })).toBeVisible();
     await page.getByRole('tab', { name: /Aguardando liberação/ }).click();
     await expect(page.getByTestId('fatia-linha')).toHaveCount(3);
-    await expect(page.getByTestId('fatia-idade').nth(2)).toContainText('há 41 dias');
+    await abrirFatia(page, 'Q3');
+    await expect(page.getByTestId('fatia-idade')).toContainText('há 41 dias');
+    await fecharFatia(page);
     await semViolacoes(page);
 
     // Liberar Q2 (api + frontend): aviso, ordem e axe.
+    await abrirFatia(page, 'Q2');
     await page.getByLabel('Liberar Q2', { exact: true }).click();
     await expect(page.getByTestId('liberar-depois-titulo')).toBeFocused();
     await expect(page.getByTestId('liberar-depois-aviso')).toContainText('não roda smoke nem ZAP');
@@ -85,9 +100,10 @@ test.describe('[E7b] Aguardando liberação', () => {
     await expect(page.getByTestId('liberar-depois-gaveta')).toHaveCount(0);
     expect(posts[0].url).toBe('Q2/liberar');
     await expect(page.getByTestId('fatia-linha')).toHaveCount(2);
-    await expect(page.getByRole('tab', { name: /Aguardando liberação \(2\)/ })).toBeVisible();
+    await expect(page.getByRole('tab', { name: /Aguardando liberação\s*2/ })).toBeVisible();
 
     // Excluir Q3: o botão só habilita com motivo válido.
+    await abrirFatia(page, 'Q3');
     await page.getByLabel('Excluir Q3', { exact: true }).click();
     await expect(page.getByTestId('excluir-confirmar')).toBeDisabled();
     await page.getByLabel('Motivo').fill('Escopo cancelado pela área de negócio.');
@@ -101,7 +117,8 @@ test.describe('[E7b] Aguardando liberação', () => {
     // A Fatia liberada aparece em Liberadas, só leitura.
     await page.getByRole('tab', { name: 'Liberadas' }).click();
     await expect(page.getByTestId('fatia-linha')).toHaveCount(1);
-    await expect(page.getByTestId('estado-badge')).toContainText('Liberando');
+    await expect(page.getByTestId('fatia-linha').getByTestId('estado-badge')).toContainText('Liberando');
+    await page.getByTestId('fatia-abrir').click();
     await expect(page.getByTestId('liberada-depois')).toContainText('sem smoke nem ZAP');
     await expect(page.getByTestId('liberar-depois')).toHaveCount(0);
   });
@@ -110,6 +127,7 @@ test.describe('[E7b] Aguardando liberação', () => {
     const posts = await comMenu(page, [linha('Q1', 'Exportação em CSV', ['api'], lib())]);
     await page.goto('/fatias');
     await page.getByRole('tab', { name: /Aguardando liberação/ }).click();
+    await abrirFatia(page, 'Q1');
     await page.getByLabel('Liberar Q1', { exact: true }).click();
     await expect(page.getByTestId('liberar-depois-gaveta')).toBeVisible();
     await page.keyboard.press('Escape');
@@ -122,6 +140,7 @@ test.describe('[E7b] Aguardando liberação', () => {
     await page.goto('/fatias');
     await page.getByRole('tab', { name: /Aguardando liberação/ }).click();
     await expect(page.getByTestId('fatia-linha')).toHaveCount(1);
+    await abrirFatia(page, 'Q4');
     await expect(page.getByTestId('fatia-idade')).toContainText('há 5 dias');
     await expect(page.getByTestId('liberar-depois')).toHaveCount(0);
     await expect(page.getByTestId('excluir-fatia')).toHaveCount(0);

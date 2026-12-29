@@ -77,11 +77,12 @@ describe('[E2b] ExcecoesListaComponent', () => {
     expect(linhas()[0].textContent).toContain('<b>Eve</b>');
   });
 
-  it('cadeia longa sem espaço quebra em vez de estourar a linha', () => {
+  it('título longo é cortado com reticências e fica inteiro no title', () => {
     montar({ itens: [exc('x1', { achadoTitulo: 'a'.repeat(300) })] });
 
     const titulo = linhas()[0].querySelector<HTMLElement>('[data-testid="titulo"]')!;
-    expect(titulo.className).toMatch(/break-words|wrap-anywhere/);
+    expect(titulo.className).toContain('tit');
+    expect(titulo.getAttribute('title')).toBe('a'.repeat(300));
   });
 
   it('carregando, sem itens ainda: aviso de carregamento acessível', () => {

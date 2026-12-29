@@ -52,6 +52,7 @@ test.describe('teto de custo dos agentes (X3)', () => {
     await comTeto(page, true);
 
     await page.goto(`/aplicacoes/${ID}`);
+    await page.getByRole('tab', { name: 'Configuração' }).click();
     await expect(page.getByText('Teto de custo dos agentes (US$ por execução)')).toBeVisible();
     await expect(page.getByTestId('teto-valor')).toContainText('2,00');
     await expect(page.getByText('padrão da Esteira')).toBeVisible();
@@ -85,6 +86,7 @@ test.describe('teto de custo dos agentes (X3)', () => {
     await comTeto(page, false);
 
     await page.goto(`/aplicacoes/${ID}`);
+    await page.getByRole('tab', { name: 'Configuração' }).click();
     await expect(page.getByTestId('teto-valor')).toContainText('2,00');
     await expect(page.getByRole('button', { name: 'Alterar teto' })).toHaveCount(0);
     await semViolacoes(page);

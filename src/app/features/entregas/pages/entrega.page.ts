@@ -1,14 +1,15 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, Injector, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injector, OnDestroy, ViewEncapsulation, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideBan, lucideBriefcase, lucideExternalLink, lucideFilePlus, lucideHistory, lucideTriangleAlert, lucideUndo2 } from '@ng-icons/lucide';
+import { lucideBan, lucideBriefcase, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleX, lucideClock, lucideExternalLink, lucideFilePlus, lucideGitBranch, lucideHistory, lucideLayoutGrid, lucideList, lucideLock, lucideTag, lucideTriangleAlert, lucideUndo2, lucideX } from '@ng-icons/lucide';
 import { FeatureFlagsService } from '../../../core/config/feature-flags.service';
 import { EntregaTempoRealDevComponent } from '../components/tempo-real-dev.component';
 import { EstadoPillComponent } from '../components/estado-pill.component';
 import { EtapaPainelComponent } from '../components/etapa-painel.component';
 import { FluxoFaixaComponent } from '../components/fluxo-faixa.component';
-import { CODIGO_SEM_VERSAO_ANTERIOR, MOTIVO_DO_CANCELAR_DESATIVADO, MOTIVO_DO_DESVINCULAR_DESATIVADO, MOTIVO_DO_ROLLBACK_DESATIVADO, MOTIVO_DO_VOLTAR_DESATIVADO, TEXTO_DA_ENTREGA_SUPERADA, estadoDaEntregaNaTela, motivoDoBotao, rotuloDaEntrega, rotuloDaEtapa, rotuloDaVez, rotuloDoTempoReal, CLASSES_DO_TOM, ESTADOS_QUE_PEDEM_ACAO, focoDoMapa, urlSegura } from '../entregas.apresentacao';
+import { RollbackExecucaoComponent } from '../components/rollback-execucao.component';
+import { CODIGO_SEM_VERSAO_ANTERIOR, MOTIVO_DO_CANCELAR_DESATIVADO, MOTIVO_DO_DESVINCULAR_DESATIVADO, MOTIVO_DO_ROLLBACK_DESATIVADO, MOTIVO_DO_VOLTAR_DESATIVADO, TEXTO_DA_ENTREGA_SUPERADA, estadoDaEntregaNaTela, motivoDoBotao, rotuloDaEntrega, rotuloDaEtapa, rotuloDaVez, rotuloDoTempoReal, falhaTraduzida, nomeDaEtapa, ESTADOS_QUE_PEDEM_ACAO, focoDoMapa, urlSegura } from '../entregas.apresentacao';
 import { AnalisesService } from '../analises.service';
 import type { EstadoDasAnalises } from '../analises.tipos';
 import { EntregasService } from '../entregas.service';
@@ -41,8 +42,11 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
 @Component({
   selector: 'est-entrega-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, NgIcon, RouterLink, EstadoPillComponent, FluxoFaixaComponent, EtapaPainelComponent, EntregaTempoRealDevComponent, PedirExcecaoGavetaComponent, ExcecaoLoteDialogComponent, ReprovarEtapaGavetaComponent, AtalhoGavetaComponent, SubstituirGavetaComponent, ReexecutarGavetaComponent, NotasDeEntregaComponent, LiberacaoSecaoComponent, LiberarGavetaComponent, DesligarGavetaComponent, CancelarGavetaComponent, RollbackGavetaComponent, BackupsDaEntregaComponent],
-  providers: [provideIcons({ lucideBan, lucideBriefcase, lucideExternalLink, lucideFilePlus, lucideHistory, lucideTriangleAlert, lucideUndo2 })],
+  // As regras do protótipo desta tela são globais (`.map`, `.fs`…), prefixadas por `est-entrega-page`; carregam com a rota.
+  encapsulation: ViewEncapsulation.None,
+  styleUrl: '../../../../proto/entrega.css',
+  imports: [DatePipe, NgIcon, RouterLink, EstadoPillComponent, FluxoFaixaComponent, RollbackExecucaoComponent, EtapaPainelComponent, EntregaTempoRealDevComponent, PedirExcecaoGavetaComponent, ExcecaoLoteDialogComponent, ReprovarEtapaGavetaComponent, AtalhoGavetaComponent, SubstituirGavetaComponent, ReexecutarGavetaComponent, NotasDeEntregaComponent, LiberacaoSecaoComponent, LiberarGavetaComponent, DesligarGavetaComponent, CancelarGavetaComponent, RollbackGavetaComponent, BackupsDaEntregaComponent],
+  providers: [provideIcons({ lucideBan, lucideBriefcase, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleX, lucideClock, lucideExternalLink, lucideFilePlus, lucideGitBranch, lucideHistory, lucideLayoutGrid, lucideList, lucideLock, lucideTag, lucideTriangleAlert, lucideUndo2, lucideX })],
   template: `
     <section data-testid="entrega-page">
       @if (entregas.erro() === 'nao-encontrada') {
@@ -65,162 +69,123 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
           >Tentar de novo</button>
         </div>
       } @else if (entregas.entrega(); as e) {
-        <header data-testid="cabecalho" class="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-          <div>
-            <h1 class="flex flex-wrap items-center gap-3 text-3xl font-semibold tracking-tight text-fg">
-              {{ e.nome || 'Entrega de ' + e.aplicacao.nome }}
-              @if (hotfix()) {
-                <span data-testid="marca-hotfix" class="inline-flex items-center rounded-full border border-line-strong bg-surface-2 px-2.5 py-0.5 text-xs font-semibold text-fg-2">Hotfix</span>
-              }
+        <div class="crumb"><ng-icon name="lucideLayoutGrid" class="i" aria-hidden="true" /><span data-testid="aplicacao">{{ e.aplicacao.nome }}</span><ng-icon name="lucideChevronRight" class="i" aria-hidden="true" /><a routerLink="/entregas">Entregas</a><ng-icon name="lucideChevronRight" class="i" aria-hidden="true" />{{ e.nome || 'Entrega de ' + e.aplicacao.nome }}</div>
+        <header data-testid="cabecalho">
+          <div class="head">
+            <h1>{{ e.nome || 'Entrega de ' + e.aplicacao.nome }}
+              @if (hotfix()) { <span data-testid="marca-hotfix" class="pill run">Hotfix</span> }
+              <span data-testid="estado-da-entrega"><span class="sr-only">Estado da Entrega:</span><est-estado-pill [rotulo]="rotulo()" /></span>
             </h1>
-            <p class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-fg-muted">
-              @if (e.nome) { <span data-testid="aplicacao">{{ e.aplicacao.nome }}</span> }
-              @if (versoes(); as v) { <span data-testid="versoes" class="font-mono text-2xs">{{ v }}</span> }
-              @if (!hotfix()) { <span data-testid="total-de-fatias">{{ totalDeFatias() }}</span> }
-              <span>Aberta por {{ e.abertaPor.nome }} em <time [attr.datetime]="e.abertaEm">{{ e.abertaEm | date: 'dd/MM/yyyy HH:mm' }}</time></span>
-            </p>
-          </div>
-          <div class="flex flex-col items-start gap-2 md:items-end">
-            <div class="flex flex-wrap items-center gap-2" data-testid="estado-da-entrega">
-              <span class="sr-only">Estado da Entrega:</span>
-              <est-estado-pill [rotulo]="rotulo()" />
-              @if (e.vezDe; as vez) {
-                <span data-testid="vez-de" class="text-2xs text-fg-muted">na vez de {{ rotuloDaVez(vez) }}</span>
+            <div class="acoes-topo">
+              @if (linkDoGitLab(); as url) {
+                <a data-testid="abrir-no-gitlab" [href]="url" target="_blank" rel="noopener noreferrer" class="btn g"><ng-icon name="lucideExternalLink" class="i" aria-hidden="true" />Abrir no GitLab<span class="sr-only"> (abre em nova aba)</span></a>
+              }
+              @if (acoesDaEntrega(); as acoes) {
+                <div class="acoes-topo" data-testid="acoes-da-entrega">
+                  @if (acoes.cancelar; as c) {
+                    <button type="button" data-testid="cancelar-entrega" class="btn d" [disabled]="!c.pode" [attr.title]="c.pode ? null : c.motivo" (click)="abrirCancelarEntrega()"><ng-icon name="lucideBan" class="i" aria-hidden="true" />Cancelar a Entrega</button>
+                  }
+                  @if (acoes.voltar; as v) {
+                    <button type="button" data-testid="voltar-entrega" class="btn d" [disabled]="!v.pode" [attr.title]="v.pode ? null : v.motivo" (click)="abrirVoltarEntrega()"><ng-icon name="lucideUndo2" class="i" aria-hidden="true" />Voltar a Entrega</button>
+                  }
+                </div>
               }
             </div>
-            @if (orquestracao.habilitado() && e.estado === 'superada') {
-              <p data-testid="entrega-superada" class="max-w-md text-2xs text-fg-muted md:text-right">{{ textoDaSuperada }}</p>
-            }
-            @if (linkDoGitLab(); as url) {
-              <a
-                data-testid="abrir-no-gitlab"
-                [href]="url"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-strong bg-surface-2 px-3 text-2xs font-semibold text-fg shadow-edge hover:bg-surface-3 focus-visible:border-brand-hover focus-visible:shadow-focus focus-visible:outline-none"
-              ><ng-icon name="lucideExternalLink" size="14" aria-hidden="true" />Abrir no GitLab<span class="sr-only"> (abre em nova aba)</span></a>
-            }
-            @if (acoesDaEntrega(); as acoes) {
-              <div class="flex flex-wrap items-center gap-2 md:justify-end" data-testid="acoes-da-entrega">
-                @if (acoes.cancelar; as c) {
-                  <button
-                    type="button"
-                    data-testid="cancelar-entrega"
-                    class="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-strong bg-surface-2 px-3 text-2xs font-semibold text-fg shadow-edge hover:bg-surface-3 focus-visible:border-brand-hover focus-visible:shadow-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-                    [disabled]="!c.pode"
-                    [attr.title]="c.pode ? null : c.motivo"
-                    (click)="abrirCancelarEntrega()"
-                  >
-                    <ng-icon name="lucideBan" size="14" aria-hidden="true" />Cancelar a Entrega
-                  </button>
-                }
-                @if (acoes.voltar; as v) {
-                  <button
-                    type="button"
-                    data-testid="voltar-entrega"
-                    class="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-strong bg-surface-2 px-3 text-2xs font-semibold text-fg shadow-edge hover:bg-surface-3 focus-visible:border-brand-hover focus-visible:shadow-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-                    [disabled]="!v.pode"
-                    [attr.title]="v.pode ? null : v.motivo"
-                    (click)="abrirVoltarEntrega()"
-                  >
-                    <ng-icon name="lucideUndo2" size="14" aria-hidden="true" />Voltar a Entrega
-                  </button>
-                }
-              </div>
-            }
+          </div>
+          <div class="meta">
+            @if (versoes(); as v) { <span data-testid="versoes"><ng-icon name="lucideTag" class="i" aria-hidden="true" /><span class="mono">{{ v }}</span></span> }
+            @if (!hotfix()) { <span><ng-icon name="lucideList" class="i" aria-hidden="true" /><span data-testid="total-de-fatias">{{ totalDeFatias() }}</span></span> }
+            <span>Aberta por {{ e.abertaPor.nome }} em <time [attr.datetime]="e.abertaEm">{{ e.abertaEm | date: 'dd/MM/yyyy HH:mm' }}</time></span>
+            @if (e.vezDe; as vez) { <span data-testid="vez-de">na vez de {{ rotuloDaVez(vez) }}</span> }
             @if (rotuloTempoReal(); as rotulo) {
-              <span data-testid="tempo-real" aria-live="polite" class="inline-flex items-center gap-1.5 text-2xs text-fg-muted">
-                <span aria-hidden="true" class="size-1.5 rounded-full" [class]="entregas.estadoTempoReal() === 'ao-vivo' ? 'bg-ok-fg' : 'bg-fg-dim'"></span>{{ rotulo }}
-              </span>
-            }
-            @if (comAuditoria) {
-              <a
-                data-testid="ver-na-auditoria"
-                [routerLink]="['/auditoria']"
-                [queryParams]="{ objeto: e.id }"
-                class="inline-flex items-center gap-1.5 text-2xs text-brand-fg underline underline-offset-4 hover:text-fg"
-              >
-                <ng-icon name="lucideHistory" size="14" aria-hidden="true" />ver na auditoria
-              </a>
+              <span data-testid="tempo-real" aria-live="polite"><span aria-hidden="true" class="size-1.5 rounded-full" [class]="entregas.estadoTempoReal() === 'ao-vivo' ? 'bg-ok-fg' : 'bg-fg-dim'"></span>{{ rotulo }}</span>
             }
           </div>
+        <div class="faixas">
+          @if (orquestracao.habilitado() && e.estado === 'superada') {
+            <div class="faixa cinza"><ng-icon name="lucideTriangleAlert" class="i" aria-hidden="true" /><div><p data-testid="entrega-superada">{{ textoDaSuperada }}</p></div></div>
+          }
+          @for (a of alertas(); track a.chave) {
+            <div class="faixa bad"><ng-icon [name]="a.icone" class="i" aria-hidden="true" /><div><strong>{{ a.titulo }}</strong><p>{{ a.texto }}</p></div></div>
+          }
+          @for (f of e.fluxos; track f.id) {
+            <est-fluxo-avisos parte="avisos" [fluxo]="f" [orquestracaoHabilitada]="orquestracao.habilitado()" [reversaoHabilitada]="reversao.habilitado()" />
+          }
+        </div>
         </header>
 
         @if (hotfix()) {
-          <section data-testid="sem-fatias" class="mt-6 rounded-xl border border-line bg-surface-1 p-5 shadow-edge" aria-labelledby="t-correcao">
-            <p class="text-sm text-fg-2">Entrega de hotfix, sem Fatias: um Projeto, versão PATCH. Ela conclui quando a produção é confirmada.</p>
+          <section data-testid="sem-fatias" class="panel" aria-labelledby="t-correcao">
+            <p class="txt">Entrega de hotfix, sem Fatias: um Projeto, versão PATCH. Ela conclui quando a produção é confirmada.</p>
             @if (correcao(); as c) {
-              <div data-testid="correcao" class="mt-4 border-t border-line pt-4">
-                <h2 id="t-correcao" class="text-base font-semibold text-fg">Correção</h2>
-                <p class="mt-1 text-sm text-fg [overflow-wrap:anywhere]">{{ c.motivo }}</p>
-                <dl class="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-fg-muted">
-                  @if (c.executor) { <div class="flex gap-1.5"><dt>Executada por</dt><dd class="text-fg">{{ c.executor }}</dd></div> }
-                  <div class="flex gap-1.5">
-                    <dt>Issue</dt>
-                    <dd>
-                      @if (c.linkIssue) { <a data-testid="correcao-issue" class="text-brand-fg underline-offset-4 hover:underline" [href]="c.linkIssue" target="_blank" rel="noopener noreferrer">#{{ c.issue }}</a> }
-                      @else { <span data-testid="correcao-issue" class="text-fg">#{{ c.issue }}</span> }
-                    </dd>
-                  </div>
+              <div data-testid="correcao" class="box" style="margin-top:12px">
+                <h3 id="t-correcao"><ng-icon name="lucideGitBranch" class="i" aria-hidden="true" />Correção</h3>
+                <dl class="kv">
+                  <dt>Motivo</dt><dd>{{ c.motivo }}</dd>
+                  @if (c.executor) { <dt>Executada por</dt><dd>{{ c.executor }}</dd> }
+                  <dt>Issue</dt>
+                  <dd>
+                    @if (c.linkIssue) { <a data-testid="correcao-issue" class="link-aud" style="margin:0" [href]="c.linkIssue" target="_blank" rel="noopener noreferrer">#{{ c.issue }}</a> }
+                    @else { <span data-testid="correcao-issue">#{{ c.issue }}</span> }
+                  </dd>
                   @if (c.mr; as mr) {
-                    <div class="flex gap-1.5">
-                      <dt>MR</dt>
-                      <dd>
-                        @if (mr.link) { <a data-testid="correcao-mr" class="font-mono text-brand-fg underline-offset-4 hover:underline" [href]="mr.link" target="_blank" rel="noopener noreferrer">!{{ mr.iid }} {{ mr.branch }}</a> }
-                        @else { <span data-testid="correcao-mr" class="font-mono text-fg">!{{ mr.iid }} {{ mr.branch }}</span> }
-                      </dd>
-                    </div>
+                    <dt>MR</dt>
+                    <dd>
+                      @if (mr.link) { <a data-testid="correcao-mr" class="link-aud mono" style="margin:0" [href]="mr.link" target="_blank" rel="noopener noreferrer">!{{ mr.iid }} {{ mr.branch }}</a> }
+                      @else { <span data-testid="correcao-mr" class="mono">!{{ mr.iid }} {{ mr.branch }}</span> }
+                    </dd>
                   }
                 </dl>
               </div>
             }
           </section>
         }
-        <section class="mt-6 rounded-xl border border-line bg-surface-1 p-5 shadow-edge" aria-labelledby="t-etapas" data-testid="mapa-de-etapas">
-          <h2 id="t-etapas" class="text-base font-semibold text-fg">Etapas</h2>
-          <div class="mt-4 flex flex-col gap-3 md:flex-row md:items-stretch">
-            @if (abertura(); as a) {
-              <button
-                type="button"
-                data-testid="abertura-do-mapa"
-                data-etapa="abertura"
-                class="flex shrink-0 flex-col items-center justify-center gap-2 rounded-lg border px-3 py-4 text-center shadow-edge hover:bg-surface-3 focus-visible:border-brand-hover focus-visible:shadow-focus focus-visible:outline-none md:w-36"
-                [class]="a.classes"
-                (click)="entregas.abrirEtapa(a.fluxoId, 'abertura')"
-              >
-                <span class="text-sm font-semibold text-fg">Abertura</span>
-                <ng-icon name="lucideFilePlus" size="24" aria-hidden="true" />
-                <span class="text-2xs font-semibold">{{ a.rotulo.texto }}</span>
-              </button>
-            }
-            <div class="flex min-w-0 flex-1 flex-col divide-y divide-line">
-              @for (f of e.fluxos; track f.id) {
-                <article [attr.data-testid]="'fluxo-' + f.id" class="py-3 first:pt-0 last:pb-0">
-                  <est-fluxo-faixa [fluxo]="f" [semAbertura]="true" [aqui]="foco()?.fluxoId === f.id ? foco()!.etapa : null" [aberta]="abertaDe(f.id)" [atalhoHabilitado]="aprovacoes.habilitado()" (abrir)="entregas.abrirEtapa(f.id, $event)" (usarAtalho)="aprovacoes.abrirAtalho(e.id, f.id)" [orquestracaoHabilitada]="orquestracao.habilitado()" (substituir)="abrirSubstituir(f.id)" [reversaoHabilitada]="reversao.habilitado()" (cancelar)="abrirCancelarFluxo(f.id)" (reverter)="abrirRollbackFluxo(f.id)" (reexecutarRollback)="reversao.reexecutarRollback(e.id, f.id)" />
-                </article>
+
+        <section class="panel" aria-labelledby="t-etapas" data-testid="mapa-de-etapas">
+          <div class="ph"><h2 id="t-etapas"><span class="ib"><ng-icon name="lucideGitBranch" class="i" aria-hidden="true" /></span>Etapas</h2></div>
+          <div class="canvas">
+            <div class="map" [style.--n]="e.fluxos.length">
+              @if (abertura(); as a) {
+                <button type="button" data-testid="abertura-do-mapa" data-etapa="abertura" class="st span" style="grid-column:2" [class.done]="a.rotulo.tom === 'verde'" [class.sel]="abertaDe(a.fluxoId) === 'abertura'" (click)="entregas.abrirEtapa(a.fluxoId, 'abertura')">
+                  <span class="badge" aria-hidden="true">@if (a.rotulo.tom === 'verde') { <ng-icon name="lucideCheck" /> } @else { <ng-icon name="lucideX" /> }</span>
+                  <span class="t">Abertura</span>
+                  <span class="ic"><ng-icon name="lucideFilePlus" aria-hidden="true" /></span>
+                  <span class="s"><span class="stat" [class.ok]="a.rotulo.tom === 'verde'" [class.none]="a.rotulo.tom !== 'verde'"><ng-icon [name]="a.rotulo.icone" aria-hidden="true" />{{ a.rotulo.texto }}</span></span>
+                </button>
+              }
+              @for (f of e.fluxos; track f.id; let i = $index) {
+                <est-fluxo-faixa parte="mapa" [linha]="i + 1" [fluxo]="f" [semAbertura]="true" [vez]="e.vezDe ? rotuloDaVez(e.vezDe) : null" [aqui]="foco()?.fluxoId === f.id ? foco()!.etapa : null" [aberta]="abertaDe(f.id)" (abrir)="entregas.abrirEtapa(f.id, $event)" [orquestracaoHabilitada]="orquestracao.habilitado()" [reversaoHabilitada]="reversao.habilitado()" />
+              }
+              @if (cartaoDaLiberacao(); as l) {
+                <div data-testid="liberacao-do-mapa" class="st span" style="grid-column:6" [class]="l.classes">
+                  <span class="badge" aria-hidden="true">@if (l.classes === 'done') { <ng-icon name="lucideCheck" /> } @else { <ng-icon name="lucideX" /> }</span>
+                  <span class="t">Liberação</span>
+                  <span class="ic"><ng-icon name="lucideBriefcase" aria-hidden="true" /></span>
+                  <span class="s"><span class="stat {{ l.stat }}"><ng-icon [name]="l.stat === 'ok' ? 'lucideCircleCheck' : l.stat === 'run' ? 'lucideClock' : 'lucideCircleDashed'" aria-hidden="true" />{{ l.texto }}</span></span>
+                </div>
               }
             </div>
-            @if (cartaoDaLiberacao(); as l) {
-              <div data-testid="liberacao-do-mapa" class="flex shrink-0 flex-col items-center justify-center gap-2 rounded-lg border px-3 py-4 text-center shadow-edge md:w-36" [class]="l.classes">
-                <span class="text-sm font-semibold text-fg">Liberação</span>
-                <ng-icon name="lucideBriefcase" size="24" aria-hidden="true" />
-                <span class="text-2xs font-semibold">{{ l.texto }}</span>
-              </div>
-            }
           </div>
-          <ul aria-label="Legenda" class="mt-4 flex flex-wrap justify-end gap-x-4 gap-y-1 text-2xs text-fg-muted">
-            <li class="text-ok-fg">Concluído</li>
-            <li class="text-run-fg">Aguardando</li>
-            <li class="text-brand-fg">Executando</li>
-            <li class="text-bad-fg">Bloqueada ou falhou</li>
-            <li>Não iniciado ou pulada</li>
+          <ul aria-label="Legenda" class="legend rodape">
+            @for (f of e.fluxos; track f.id) { <li class="flex items-center gap-1.5"><i class="sw" [style.background]="ehFront(f.projeto.nome) ? 'var(--front)' : 'var(--blue2)'"></i>{{ f.projeto.nome }}</li> }
+            <li class="stat ok"><ng-icon name="lucideCircleCheck" class="i" aria-hidden="true" />Concluído</li>
+            <li class="stat run"><ng-icon name="lucideClock" class="i" aria-hidden="true" />Aguardando</li>
+            <li class="stat bad"><ng-icon name="lucideCircleX" class="i" aria-hidden="true" />Bloqueada ou falhou</li>
+            <li class="stat none"><ng-icon name="lucideCircleDashed" class="i" aria-hidden="true" />Não iniciado ou pulada</li>
           </ul>
         </section>
+
+        @if (reversao.habilitado()) {
+          @for (f of fluxosEmRollback(); track f.id) {
+            <est-rollback-execucao [fluxo]="f" />
+          }
+        }
 
         @for (p of painel(); track p.chave) {
           <div [attr.data-testid]="'detalhe-' + p.fluxo.id">
             <est-etapa-painel
               [etapa]="p.etapa"
+              [entrega]="e"
               [fluxo]="p.fluxo"
               [analises]="estadoDasAnalises()"
               [podePedirExcecao]="excecoes.habilitado() && excecoes.podePedir()"
@@ -256,15 +221,12 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
             }
           </div>
         }
-        @if (backups.habilitado()) {
-          <est-backups-da-entrega
-            class="mt-6 block"
-            [itens]="backups.itens()"
-            [carregando]="backups.carregando()"
-            [erro]="backups.erro()"
-            (tentarDeNovo)="backups.tentarDeNovo()"
-          />
-        }
+        <div class="barra-acao">
+          @for (f of e.fluxos; track f.id) {
+            <est-fluxo-acoes parte="acoes" [attr.data-testid]="'fluxo-' + f.id" [fluxo]="f" [atalhoHabilitado]="aprovacoes.habilitado()" (usarAtalho)="aprovacoes.abrirAtalho(e.id, f.id)" [orquestracaoHabilitada]="orquestracao.habilitado()" (substituir)="abrirSubstituir(f.id)" [reversaoHabilitada]="reversao.habilitado()" (cancelar)="abrirCancelarFluxo(f.id)" (reverter)="abrirRollbackFluxo(f.id)" (reexecutarRollback)="reversao.reexecutarRollback(e.id, f.id)" />
+          }
+        </div>
+
         @if (secaoDaLiberacao()) {
           <est-liberacao-secao
             [entrega]="e"
@@ -295,6 +257,15 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
             [erro]="fatiaADesligar() ? liberacao.erro() : null"
             (confirmar)="desligar(e.aplicacao.id, $event)"
             (cancelar)="fecharDesligar()"
+          />
+        }
+        @if (backups.habilitado()) {
+          <est-backups-da-entrega
+            class="mt-6 block"
+            [itens]="backups.itens()"
+            [carregando]="backups.carregando()"
+            [erro]="backups.erro()"
+            (tentarDeNovo)="backups.tentarDeNovo()"
           />
         }
         @if (excecoes.habilitado()) {
@@ -387,6 +358,9 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
             (cancelar)="fecharRollback()"
           />
         }
+        @if (comAuditoria) {
+          <a data-testid="ver-na-auditoria" [routerLink]="['/auditoria']" [queryParams]="{ objeto: e.id }" class="link-aud"><ng-icon name="lucideHistory" class="i" aria-hidden="true" />ver na auditoria</a>
+        }
         <est-entrega-tempo-real-dev [entregaId]="e.id" />
       } @else if (entregas.carregando()) {
         <p data-testid="carregando" role="status" class="text-fg-muted">Carregando a Entrega…</p>
@@ -448,14 +422,14 @@ export class EntregaPage implements OnDestroy {
     const fluxo = this.entregas.entrega()?.fluxos[0];
     if (!fluxo) return null;
     const rotulo = rotuloDaEtapa(fluxo.etapas.find((x) => x.etapa === 'abertura')?.estado ?? 'nao-iniciado');
-    return { fluxoId: fluxo.id, rotulo, classes: CLASSES_DO_TOM[rotulo.tom] };
+    return { fluxoId: fluxo.id, rotulo };
   });
   protected readonly cartaoDaLiberacao = computed(() => {
     const e = this.entregas.entrega();
     if (!e || !this.liberacao.habilitado() || e.tipo === 'hotfix') return null;
-    if (e.estado === 'concluida') return { texto: 'Concluído', classes: CLASSES_DO_TOM.verde };
-    if (e.estado === 'publicada-aguardando-liberacao') return { texto: 'Aguardando Liberação', classes: CLASSES_DO_TOM.ambar };
-    return { texto: 'Não iniciado', classes: CLASSES_DO_TOM.neutro };
+    if (e.estado === 'concluida') return { texto: 'Concluído', classes: 'done', stat: 'ok' };
+    if (e.estado === 'publicada-aguardando-liberacao') return { texto: 'Aguardando Liberação', classes: 'run', stat: 'run' };
+    return { texto: 'Não iniciado', classes: '', stat: 'none' };
   });
   /** Lista de um ou nenhum: a chave recria o painel ao trocar de Etapa, e o motivo digitado numa não segue para outra. */
   protected readonly painel = computed(() => {
@@ -475,6 +449,21 @@ export class EntregaPage implements OnDestroy {
     });
   });
   protected readonly rotuloDaVez = rotuloDaVez;
+  protected readonly ehFront = (nome: string): boolean => /front|web/i.test(nome);
+  protected readonly fluxosEmRollback = computed(() => (this.entregas.entrega()?.fluxos ?? []).filter((f) => !!f.rollback));
+  /** Faixas do topo para o que travou um Fluxo vivo: gate (Bloqueada) ou erro técnico (Falhou). */
+  protected readonly alertas = computed(() =>
+    (this.entregas.entrega()?.fluxos ?? []).filter((f) => !f.cancelamento && f.estado !== 'superado' && !f.rollback).flatMap((f) =>
+      f.etapas.filter((x) => x.estado === 'bloqueada' || x.estado === 'falhou').map((x) => {
+        const gate = x.estado === 'bloqueada';
+        const onde = `${nomeDaEtapa(x.etapa)} de ${f.projeto.nome}`;
+        return {
+          chave: `${f.id}|${x.etapa}`,
+          icone: gate ? 'lucideLock' : 'lucideCircleX',
+          titulo: gate ? `O gate de segurança bloqueou o ${onde}` : `Falha no ${onde}`,
+          texto: gate ? 'Veja os Achados na Etapa: corrigir, pedir uma Exceção ou, o Publicador, usar o Atalho.' : x.codigoFalha ? falhaTraduzida(x.codigoFalha) : 'Abra a Etapa para ver a pipeline.',
+        };
+      })));
   protected readonly rotuloTempoReal = computed(() => rotuloDoTempoReal(this.entregas.estadoTempoReal()));
 
   protected readonly analises = inject(AnalisesService);

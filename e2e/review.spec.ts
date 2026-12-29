@@ -102,6 +102,16 @@ async function semViolacoes(page: Page) {
 
 const linha = (page: Page, codigo: string) => page.getByTestId('fatia-linha').and(page.locator(`[data-codigo="${codigo}"]`));
 
+/** A tabela é resumida: progresso, decisões e liberação ficam na gaveta da Fatia. */
+async function abrirFatia(page: Page, codigo: string) {
+  await page.getByLabel(`Abrir ${codigo}`, { exact: true }).click();
+  await expect(page.getByTestId('gaveta')).toBeVisible();
+}
+const fecharFatia = async (page: Page) => {
+  await page.getByTestId('gaveta-fechar').click();
+  await expect(page.getByTestId('gaveta')).toHaveCount(0);
+};
+
 test.describe('@P2 Review e aprovação da Fatia', () => {
   test('MOR abre o review: vê "review pedido" e depois o link', { tag: '@P2' }, async ({ page }) => {
     await comSessao(page);
@@ -109,15 +119,18 @@ test.describe('@P2 Review e aprovação da Fatia', () => {
     await page.goto('/fatias');
 
     await expect(page.getByTestId('fatia-linha')).toHaveCount(3);
-    await linha(page, 'R1').getByTestId('acao-abrir-review').click();
-    await expect(linha(page, 'R1').getByTestId('review-estado')).toHaveText('review pedido…');
+    await abrirFatia(page, 'R1');
+    await page.getByTestId('acao-abrir-review').click();
+    await expect(page.getByTestId('review-estado')).toHaveText('review pedido…');
     expect(sim.decisoes).toEqual([{ codigo: 'R1', rota: 'review', corpo: null }]);
-    await expect(linha(page, 'R1').getByTestId('acao-abrir-review')).toHaveCount(0);
+    await expect(page.getByTestId('acao-abrir-review')).toHaveCount(0);
 
     // Sem tempo real (T1): o humano usa Atualizar e o executor da P2b já abriu o review.
     sim.estado['R1'].review = { estado: 'aberto', link: LINK_REVIEW };
+    await fecharFatia(page);
     await page.getByTestId('atualizar').click();
-    await expect(linha(page, 'R1').getByTestId('review-link')).toHaveAttribute('href', LINK_REVIEW);
+    await abrirFatia(page, 'R1');
+    await expect(page.getByTestId('review-link')).toHaveAttribute('href', LINK_REVIEW);
   });
 
   test('MOR reprova com comentário obrigatório, contador e axe no diálogo', { tag: '@P2' }, async ({ page }) => {
@@ -125,25 +138,26 @@ test.describe('@P2 Review e aprovação da Fatia', () => {
     const sim = await comPainelP2(page, true);
     await page.goto('/fatias');
 
-    await linha(page, 'R3').getByTestId('acao-reprovar').click();
-    await expect(page.getByRole('dialog')).toBeVisible();
+    await abrirFatia(page, 'R3');
+    await page.getByTestId('acao-reprovar').click();
+    await expect(page.getByTestId('reprovar-comentario')).toBeVisible();
     await expect(page.getByTestId('reprovar-confirmar')).toBeDisabled();
     await page.getByTestId('reprovar-comentario').fill('Falta tratar o erro <b>x</b>');
     await expect(page.getByTestId('reprovar-contador')).toContainText('28 / 2000');
     await semViolacoes(page);
 
     await page.getByTestId('reprovar-cancelar').click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByTestId('reprovar-comentario')).toHaveCount(0);
     expect(sim.decisoes).toEqual([]);
 
-    await linha(page, 'R3').getByTestId('acao-reprovar').click();
+    await page.getByTestId('acao-reprovar').click();
     await page.getByTestId('reprovar-comentario').fill('Falta tratar o erro <b>x</b>');
     await page.getByTestId('reprovar-confirmar').click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByTestId('reprovar-comentario')).toHaveCount(0);
     expect(sim.decisoes).toEqual([{ codigo: 'R3', rota: 'reprovar', corpo: { comentario: 'Falta tratar o erro <b>x</b>' } }]);
-    await expect(linha(page, 'R3').getByTestId('decisao-estado')).toHaveText('reprovação pedida');
-    await expect(linha(page, 'R3').getByTestId('acao-aprovar')).toBeDisabled();
-    await expect(linha(page, 'R3').getByTestId('acao-reprovar')).toBeDisabled();
+    await expect(page.getByTestId('decisao-estado')).toHaveText('reprovação pedida');
+    await expect(page.getByTestId('acao-aprovar')).toBeDisabled();
+    await expect(page.getByTestId('acao-reprovar')).toBeDisabled();
   });
 
   test('MOR aprova uma Fatia api + frontend com CI verde, vê "aprovação pedida" e as Ações na gaveta (axe)', { tag: '@P2' }, async ({ page }) => {
@@ -151,20 +165,22 @@ test.describe('@P2 Review e aprovação da Fatia', () => {
     const sim = await comPainelP2(page, true);
     await page.goto('/fatias');
 
-    await linha(page, 'R2').getByTestId('acao-aprovar').click();
-    await expect(page.getByRole('dialog')).toBeVisible();
+    await abrirFatia(page, 'R2');
+    await page.getByTestId('acao-aprovar').click();
+    await expect(page.getByTestId('aprovar-confirmar')).toBeVisible();
     await expect(page.getByTestId('aprovar-mr')).toHaveCount(2);
     await expect(page.getByTestId('aprovar-mr').first()).toContainText('API');
     await expect(page.getByTestId('aprovar-mr').last()).toContainText('Front');
     await semViolacoes(page);
 
     await page.getByTestId('aprovar-confirmar').click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByTestId('aprovar-confirmar')).toHaveCount(0);
     expect(sim.decisoes).toEqual([{ codigo: 'R2', rota: 'aprovar', corpo: null }]);
-    await expect(linha(page, 'R2').getByTestId('decisao-estado')).toHaveText('aprovação pedida');
-    await expect(linha(page, 'R2').getByTestId('acao-aprovar')).toBeDisabled();
+    await expect(page.getByTestId('decisao-estado')).toHaveText('aprovação pedida');
+    await expect(page.getByTestId('acao-aprovar')).toBeDisabled();
 
-    await linha(page, 'R2').getByTestId('fatia-abrir').click();
+    await fecharFatia(page);
+    await abrirFatia(page, 'R2');
     await expect(page.getByTestId('gaveta-acoes')).toBeVisible();
     await expect(page.getByTestId('gaveta-acao')).toHaveCount(1);
     await expect(page.getByTestId('gaveta-acao')).toContainText('Aprovar');
@@ -176,13 +192,14 @@ test.describe('@P2 Review e aprovação da Fatia', () => {
     await comPainelP2(page, true);
     await page.goto('/fatias');
 
-    const aprovar = linha(page, 'R3').getByTestId('acao-aprovar');
+    await abrirFatia(page, 'R3');
+    const aprovar = page.getByTestId('acao-aprovar');
     await expect(aprovar).toBeDisabled();
     await expect(aprovar).toHaveAttribute('title', 'Todas as MRs abertas precisam estar com o CI verde.');
-    await expect(linha(page, 'R3').getByTestId('acao-reprovar')).toBeEnabled();
+    await expect(page.getByTestId('acao-reprovar')).toBeEnabled();
   });
 
-  test('erro de negócio ao abrir o review aparece no aviso, com o texto da API', { tag: '@P2' }, async ({ page }) => {
+  test('erro de negócio ao abrir o review aparece no aviso da gaveta, com o texto da API', { tag: '@P2' }, async ({ page }) => {
     await comSessao(page);
     await comPainelP2(page, true);
     // Rota registrada depois tem precedência: só o POST de review recusa.
@@ -191,8 +208,9 @@ test.describe('@P2 Review e aprovação da Fatia', () => {
     );
     await page.goto('/fatias');
 
-    await linha(page, 'R1').getByTestId('acao-abrir-review').click();
-    await expect(page.getByTestId('decisao-aviso')).toContainText('A Fatia não tem MR aberta.');
+    await abrirFatia(page, 'R1');
+    await page.getByTestId('acao-abrir-review').click();
+    await expect(page.getByTestId('gaveta-aviso')).toContainText('A Fatia não tem MR aberta.');
   });
 
   test('Membro vê Abrir review e não decide (Aprovar e Reprovar desativados com o motivo)', { tag: '@P2' }, async ({ page }) => {
@@ -200,7 +218,8 @@ test.describe('@P2 Review e aprovação da Fatia', () => {
     const sim = await comPainelP2(page, false);
     await page.goto('/fatias');
 
-    const r2 = linha(page, 'R2');
+    await abrirFatia(page, 'R2');
+    const r2 = page.getByTestId('gaveta');
     await expect(r2.getByTestId('acao-abrir-review')).toBeEnabled();
     for (const id of ['acao-aprovar', 'acao-reprovar']) {
       await expect(r2.getByTestId(id)).toBeDisabled();

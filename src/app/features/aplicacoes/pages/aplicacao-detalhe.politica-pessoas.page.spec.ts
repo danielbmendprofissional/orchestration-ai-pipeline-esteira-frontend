@@ -64,7 +64,7 @@ describe('[A1] AplicacaoDetalhePage — abas Política de segurança e Pessoas e
   };
   const botao = (nome: string | RegExp, contexto: ParentNode = document) =>
     Array.from(contexto.querySelectorAll<HTMLButtonElement>('button')).find((b) =>
-      typeof nome === 'string' ? b.textContent?.trim() === nome : nome.test(b.textContent ?? ''),
+      typeof nome === 'string' ? (b.getAttribute('aria-label') ?? b.textContent?.trim()) === nome : nome.test(b.textContent ?? ''),
     );
   const abrirAba = async (nome: string) => {
     Array.from(raiz.querySelectorAll<HTMLElement>('[role=tab]')).find((t) => t.textContent?.includes(nome))!.click();
@@ -76,9 +76,14 @@ describe('[A1] AplicacaoDetalhePage — abas Política de segurança e Pessoas e
     el.dispatchEvent(new Event('input', { bubbles: true }));
   };
   const entrada = (rotulo: string) => painel().querySelector(`[aria-label="${rotulo}"]`) as HTMLInputElement;
-  const escolher = (el: HTMLSelectElement, valor: string) => {
-    el.value = valor;
-    el.dispatchEvent(new Event('change', { bubbles: true }));
+  const maximo = (severidade: string, ambiente: string) => entrada(`Máximo de ${severidade} sem exceção em ${ambiente}`);
+  const bloquearReview = async () => {
+    botao('Bloqueia', painel())!.click();
+    await estavel();
+  };
+  const salvar = async (nome: string) => {
+    botao(nome, raiz)!.click();
+    await estavel();
   };
 
   afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach((o) => (o.innerHTML = '')));
@@ -89,35 +94,35 @@ describe('[A1] AplicacaoDetalhePage — abas Política de segurança e Pessoas e
       await abrirAba('Política');
 
       const cabecalho = Array.from(painel().querySelectorAll('thead th')).map((t) => t.textContent?.trim());
-      expect(cabecalho).toEqual(['Ambiente', 'Crítica', 'Alta', 'Média', 'Baixa', 'Modo', 'Ações']);
-      expect(painel().querySelectorAll('tbody tr')).toHaveLength(4);
-      expect(entrada('Média em producao').value).toBe('5');
-      expect(entrada('Média em review').value).toBe('');
-      expect(entrada('Média em review').placeholder).toBe('sem limite');
+      expect(cabecalho).toEqual(['Máximo sem exceção', 'Reviewendurecida', 'QApadrão', 'HMLpadrão', 'PRDendurecida'].map((t) => expect.stringContaining(t.replace(/padrão|endurecida/, ''))));
+      expect(painel().querySelectorAll('tbody tr')).toHaveLength(5);
+      expect(maximo('Média', 'PRD').value).toBe('5');
+      expect(maximo('Média', 'Review').value).toBe('');
+      expect(maximo('Média', 'Review').placeholder).toBe('só avisa');
+      expect(maximo('Média', 'QA').placeholder).toBe('sem limite');
     });
 
     it('o piso fixo (qa, hml, produção: modo bloqueia, Crítica e Alta em 0) aparece travado; review é livre', async () => {
       await montar();
       await abrirAba('Política');
 
-      for (const amb of ['qa', 'hml', 'producao']) {
-        expect(entrada(`Crítica em ${amb}`).disabled).toBe(true);
-        expect(entrada(`Alta em ${amb}`).disabled).toBe(true);
-        expect((entrada(`Modo em ${amb}`) as unknown as HTMLSelectElement).disabled).toBe(true);
-        expect(entrada(`Média em ${amb}`).disabled).toBe(false);
+      for (const amb of ['QA', 'HML', 'PRD']) {
+        expect(maximo('Crítica', amb)).toBeNull();
+        expect(maximo('Alta', amb)).toBeNull();
+        expect(maximo('Média', amb).disabled).toBe(false);
       }
-      expect(entrada('Crítica em review').disabled).toBe(false);
-      expect((entrada('Modo em review') as unknown as HTMLSelectElement).disabled).toBe(false);
+      expect(maximo('Crítica', 'Review').disabled).toBe(true);
+      await bloquearReview();
+      expect(maximo('Crítica', 'Review').disabled).toBe(false);
     });
 
     it('salva os limites digitados (vazio = null) e o modo', async () => {
       await montar();
       await abrirAba('Política');
 
-      digitar(entrada('Média em hml'), '3');
+      digitar(maximo('Média', 'HML'), '3');
       await estavel();
-      botao('Salvar hml', painel())!.click();
-      await estavel();
+      await salvar('Salvar política');
 
       expect(api['alterarPolitica']).toHaveBeenCalledWith('a1', 'hml', { critica: 0, alta: 0, media: 3, baixa: null, modo: 'bloqueia' });
     });
@@ -126,11 +131,10 @@ describe('[A1] AplicacaoDetalhePage — abas Política de segurança e Pessoas e
       await montar();
       await abrirAba('Política');
 
-      digitar(entrada('Crítica em review'), '1');
-      escolher(entrada('Modo em review') as unknown as HTMLSelectElement, 'bloqueia');
+      await bloquearReview();
+      digitar(maximo('Crítica', 'Review'), '1');
       await estavel();
-      botao('Salvar review', painel())!.click();
-      await estavel();
+      await salvar('Salvar política');
 
       expect(api['alterarPolitica']).toHaveBeenCalledWith('a1', 'review', { critica: 1, alta: null, media: null, baixa: null, modo: 'bloqueia' });
     });
@@ -140,10 +144,10 @@ describe('[A1] AplicacaoDetalhePage — abas Política de segurança e Pessoas e
       api['alterarPolitica'].mockRejectedValue(erroDaApi('politica.limite-negativo'));
       await abrirAba('Política');
 
-      digitar(entrada('Baixa em review'), '-1');
+      await bloquearReview();
+      digitar(maximo('Baixa', 'Review'), '-1');
       await estavel();
-      botao('Salvar review', painel())!.click();
-      await estavel();
+      await salvar('Salvar política');
 
       expect(painel().querySelector('[role=alert]')?.textContent).toContain('negativo');
     });
@@ -153,10 +157,9 @@ describe('[A1] AplicacaoDetalhePage — abas Política de segurança e Pessoas e
       api['alterarPolitica'].mockRejectedValue(erroDaApi('politica.abaixo-do-minimo'));
       await abrirAba('Política');
 
-      digitar(entrada('Média em qa'), '2');
+      digitar(maximo('Média', 'QA'), '2');
       await estavel();
-      botao('Salvar qa', painel())!.click();
-      await estavel();
+      await salvar('Salvar política');
 
       expect(painel().querySelector('[role=alert]')?.textContent).toContain('mínimo');
     });
@@ -165,9 +168,9 @@ describe('[A1] AplicacaoDetalhePage — abas Política de segurança e Pessoas e
       await montar(false);
       await abrirAba('Política');
 
-      expect(botao(/^Salvar/, painel())).toBeUndefined();
-      expect(entrada('Média em review').disabled).toBe(true);
-      expect(entrada('Média em review').value).toBe('');
+      expect(botao(/Salvar política/, raiz)).toBeUndefined();
+      expect(maximo('Média', 'Review').disabled).toBe(true);
+      expect(maximo('Média', 'Review').value).toBe('');
     });
   });
 
@@ -177,20 +180,21 @@ describe('[A1] AplicacaoDetalhePage — abas Política de segurança e Pessoas e
       await abrirAba('Pessoas');
 
       const cabecalho = Array.from(painel().querySelectorAll('thead th')).map((t) => t.textContent?.trim());
-      expect(cabecalho).toEqual(['Pessoa', 'analista', 'membro', 'aprovador técnico', 'aprovador negócio', 'publicador']);
+      expect(cabecalho).toEqual(['Pessoa', 'Analista', 'Membro', 'Aprovador técnico', 'Aprovador de negócio', 'Publicador', 'Tirar']);
       expect(painel().querySelectorAll('tbody tr')).toHaveLength(2);
       expect(painel().textContent).toContain('Ana Souza');
-      expect(entrada('Ana Souza: analista').checked).toBe(true);
-      expect(entrada('Ana Souza: membro').checked).toBe(false);
-      expect(entrada('Beto Lima: aprovador técnico').checked).toBe(true);
+      expect(entrada('Ana Souza: Analista').checked).toBe(true);
+      expect(entrada('Ana Souza: Membro').checked).toBe(false);
+      expect(entrada('Beto Lima: Aprovador técnico').checked).toBe(true);
     });
 
     it('desmarcar um papel desvincula pelo id do vínculo', async () => {
       await montar();
       await abrirAba('Pessoas');
 
-      entrada('Ana Souza: publicador').click();
+      entrada('Ana Souza: Publicador').click();
       await estavel();
+      await salvar('Salvar papéis');
 
       expect(api['desvincularPapel']).toHaveBeenCalledWith('a1', 'pp2');
     });
@@ -199,60 +203,52 @@ describe('[A1] AplicacaoDetalhePage — abas Política de segurança e Pessoas e
       await montar();
       await abrirAba('Pessoas');
 
-      entrada('Beto Lima: membro').click();
+      entrada('Beto Lima: Membro').click();
       await estavel();
+      await salvar('Salvar papéis');
 
       expect(api['vincularPapel']).toHaveBeenCalledWith('a1', { usuario: 's2', papel: 'membro' });
     });
 
-    it('"Adicionar pessoa" busca em Pessoa e vincula o papel escolhido', async () => {
-      await montar();
+    const adicionarCaio = async () => {
       await abrirAba('Pessoas');
-      botao('Adicionar pessoa', painel())!.click();
+      botao('Adicionar pessoa', raiz)!.click();
       await estavel();
-
       const busca = document.querySelector('[role=dialog] input[type=search]') as HTMLInputElement;
       digitar(busca, 'cai');
       busca.dispatchEvent(new Event('change', { bubbles: true }));
       await estavel();
-      expect(api['buscarPessoas']).toHaveBeenCalledWith('cai');
-
       botao(/Caio Prado/)!.click();
       await estavel();
-      escolher(document.querySelector('[role=dialog] select') as HTMLSelectElement, 'aprovador-negocio');
-      botao('Vincular')!.click();
-      await estavel();
+    };
 
-      expect(api['vincularPapel']).toHaveBeenCalledWith('a1', { usuario: 's3', papel: 'aprovador-negocio' });
+    it('"Adicionar pessoa" busca em Pessoa, entra como Membro e só vincula ao salvar', async () => {
+      await montar();
+      await adicionarCaio();
+      expect(api['buscarPessoas']).toHaveBeenCalledWith('cai');
       expect(document.querySelector('[role=dialog]')).toBeNull();
+      expect(api['vincularPapel']).not.toHaveBeenCalled();
+
+      await salvar('Salvar papéis');
+
+      expect(api['vincularPapel']).toHaveBeenCalledWith('a1', { usuario: 's3', papel: 'membro' });
     });
 
-    it('pessoa que nunca entrou: mostra o erro da API na gaveta e a mantém aberta', async () => {
+    it('pessoa que nunca entrou: mostra o erro da API na aba', async () => {
       await montar();
       api['vincularPapel'].mockRejectedValue(erroDaApi('papel.pessoa-desconhecida'));
-      await abrirAba('Pessoas');
-      botao('Adicionar pessoa', painel())!.click();
-      await estavel();
-      const busca = document.querySelector('[role=dialog] input[type=search]') as HTMLInputElement;
-      digitar(busca, 'cai');
-      busca.dispatchEvent(new Event('change', { bubbles: true }));
-      await estavel();
-      botao(/Caio Prado/)!.click();
-      await estavel();
+      await adicionarCaio();
+      await salvar('Salvar papéis');
 
-      botao('Vincular')!.click();
-      await estavel();
-
-      expect(document.querySelector('[role=dialog] [role=alert]')?.textContent).toContain('nunca entrou');
-      expect(document.querySelector('[role=dialog]')).not.toBeNull();
+      expect(painel().querySelector('[role=alert]')?.textContent).toContain('nunca entrou');
     });
 
     it('sem permissão: sem Adicionar pessoa e caixas travadas (critério 18)', async () => {
       await montar(false);
       await abrirAba('Pessoas');
 
-      expect(botao('Adicionar pessoa', painel())).toBeUndefined();
-      expect(entrada('Ana Souza: analista').disabled).toBe(true);
+      expect(botao('Adicionar pessoa', raiz)).toBeUndefined();
+      expect(painel().querySelector('input[type=checkbox]')).toBeNull();
     });
   });
 });

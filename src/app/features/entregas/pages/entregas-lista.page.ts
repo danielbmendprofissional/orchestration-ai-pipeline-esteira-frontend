@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideLayers, lucideLayoutGrid, lucideList, lucidePlus, lucideSearch, lucideTriangleAlert } from '@ng-icons/lucide';
 import { FeatureFlagsService } from '../../../core/config/feature-flags.service';
 import { AuditoriaPaginacaoComponent } from '../../auditoria/components/auditoria-paginacao.component';
 import { FiltroAplicacoesComponent } from '../../fatias/components/filtro-aplicacoes.component';
@@ -23,9 +24,6 @@ const ABAS: { id: GrupoDeEntrega; rotulo: string }[] = [
   { id: 'todas', rotulo: 'Todas' },
 ];
 
-const CHIP =
-  'inline-flex h-8 items-center gap-1.5 rounded-full border border-line-strong bg-surface-1 px-3 text-xs font-semibold text-fg-2 hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-fg aria-pressed:border-brand-hover aria-pressed:bg-brand-soft aria-pressed:text-fg';
-
 const MAXIMO_RECENTES = 5;
 const VISOES: { id: VisaoDasEntregas; rotulo: string }[] = [
   { id: 'lista', rotulo: 'Lista' },
@@ -39,19 +37,31 @@ const VISOES: { id: VisaoDasEntregas; rotulo: string }[] = [
 @Component({
   selector: 'est-entregas-lista-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, HlmButtonImports, EntregasListaComponent, HotfixesPedidosComponent, FiltroAplicacoesComponent, AuditoriaPaginacaoComponent, PainelEntregasComponent],
+  encapsulation: ViewEncapsulation.None,
+  styleUrl: '../../../../proto/entregas.css',
+  providers: [provideIcons({ lucideLayers, lucideLayoutGrid, lucideList, lucidePlus, lucideSearch, lucideTriangleAlert })],
+  imports: [RouterLink, NgIcon, EntregasListaComponent, HotfixesPedidosComponent, FiltroAplicacoesComponent, AuditoriaPaginacaoComponent, PainelEntregasComponent],
   template: `
-    <section data-testid="entregas-page" class="flex flex-col gap-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <h1 class="text-3xl font-semibold tracking-tight text-fg">Entregas</h1>
-        <div class="flex flex-wrap items-center gap-2">
-          @if (comHotfixes) {
-            <a hlmBtn variant="outline" data-testid="pedir-hotfix" routerLink="/entregas/pedir-hotfix">Pedir hotfix</a>
-          }
-          @if (temPainelDeFatias) {
-            <a hlmBtn data-testid="escolher-fatias" routerLink="/fatias">Escolher Fatias</a>
-          }
-        </div>
+    <section data-testid="entregas-page" class="pg-entregas">
+      <div class="crumb"><ng-icon class="i" name="lucideLayers" size="16" aria-hidden="true" />Entregas</div>
+      <div class="topo">
+        <h1>Entregas</h1>
+        @if (comPainel) {
+          <div role="group" aria-label="Visão das Entregas" class="alterna">
+            @for (v of visoes; track v.id) {
+              <button type="button" data-testid="visao" [class.on]="visao() === v.id" [attr.aria-pressed]="visao() === v.id" (click)="irParaVisao(v.id)"><ng-icon class="i" [name]="v.id === 'lista' ? 'lucideList' : 'lucideLayoutGrid'" size="16" aria-hidden="true" />{{ v.rotulo }}</button>
+            }
+          </div>
+        }
+        @if (comHotfixes) {
+          <a class="btn g" data-testid="pedir-hotfix" routerLink="/entregas/pedir-hotfix" title="O hotfix nasce de um pedido: a Esteira cria a issue e a Entrega só abre depois da MR na main"><ng-icon class="i" name="lucideTriangleAlert" size="16" aria-hidden="true" />Pedir hotfix</a>
+        }
+        @if (comAbertura) {
+          <a class="btn" [class]="temPainelDeFatias ? 'g' : 'p'" data-testid="abrir-entrega" routerLink="/entregas/abrir"><ng-icon class="i" name="lucidePlus" size="16" aria-hidden="true" />Abrir Entrega</a>
+        }
+        @if (temPainelDeFatias) {
+          <a class="btn p" data-testid="escolher-fatias" routerLink="/fatias" title="A Entrega nasce da seleção de Fatias Prontas para Entrega"><ng-icon class="i" name="lucideLayers" size="16" aria-hidden="true" />Escolher Fatias</a>
+        }
       </div>
 
       @if (comHotfixes) {
@@ -67,26 +77,10 @@ const VISOES: { id: VisaoDasEntregas; rotulo: string }[] = [
         />
       }
 
-      @if (comPainel) {
-        <div role="group" aria-label="Visão das Entregas" class="flex items-center gap-2">
-          @for (v of visoes; track v.id) {
-            <button type="button" data-testid="visao" [class]="chip" [attr.aria-pressed]="visao() === v.id" (click)="irParaVisao(v.id)">{{ v.rotulo }}</button>
-          }
-        </div>
-      }
-
-      @if (visao() === 'lista') {
-      <div role="group" aria-label="Situação da Entrega" class="flex flex-wrap items-center gap-2">
-        @for (a of abas; track a.id) {
-          <button type="button" data-testid="aba" [class]="chip" [attr.aria-pressed]="entregas.grupo() === a.id" (click)="ir({ grupo: a.id })">
-            {{ a.rotulo }}
-            @if (entregas.contagens(); as c) { <span class="font-mono font-normal text-fg-muted">{{ c[a.id] }}</span> }
-          </button>
+      <div role="search" aria-label="Filtros das Entregas" class="filtrobar">
+        @if (visao() === 'lista') {
+          <label class="campo"><ng-icon class="i" name="lucideSearch" size="16" aria-hidden="true" /><input type="search" aria-label="Buscar Entrega" placeholder="Buscar por nome, Fatia ou versão" [value]="entregas.consulta().busca" (change)="ir({ busca: $any($event.target).value.trim() })" /></label>
         }
-      </div>
-      }
-
-      <div role="search" aria-label="Filtros das Entregas" class="flex flex-wrap items-center gap-2">
         <est-filtro-aplicacoes
           [aplicacoes]="entregas.aplicacoes()"
           [selecionadas]="entregas.consulta().aplicacaoIds"
@@ -94,17 +88,17 @@ const VISOES: { id: VisaoDasEntregas; rotulo: string }[] = [
           (mudou)="escolherAplicacoes($event)"
         />
         @if (visao() === 'lista') {
-        <input
-          type="search"
-          class="h-9 min-w-56 rounded-lg border border-line-strong bg-surface-1 px-3 text-sm text-fg placeholder:text-fg-dim focus-visible:border-brand-hover focus-visible:shadow-focus focus-visible:outline-none"
-          aria-label="Buscar Entrega"
-          placeholder="Nome, Fatia ou versão"
-          [value]="entregas.consulta().busca"
-          (change)="ir({ busca: $any($event.target).value.trim() })"
-        />
+          <div role="group" aria-label="Situação da Entrega" class="abas">
+            @for (a of abas; track a.id) {
+              <button type="button" data-testid="aba" class="f" [class.on]="entregas.grupo() === a.id" [attr.aria-pressed]="entregas.grupo() === a.id" (click)="ir({ grupo: a.id })">
+                {{ a.rotulo }}
+                @if (entregas.contagens(); as c) { <span class="n">{{ c[a.id] }}</span> }
+              </button>
+            }
+          </div>
         }
         @if (comFiltro()) {
-          <button hlmBtn type="button" size="sm" variant="ghost" data-testid="limpar-filtros" (click)="ir({ busca: '', aplicacaoIds: [] })">Limpar filtros</button>
+          <button type="button" class="btn g sm" data-testid="limpar-filtros" (click)="ir({ busca: '', aplicacaoIds: [] })">Limpar filtros</button>
         }
         @if (entregas.falhouAplicacoes()) {
           <span role="alert" data-testid="aplicacoes-falhou" class="text-sm text-bad-fg">Não foi possível carregar as Aplicações.</span>
@@ -112,27 +106,29 @@ const VISOES: { id: VisaoDasEntregas; rotulo: string }[] = [
       </div>
 
       @if (visao() === 'lista') {
-      <est-entregas-lista
-        [itens]="entregas.itens()"
-        [grupo]="entregas.grupo()"
-        [carregando]="entregas.carregando()"
-        [falhou]="entregas.falhou()"
-        [vazio]="entregas.vazio()"
-        [comFiltro]="entregas.comFiltro()"
-        (tentarDeNovo)="entregas.carregar()"
-      />
-
-      <est-auditoria-paginacao
-        [pagina]="entregas.consulta().pagina"
-        [totalPaginas]="entregas.totalPaginas()"
-        [total]="entregas.total()"
-        [tamanho]="tamanho"
-        (irPara)="ir({ pagina: $event })"
-      />
+        <est-entregas-lista
+          [itens]="entregas.itens()"
+          [grupo]="entregas.grupo()"
+          [carregando]="entregas.carregando()"
+          [falhou]="entregas.falhou()"
+          [vazio]="entregas.vazio()"
+          [comFiltro]="entregas.comFiltro()"
+          (tentarDeNovo)="entregas.carregar()"
+        />
+        <div class="pagl-w">
+          <est-auditoria-paginacao
+            [pagina]="entregas.consulta().pagina"
+            [totalPaginas]="entregas.totalPaginas()"
+            [total]="entregas.total()"
+            [tamanho]="tamanho"
+            (irPara)="ir({ pagina: $event })"
+          />
+        </div>
       } @else {
         <est-painel-entregas [estado]="painel.estado()" [dados]="painel.dados()" (atualizar)="recarregarPainel()" (tentarDeNovo)="recarregarPainel()" />
       }
     </section>
+  
   `,
 })
 export class EntregasListaPage {
@@ -143,6 +139,8 @@ export class EntregasListaPage {
   protected readonly temPainelDeFatias = this.flags.isEnabled('P1');
   /** X2: sem a flag não há alternância, e `?visao=painel` cai na Lista. */
   protected readonly comPainel = this.flags.isEnabled('X2');
+  /** E1a: o menu não tem "Abrir Entrega"; o botão é daqui. Quem pode abrir em cada Aplicação a tela da Abertura diz (API). */
+  protected readonly comAbertura = this.flags.isEnabled('E1a');
   protected readonly visao = signal<VisaoDasEntregas>('lista');
   /** E3c: sem a flag não há pedido de leitura nem bloco. */
   protected readonly comHotfixes = this.flags.isEnabled('E3c');
@@ -154,7 +152,6 @@ export class EntregasListaPage {
   });
   protected readonly abas = ABAS;
   protected readonly visoes = VISOES;
-  protected readonly chip = CHIP;
   protected readonly tamanho = TAMANHO_DA_PAGINA_DE_ENTREGAS;
   /** Aplicações escolhidas há pouco, só nesta visita (nada no navegador). */
   protected readonly recentes = signal<string[]>([]);

@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, OnInit, input, output, signal } from '@angular/core';
-import { HlmButtonImports } from '@spartan-ng/helm/button';
 import type { ResultadoComando } from '../aplicacoes.service';
 import type { ProjetoGitLabItem } from '../aplicacoes.tipos';
 
@@ -12,9 +11,8 @@ type Workspace = { projetoGitLabId?: number | string; caminho?: string } | null 
 @Component({
   selector: 'est-workspace-campo',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [HlmButtonImports],
   template: `
-    <div class="mt-6 max-w-md" data-testid="workspace-campo">
+    <div class="mb-6 max-w-md" data-testid="workspace-campo">
       <h2 class="text-sm font-medium text-fg">Workspace</h2>
       <p class="mt-1 text-sm text-fg-muted" data-testid="workspace-atual">
         @if (workspace()?.caminho; as caminho) { {{ caminho }} } @else { Sem workspace }
@@ -25,7 +23,7 @@ type Workspace = { projetoGitLabId?: number | string; caminho?: string } | null 
         <select
           id="workspace-select"
           data-testid="workspace-select"
-          class="mt-1 block w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm"
+          class="sel mt-1 block w-full"
           [attr.aria-describedby]="erro() ? 'workspace-erro' : null"
           [attr.aria-invalid]="erro() ? 'true' : null"
           (change)="escolhido.set($any($event.target).value)"
@@ -39,11 +37,11 @@ type Workspace = { projetoGitLabId?: number | string; caminho?: string } | null 
           <p id="workspace-erro" data-testid="workspace-erro" class="mt-2 text-sm text-destructive" role="alert">{{ mensagem }}</p>
         }
         <div class="mt-3 flex gap-2">
-          <button hlmBtn type="button" data-testid="workspace-salvar" [disabled]="enviando() || escolhido() === ''" (click)="salvar()">
+          <button class="btn p" type="button" data-testid="workspace-salvar" [disabled]="enviando() || escolhido() === ''" (click)="salvar()">
             Salvar workspace
           </button>
           @if (workspace()) {
-            <button hlmBtn variant="outline" type="button" data-testid="workspace-limpar" [disabled]="enviando()" (click)="limpar()">
+            <button class="btn g" type="button" data-testid="workspace-limpar" [disabled]="enviando()" (click)="limpar()">
               Limpar
             </button>
           }

@@ -132,7 +132,7 @@ test.describe('@X1 Auditoria', () => {
 
     await expect(page).toHaveURL(new RegExp(`/auditoria\\?objeto=${ENTREGA_ID}$`));
     await expect(page.getByTestId('registro')).toHaveCount(1);
-    await expect(page.getByTestId('chip-objeto')).toContainText(`Só ${ENTREGA_ID}`);
+    await expect(page.getByTestId('chip-objeto')).toContainText(`Só ${ENTREGA_ID.slice(0, 8)}`);
     await semViolacoes(page);
 
     await page.getByRole('button', { name: /Tirar o filtro do objeto/ }).click();

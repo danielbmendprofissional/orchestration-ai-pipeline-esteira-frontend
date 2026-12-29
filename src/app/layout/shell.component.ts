@@ -24,21 +24,15 @@ import { itensDeMenu } from './menu';
       (click)="irParaConteudo($event, conteudo)"
       >Pular para o conteúdo</a
     >
-    <div class="grid min-h-dvh grid-cols-1 md:grid-cols-[4rem_minmax(0,1fr)] rail:grid-cols-[15rem_minmax(0,1fr)]">
-      <est-menu-lateral [itens]="itens()" [contadores]="contadores()" />
-      <div class="flex min-w-0 flex-col">
+    <div class="grid min-h-dvh grid-cols-1 grid-rows-[auto_1fr] md:grid-rows-none md:grid-cols-[4rem_minmax(0,1fr)] rail:grid-cols-[15rem_minmax(0,1fr)]">
+      <est-menu-lateral [itens]="itens()" [contadores]="contadores()">
         @if (auth.usuario(); as usuario) {
-          <est-cabecalho [ambiente]="ambiente" [usuario]="usuario" (sair)="auth.sair()" />
+          <est-cabecalho class="mt-auto max-md:mt-0" [ambiente]="ambiente" [usuario]="usuario" (sair)="auth.sair()" />
         }
-        <main
-          #conteudo
-          id="conteudo"
-          tabindex="-1"
-          class="mx-auto w-full max-w-content min-w-0 flex-1 px-4 py-6 outline-none md:px-6"
-        >
-          <router-outlet />
-        </main>
-      </div>
+      </est-menu-lateral>
+      <main #conteudo id="conteudo" tabindex="-1" class="conteudo outline-none">
+        <router-outlet />
+      </main>
     </div>
   `,
 })

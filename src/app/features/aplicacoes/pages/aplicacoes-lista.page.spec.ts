@@ -55,13 +55,13 @@ describe('[A1] AplicacoesListaPage', () => {
     await montar(true);
 
     expect(raiz.querySelector('h1')?.textContent).toContain('Aplicações');
-    const linhas = raiz.querySelectorAll('tbody tr');
+    const linhas = raiz.querySelectorAll('.apl');
     expect(linhas).toHaveLength(2);
     expect(linhas[0].textContent).toContain('Valuto');
     expect(linhas[0].textContent).toContain('VLT');
     expect(linhas[0].textContent).toContain('valuto');
     expect(linhas[0].textContent).toContain('3');
-    expect(linhas[0].querySelector('a')?.getAttribute('href')).toBe('/aplicacoes/a1');
+    expect(linhas[0].getAttribute('href')).toBe('/aplicacoes/a1');
   });
 
   it('mostra "Nova aplicação" só quando a API diz que pode criar (critério 18)', async () => {
@@ -135,7 +135,7 @@ describe('[A1] AplicacoesListaPage', () => {
   it('pagina: "Próxima" pede a página 2', async () => {
     await montar(true, [valuto], { total: 25, totalPaginas: 2 });
 
-    botao('Próxima', raiz)!.click();
+    raiz.querySelector<HTMLButtonElement>('[aria-label="Próxima página"]')!.click();
     await estavel();
 
     expect(api.listar).toHaveBeenLastCalledWith(expect.anything(), { pagina: 2, tamanho: 20 });

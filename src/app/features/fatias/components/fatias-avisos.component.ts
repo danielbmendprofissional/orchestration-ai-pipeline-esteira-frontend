@@ -17,9 +17,10 @@ import type { AvisoDoPainel } from '../fatias.tipos';
           <li
             data-testid="aviso"
             [attr.data-codigo]="a.codigo"
-            class="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-run-line bg-run-soft px-3.5 py-2.5 text-sm text-fg-2"
+            class="faixa run !mb-0"
           >
-            <ng-icon name="lucideTriangleAlert" size="16" class="text-run-fg" aria-hidden="true" />
+            <ng-icon name="lucideTriangleAlert" size="16" class="mt-0.5 shrink-0" aria-hidden="true" />
+            <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             <strong class="font-semibold text-fg">{{ a.aplicacao }}</strong>
             <span>{{ a.mensagem }}</span>
             @if (a.codigo === 'painel.sem-workspace') {
@@ -28,12 +29,13 @@ import type { AvisoDoPainel } from '../fatias.tipos';
             @if (a.codigo === 'gitlab.indisponivel' || a.codigo === 'painel.indisponivel') {
               <button
                 type="button"
-                class="inline-flex h-7 items-center rounded-md border border-line-strong bg-surface-2 px-2.5 text-2xs font-semibold text-fg shadow-edge hover:bg-surface-3 focus-visible:border-brand-hover focus-visible:shadow-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45"
+                class="btn g sm"
                 [disabled]="carregando()"
                 [attr.aria-label]="'Tentar de novo: ' + a.aplicacao"
                 (click)="tentarDeNovo.emit()"
               >Tentar de novo</button>
             }
+            </div>
           </li>
         }
       </ul>

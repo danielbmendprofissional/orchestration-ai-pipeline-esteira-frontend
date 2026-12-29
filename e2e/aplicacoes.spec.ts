@@ -100,7 +100,7 @@ async function semViolacoes(page: Page) {
 }
 
 test.describe('cadastro de Aplicação (A1)', () => {
-  test('MOR cadastra projetos, dependência e destinos, e as 5 abas passam no axe', { tag: '@A1' }, async ({ page }) => {
+  test('MOR cadastra projetos, dependência e destinos, e as abas passam no axe', { tag: '@A1' }, async ({ page }) => {
     await comSessao(page);
     await comCadastro(page, TODAS(true));
 
@@ -118,20 +118,26 @@ test.describe('cadastro de Aplicação (A1)', () => {
     await page.getByLabel('Selecionar valuto/api').check();
     await page.getByLabel('Selecionar valuto/web').check();
     await semViolacoes(page);
-    await page.getByRole('button', { name: 'Cadastrar selecionados' }).click();
+    await page.getByRole('button', { name: 'Adicionar 2 projetos' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByRole('tabpanel').filter({ hasText: 'valuto/web' })).toBeVisible();
 
+    await page.getByRole('cell', { name: 'valuto/web' }).click();
     await page.getByLabel('valuto/web depende de valuto/api').check();
+    await semViolacoes(page);
+    await page.getByRole('button', { name: 'Salvar projeto' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.getByRole('cell', { name: 'valuto/web' }).click();
     await expect(page.getByLabel('valuto/web depende de valuto/api')).toBeChecked();
+    await page.getByRole('button', { name: 'Cancelar' }).click();
     await semViolacoes(page);
 
     await aba(page, 'Ambientes e destinos').click();
     for (const nome of ['cluster-a', 'cluster-b']) {
       await page.getByRole('button', { name: 'Adicionar destino de valuto/api em hml' }).click();
-      await page.getByLabel('Nome do destino').fill(nome);
-      await page.getByLabel('Chave 1').fill('KUBE_CONTEXT');
-      await page.getByLabel('Valor 1').fill(`ctx-${nome}`);
+      await page.getByRole('textbox', { name: 'Nome', exact: true }).fill(nome);
+      await page.getByLabel('Chave 1', { exact: true }).fill('KUBE_CONTEXT');
+      await page.getByLabel('Valor 1', { exact: true }).fill(`ctx-${nome}`);
       await page.getByRole('button', { name: 'Salvar destino' }).click();
       await expect(page.getByRole('dialog')).toHaveCount(0);
     }
@@ -140,10 +146,12 @@ test.describe('cadastro de Aplicação (A1)', () => {
     await semViolacoes(page);
 
     await aba(page, 'Política de segurança').click();
-    await page.getByLabel('Média em review').fill('5');
-    await page.getByRole('button', { name: 'Salvar review' }).click();
-    await expect(page.getByLabel('Média em review')).toHaveValue('5');
-    await expect(page.getByLabel('Crítica em qa')).toBeDisabled();
+    await page.getByRole('button', { name: 'Bloqueia', exact: true }).click();
+    await page.getByLabel('Máximo de Média sem exceção em Review').fill('5');
+    await page.getByRole('button', { name: 'Salvar política' }).click();
+    await expect(page.getByRole('button', { name: 'Salvar política' })).toBeDisabled();
+    await expect(page.getByLabel('Máximo de Média sem exceção em Review')).toHaveValue('5');
+    await expect(page.getByLabel('Máximo de Crítica sem exceção em QA')).toHaveCount(0);
     await semViolacoes(page);
 
     await aba(page, 'Pessoas e papéis').click();
@@ -151,11 +159,11 @@ test.describe('cadastro de Aplicação (A1)', () => {
     await page.getByLabel('Buscar pessoa').fill('ana');
     await page.getByLabel('Buscar pessoa').press('Enter');
     await page.getByRole('button', { name: /Ana Souza/ }).click();
-    await page.getByLabel('Papel').selectOption('aprovador-tecnico');
-    await semViolacoes(page);
-    await page.getByRole('button', { name: 'Vincular' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(page.getByLabel('Ana Souza: aprovador técnico')).toBeChecked();
+    await semViolacoes(page);
+    await page.getByRole('button', { name: 'Salvar papéis' }).click();
+    await expect(page.getByRole('button', { name: 'Salvar papéis' })).toBeDisabled();
+    await expect(page.getByLabel('Ana Souza: Membro')).toBeChecked();
     await semViolacoes(page);
   });
 
@@ -168,7 +176,7 @@ test.describe('cadastro de Aplicação (A1)', () => {
     await expect(page.getByRole('button', { name: 'Nova aplicação' })).toHaveCount(0);
 
     await page.getByRole('link', { name: 'Valuto' }).click();
-    await expect(page.getByText('Somente leitura.')).toBeVisible();
+    await expect(page.getByText(/Somente leitura/).first()).toBeVisible();
     await expect(page.getByRole('button', { name: 'Editar aplicação' })).toHaveCount(0);
     await aba(page, 'Projetos').click();
     await expect(page.getByRole('button', { name: 'Adicionar projetos' })).toHaveCount(0);
@@ -189,6 +197,6 @@ test.describe('cadastro de Aplicação (A1)', () => {
     await aba(page, 'Pessoas e papéis').click();
     await expect(page.getByRole('button', { name: 'Adicionar pessoa' })).toHaveCount(0);
     await aba(page, 'Política de segurança').click();
-    await expect(page.getByRole('button', { name: 'Salvar review' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Salvar política' })).toHaveCount(0);
   });
 });

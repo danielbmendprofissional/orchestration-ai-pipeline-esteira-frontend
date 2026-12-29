@@ -1,15 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, effect, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCheck, lucideChevronRight, lucideClock, lucideHistory, lucideRefreshCw, lucideServer, lucideTriangleAlert, lucideX } from '@ng-icons/lucide';
+import { lucideCheck, lucideChevronRight, lucideClock, lucideServer, lucideTriangleAlert, lucideX } from '@ng-icons/lucide';
 import { BrnDialogState } from '@spartan-ng/brain/dialog';
-import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmSheetImports } from '@spartan-ng/helm/sheet';
-import { classeDaSeveridade, rotuloDaSeveridade } from '../../entregas/analises.apresentacao';
+import { rotuloDaSeveridade } from '../../entregas/analises.apresentacao';
 import { nomeDaEtapa } from '../../entregas/entregas.apresentacao';
 import { dataEHoraDe } from '../../auditoria/auditoria.apresentacao';
 import {
-  AMBIENTES, MOTIVO_MINIMO_DA_DECISAO, estadoDaExcecao, linkDaAuditoria, linkDaEtapa, rotuloDoTipo, textoDaValidade, type AcoesDaExcecao,
+  AMBIENTES, CLASSE_DO_TOM, classeDaPilula, iniciais, MOTIVO_MINIMO_DA_DECISAO, dataBr, estadoDaExcecao, linkDaAuditoria, linkDaEtapa, rotuloDoTipo, textoDaValidade, type AcoesDaExcecao,
 } from '../excecoes.apresentacao';
 import type { ExcecaoDetalhe } from '../excecoes.tipos';
 import { ExcecaoEstadoComponent } from './excecao-estado.component';
@@ -33,180 +32,154 @@ const MOTIVO_DA_DECISAO: Record<string, string> = { reprovada: 'Motivo da reprov
 @Component({
   selector: 'est-excecao-gaveta',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIcon, RouterLink, HlmSheetImports, HlmButtonImports, ExcecaoEstadoComponent],
-  providers: [provideIcons({ lucideCheck, lucideChevronRight, lucideClock, lucideHistory, lucideRefreshCw, lucideServer, lucideTriangleAlert, lucideX })],
+  encapsulation: ViewEncapsulation.None,
+  styleUrl: '../../../../proto/excecoes.css',
+  imports: [NgIcon, RouterLink, HlmSheetImports, ExcecaoEstadoComponent],
+  providers: [provideIcons({ lucideCheck, lucideChevronRight, lucideClock, lucideServer, lucideTriangleAlert, lucideX })],
   template: `
     <hlm-sheet side="right" [state]="aberta() ? 'open' : 'closed'" (stateChanged)="aoMudarEstado($event)">
-      <hlm-sheet-content *hlmSheetPortal [showCloseButton]="false" class="w-full gap-0 border-line bg-surface-1 p-0 shadow-drawer sm:max-w-[36rem]">
-        <div data-testid="gaveta" class="flex h-full min-h-0 flex-col">
-          <header class="flex items-start justify-between gap-3 border-b border-line px-6 py-5">
-            <div class="flex min-w-0 flex-col gap-2">
+      <hlm-sheet-content *hlmSheetPortal [showCloseButton]="false" class="gap-0 border-line bg-surface-1 p-0 shadow-drawer data-[side=right]:w-[min(540px,100%)] data-[side=right]:sm:max-w-none">
+        <div data-testid="gaveta" class="gaveta exc-gav">
+          <div class="dh">
+            <div>
               @if (detalhe(); as d) {
                 <est-excecao-estado [estado]="estado()" />
-                <h2 hlmSheetTitle data-testid="titulo" class="text-xl leading-snug font-semibold text-fg break-words [overflow-wrap:anywhere]">{{ d.achadoTitulo }}</h2>
+                <h2 hlmSheetTitle data-testid="titulo" class="break-words">{{ d.achadoTitulo }}</h2>
               } @else {
-                <h2 hlmSheetTitle class="text-xl font-semibold text-fg">Exceção</h2>
+                <h2 hlmSheetTitle>Exceção</h2>
               }
               <p hlmSheetDescription class="sr-only">Achado, prazo, quem pediu e decidiu, motivo e onde o achado aparece.</p>
             </div>
-            <button hlmBtn type="button" variant="ghost" size="icon-sm" data-testid="gaveta-fechar" aria-label="Fechar" (click)="fechar.emit()">
-              <ng-icon name="lucideX" size="16" aria-hidden="true" />
+            <button type="button" class="x" data-testid="gaveta-fechar" aria-label="Fechar" (click)="fechar.emit()">
+              <ng-icon class="i" name="lucideX" size="16" aria-hidden="true" />
             </button>
-          </header>
+          </div>
 
-          <div class="min-h-0 flex-1 overflow-y-auto px-6 py-5">
-            @if (carregando()) {
-              <p role="status" class="text-sm text-fg-muted">Carregando a exceção…</p>
-            } @else if (naoEncontrado()) {
-              <p data-testid="nao-encontrada" role="alert" class="rounded-lg border border-line bg-surface-2 px-3.5 py-2.5 text-sm text-fg-2">
-                Exceção não encontrada ou sem acesso.
-              </p>
-            } @else if (falhou()) {
-              <div role="alert" class="flex flex-wrap items-center gap-3 rounded-lg border border-bad-line bg-bad-soft px-3.5 py-2.5 text-sm text-fg-2">
-                <span>Não foi possível carregar esta exceção.</span>
-                <button hlmBtn type="button" variant="outline" size="sm" data-testid="tentar-de-novo" (click)="tentarDeNovo.emit()">Tentar de novo</button>
-              </div>
-            } @else if (detalhe(); as d) {
-              <dl class="grid grid-cols-[6.5rem_1fr] gap-x-3 gap-y-2 text-sm">
-                <dt class="text-fg-muted">Achado</dt>
-                <dd class="min-w-0 text-fg break-words [overflow-wrap:anywhere]">
-                  <span class="mr-1.5 font-semibold" [class]="classeSev(d.achadoSeveridade)">{{ rotuloSev(d.achadoSeveridade) }}</span>{{ d.achadoFonte }}
-                  @if (d.achadoRegraId) { · <span class="font-mono text-xs">{{ d.achadoRegraId }}</span> }
-                </dd>
-                <dt class="text-fg-muted">Aplicação</dt>
-                <dd class="min-w-0 text-fg break-words [overflow-wrap:anywhere]">{{ d.aplicacaoNome }}</dd>
-                <dt class="text-fg-muted">Tipo</dt>
-                <dd class="text-fg">{{ tipo() }}</dd>
-                <dt class="text-fg-muted">Vale em</dt>
-                <dd class="flex flex-wrap gap-1">
-                  @for (a of ambientes; track a.id) {
-                    <span
-                      class="rounded-md border px-1.5 py-0.5 text-2xs font-semibold"
-                      [class]="d.ambientes.includes(a.id) ? 'border-ok-line bg-ok-soft text-ok-fg' : 'border-line bg-surface-2 text-fg-dim line-through'"
-                      [attr.title]="a.rotulo + ': ' + (d.ambientes.includes(a.id) ? 'não bloqueia' : 'continua bloqueando')"
-                    >{{ a.rotulo }}</span>
-                  }
-                </dd>
-                <dt class="text-fg-muted">Validade</dt>
-                <dd class="text-fg">{{ validade() }}</dd>
-                <dt class="text-fg-muted">Pedida por</dt>
-                <dd class="min-w-0 text-fg break-words [overflow-wrap:anywhere]">{{ d.pedidaPorNome }} · {{ quando(d.pedidaEm) }}</dd>
-                @if (d.decididaPorNome) {
-                  <dt class="text-fg-muted">{{ quemDecidiu() }}</dt>
-                  <dd class="flex min-w-0 flex-wrap items-center gap-1.5 text-fg break-words [overflow-wrap:anywhere]">
-                    {{ d.decididaPorNome }}@if (d.decididaEm) { · {{ quando(d.decididaEm) }} }
-                    @if (d.autoaprovacao) {
-                      <span class="rounded-full border border-run-line bg-run-soft px-2 py-0.5 text-2xs font-semibold text-run-fg">autoaprovação</span>
-                    }
-                  </dd>
+          @if (carregando()) {
+            <p role="status" class="txt">Carregando a exceção…</p>
+          } @else if (naoEncontrado()) {
+            <p data-testid="nao-encontrada" role="alert" class="faixa cinza">Exceção não encontrada ou sem acesso.</p>
+          } @else if (falhou()) {
+            <div role="alert" class="faixa bad">
+              <span>Não foi possível carregar esta exceção.</span>
+              <button type="button" class="btn g sm" data-testid="tentar-de-novo" (click)="tentarDeNovo.emit()">Tentar de novo</button>
+            </div>
+          } @else if (detalhe(); as d) {
+            <dl class="kv">
+              <dt>Achado</dt>
+              <dd><span [class]="pilula(d.achadoSeveridade)">{{ rotuloSev(d.achadoSeveridade) }}</span><span>{{ d.achadoFonte }}
+                @if (d.achadoRegraId) { · <span class="mono">{{ d.achadoRegraId }}</span> }</span>
+              </dd>
+              <dt>Aplicação</dt>
+              <dd>{{ d.aplicacaoNome }}</dd>
+              <dt>Tipo</dt>
+              <dd>{{ tipo() }}</dd>
+              <dt>Vale em</dt>
+              <dd><span>
+                <span class="ech off" title="Review: a política só avisa">Review</span>
+                @for (a of ambientes; track a.id) {
+                  <span class="ech" [class.off]="!d.ambientes.includes(a.id)" [attr.title]="a.rotulo + ': ' + (d.ambientes.includes(a.id) ? 'não bloqueia' : 'continua bloqueando')">{{ a.rotulo }}</span>
                 }
-              </dl>
-
-              <h3 class="mt-6 mb-2 text-2xs font-semibold text-fg-muted">Motivo</h3>
-              <p data-testid="motivo" class="border-l-2 border-line-strong py-0.5 pl-3.5 text-sm leading-relaxed whitespace-pre-wrap text-fg-2 break-words [overflow-wrap:anywhere]">{{ d.motivo }}</p>
-
-              @if (d.motivoDaDecisao) {
-                <div class="mt-4 flex gap-2.5 rounded-lg border border-run-line bg-run-soft px-3.5 py-2.5 text-sm text-fg-2">
-                  <ng-icon name="lucideTriangleAlert" size="16" class="mt-0.5 shrink-0 text-run-fg" aria-hidden="true" />
-                  <div class="min-w-0">
-                    <span class="block font-semibold text-fg">{{ rotuloDoMotivoDaDecisao() }}</span>
-                    <p class="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{{ d.motivoDaDecisao }}</p>
-                  </div>
-                </div>
+              </span></dd>
+              <dt>Validade</dt>
+              <dd><span [class]="'val ' + validade().classe">{{ validade().texto }}</span></dd>
+              <dt>Pedida por</dt>
+              <dd><span class="av sm" aria-hidden="true">{{ iniciais(d.pedidaPorNome) }}</span>{{ d.pedidaPorNome }} · {{ dia(d.pedidaEm) }}</dd>
+              @if (d.decididaPorNome) {
+                <dt>{{ quemDecidiu() }}</dt>
+                <dd><span class="av sm" aria-hidden="true">{{ iniciais(d.decididaPorNome) }}</span>{{ d.decididaPorNome }}@if (d.decididaEm) { · {{ dia(d.decididaEm) }} }
+                  @if (d.autoaprovacao) { <span class="pill run">autoaprovação</span> }
+                </dd>
               }
+            </dl>
 
-              <h3 class="mt-6 mb-2 flex items-center gap-1.5 text-2xs font-semibold text-fg-muted">
-                <ng-icon name="lucideServer" size="14" aria-hidden="true" />Onde o achado aparece
-              </h3>
-              @if (d.ondeAparece?.length) {
-                <ul class="flex flex-col gap-1.5">
-                  @for (o of d.ondeAparece; track $index) {
-                    <li>
-                      <a
-                        data-testid="onde"
-                        class="flex items-center justify-between gap-3 rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-fg-2 hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-fg"
-                        [routerLink]="linkEtapa(o)"
-                      >
-                        <span class="min-w-0">Etapa <span class="font-semibold text-fg">{{ etapa(o.etapa) }}</span> · {{ quando(o.recebidaEm ?? '') }}</span>
-                        <ng-icon name="lucideChevronRight" size="16" class="shrink-0 text-fg-dim" aria-hidden="true" />
-                      </a>
-                    </li>
-                  }
-                </ul>
-              } @else {
-                <p class="text-sm text-fg-muted">Nenhuma ocorrência recente deste achado.</p>
-              }
+            <h3 class="sub">Motivo</h3>
+            <p data-testid="motivo" class="motivo-box break-words">{{ d.motivo }}</p>
 
-              <a
-                data-testid="ver-auditoria"
-                class="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-fg hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-fg"
-                [routerLink]="auditoria().rota"
-                [queryParams]="auditoria().query"
-              ><ng-icon name="lucideHistory" size="14" aria-hidden="true" />Histórico desta exceção: ver na auditoria</a>
-
-              @if (modo(); as m) {
-                <label class="mt-6 flex flex-col gap-1.5 text-sm">
-                  <span class="font-semibold text-fg">{{ textos[m].rotulo }}</span>
-                  <textarea
-                    data-testid="motivo-campo"
-                    rows="3"
-                    class="w-full rounded-lg border border-line-strong bg-surface-1 px-3 py-2 text-sm text-fg shadow-edge focus-visible:border-brand-hover focus-visible:shadow-focus focus-visible:outline-none"
-                    [placeholder]="textos[m].dica"
-                    [value]="texto()"
-                    (input)="texto.set($any($event.target).value)"
-                  ></textarea>
-                </label>
-              }
-
-              @if (falhouAcao()) {
-                <p role="alert" class="mt-4 rounded-lg border border-bad-line bg-bad-soft px-3.5 py-2.5 text-sm text-fg-2">
-                  Não foi possível concluir a ação. A exceção pode ter mudado de estado; confira abaixo e tente de novo.
-                </p>
-              }
-
-              <div class="mt-8 flex flex-wrap justify-end gap-2">
-                @if (modo(); as m) {
-                  <button hlmBtn type="button" variant="outline" data-testid="motivo-voltar" (click)="voltar()">Voltar</button>
-                  <button
-                    hlmBtn
-                    type="button"
-                    data-testid="motivo-confirmar"
-                    [variant]="textos[m].perigo ? 'destructive' : 'default'"
-                    [disabled]="!motivoValido() || executando()"
-                    [attr.title]="motivoValido() ? null : 'Escreva o motivo (mín. ' + minimo + ' caracteres)'"
-                    (click)="confirmar(m)"
-                  >{{ textos[m].confirmar }}</button>
-                } @else {
-                  @if (acoes().cancelar) {
-                    <button hlmBtn type="button" variant="outline" data-testid="acao-cancelar" class="mr-auto" [disabled]="executando()" (click)="cancelar.emit()">
-                      <ng-icon name="lucideX" size="16" aria-hidden="true" />Cancelar pedido
-                    </button>
-                  }
-                  @if (acoes().revogar) {
-                    <button hlmBtn type="button" variant="outline" data-testid="acao-revogar" class="mr-auto" [disabled]="executando()" (click)="modo.set('revogar')">
-                      <ng-icon name="lucideX" size="16" aria-hidden="true" />Revogar
-                    </button>
-                  }
-                  <button hlmBtn type="button" variant="outline" data-testid="fechar" (click)="fechar.emit()">Fechar</button>
-                  @if (acoes().reprovar) {
-                    <button hlmBtn type="button" variant="outline" data-testid="acao-reprovar" [disabled]="executando()" (click)="modo.set('reprovar')">
-                      <ng-icon name="lucideX" size="16" aria-hidden="true" />Reprovar
-                    </button>
-                  }
-                  @if (acoes().aprovar) {
-                    <button hlmBtn type="button" data-testid="acao-aprovar" [disabled]="executando()" (click)="aprovarClicado()">
-                      <ng-icon name="lucideCheck" size="16" aria-hidden="true" />Aprovar
-                    </button>
-                  }
-                  @if (acoes().renovar) {
-                    <button hlmBtn type="button" data-testid="acao-renovar" [disabled]="executando()" (click)="renovar.emit()">
-                      <ng-icon name="lucideRefreshCw" size="16" aria-hidden="true" />Renovar
-                    </button>
-                  }
-                }
+            @if (d.motivoDaDecisao) {
+              <div class="auto">
+                <ng-icon class="i" [name]="d.autoaprovacao ? 'lucideTriangleAlert' : 'lucideX'" size="16" aria-hidden="true" />
+                <div><strong>{{ rotuloDoMotivoDaDecisao() }}</strong><br />{{ d.motivoDaDecisao }}</div>
               </div>
             }
-          </div>
+
+            <h3 class="sub"><ng-icon class="i" name="lucideServer" size="16" aria-hidden="true" />Onde o achado aparece</h3>
+            @if (d.ondeAparece?.length) {
+              <ul class="ondes">
+                @for (o of d.ondeAparece; track $index) {
+                  <li>
+                    <a data-testid="onde" class="onde" [routerLink]="linkEtapa(o)">
+                      <span style="flex:1;min-width:0">Entrega<span class="sub2">{{ quando(o.recebidaEm ?? '') }}</span></span>
+                      <span class="pill">{{ etapa(o.etapa) }}</span>
+                      <ng-icon class="i" name="lucideChevronRight" size="16" aria-hidden="true" />
+                    </a>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="txt">Nenhuma ocorrência recente deste achado.</p>
+            }
+
+            <a data-testid="ver-auditoria" class="link-aud" [routerLink]="auditoria().rota" [queryParams]="auditoria().query">
+              <ng-icon class="i" name="lucideClock" size="16" aria-hidden="true" />Histórico desta exceção: ver na auditoria
+              <ng-icon class="i" name="lucideChevronRight" size="16" aria-hidden="true" />
+            </a>
+
+            <div class="decisao">
+              @if (modo(); as m) {
+                <label class="fld">
+                  <span>{{ textos[m].rotulo }}</span>
+                  <textarea data-testid="motivo-campo" class="inp" [placeholder]="textos[m].dica" [value]="texto()" (input)="texto.set($any($event.target).value)"></textarea>
+                </label>
+              }
+              @if (falhouAcao()) {
+                <p role="alert" class="faixa bad">Não foi possível concluir a ação. A exceção pode ter mudado de estado; confira abaixo e tente de novo.</p>
+              }
+            </div>
+
+            <div class="acoes dir">
+              @if (modo(); as m) {
+                <button type="button" class="btn g" data-testid="motivo-voltar" (click)="voltar()">Voltar</button>
+                <button
+                  type="button"
+                  data-testid="motivo-confirmar"
+                  [class]="textos[m].perigo ? 'btn d' : 'btn p'"
+                  [disabled]="!motivoValido() || executando()"
+                  [attr.title]="motivoValido() ? null : 'Escreva o motivo (mín. ' + minimo + ' caracteres)'"
+                  (click)="confirmar(m)"
+                >{{ textos[m].confirmar }}</button>
+              } @else {
+                @if (acoes().cancelar) {
+                  <button type="button" class="btn d esq" data-testid="acao-cancelar" [disabled]="executando()" (click)="cancelar.emit()">
+                    <ng-icon class="i" name="lucideX" size="16" aria-hidden="true" />Cancelar pedido
+                  </button>
+                }
+                @if (acoes().revogar) {
+                  <button type="button" class="btn d esq" data-testid="acao-revogar" [disabled]="executando()" (click)="modo.set('revogar')">
+                    <ng-icon class="i" name="lucideX" size="16" aria-hidden="true" />Revogar
+                  </button>
+                }
+                @if (!acoes().reprovar && !acoes().aprovar) {
+                  <button type="button" class="btn g" data-testid="fechar" (click)="fechar.emit()">Fechar</button>
+                }
+                @if (acoes().reprovar) {
+                  <button type="button" class="btn g" data-testid="acao-reprovar" [disabled]="executando()" (click)="modo.set('reprovar')">
+                    <ng-icon class="i" name="lucideX" size="16" aria-hidden="true" />Reprovar
+                  </button>
+                }
+                @if (acoes().aprovar) {
+                  <button type="button" class="btn p" data-testid="acao-aprovar" [disabled]="executando()" (click)="aprovarClicado()">
+                    <ng-icon class="i" name="lucideCheck" size="16" aria-hidden="true" />Aprovar{{ acoes().autoaprovacao ? ' (autoaprovação)' : '' }}
+                  </button>
+                }
+                @if (acoes().renovar) {
+                  <button type="button" class="btn p" data-testid="acao-renovar" title="Pedido novo, aprovado de novo" [disabled]="executando()" (click)="renovar.emit()">
+                    <ng-icon class="i" name="lucideClock" size="16" aria-hidden="true" />Renovar
+                  </button>
+                }
+              }
+            </div>
+          }
         </div>
       </hlm-sheet-content>
     </hlm-sheet>
@@ -240,12 +213,20 @@ export class ExcecaoGavetaComponent {
   protected readonly minimo = MOTIVO_MINIMO_DA_DECISAO;
   protected readonly ambientes = AMBIENTES;
   protected readonly rotuloSev = rotuloDaSeveridade;
-  protected readonly classeSev = classeDaSeveridade;
+  protected readonly pilula = classeDaPilula;
+  protected readonly iniciais = iniciais;
   protected readonly quando = dataEHoraDe;
+  protected readonly dia = (iso: string) => new Date(iso).toLocaleDateString('pt-BR');
   protected readonly linkEtapa = linkDaEtapa;
 
   protected readonly estado = computed(() => estadoDaExcecao(this.detalhe()!, this.hoje()));
-  protected readonly validade = computed(() => textoDaValidade(this.detalhe()!, this.hoje()).texto);
+  /** Encerrada mostra até quando valia (a lista mostra "—"). */
+  protected readonly validade = computed(() => {
+    const d = this.detalhe()!;
+    const { texto, tom } = textoDaValidade(d, this.hoje());
+    if (texto === '—') return { texto: `até ${dataBr(d.validaAte)}`, classe: 'mu' };
+    return { texto, classe: tom === 'neutro' ? (d.estado === 'ativa' ? '' : 'mu') : CLASSE_DO_TOM[tom] };
+  });
   protected readonly tipo = computed(() => rotuloDoTipo(this.detalhe()?.tipo ?? ''));
   protected readonly auditoria = computed(() => linkDaAuditoria(this.detalhe()!));
   protected readonly quemDecidiu = computed(() => QUEM_DECIDIU[this.detalhe()?.estado ?? ''] ?? 'Decidida por');

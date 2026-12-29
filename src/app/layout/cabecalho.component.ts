@@ -1,31 +1,28 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { HlmBadge } from '@spartan-ng/helm/badge';
-import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDropdownMenuImports } from '@spartan-ng/helm/dropdown-menu';
 import type { UsuarioLogado } from '../core/auth/auth-api.service';
 import { ICONES_DO_SHELL } from './icones';
 
-/** Cabeçalho: selo do ambiente e menu do usuário (nome, e-mail, perfis, Sair). */
+/** Pé do menu (protótipo, `.me`): ambiente e menu do usuário (nome, e-mail, perfis, Sair). */
 @Component({
   selector: 'est-cabecalho',
-  imports: [HlmBadge, HlmButtonImports, HlmDropdownMenuImports, NgIcon],
+  imports: [HlmDropdownMenuImports, NgIcon],
   providers: [provideIcons(ICONES_DO_SHELL)],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <header class="border-line flex h-12 items-center justify-end gap-3 border-b px-4 md:px-6">
-      <span hlmBadge variant="secondary">{{ ambiente() }}</span>
+    <header data-testid="conta" class="me max-md:flex max-md:border-t-0 max-md:p-0">
       <button
         type="button"
-        hlmBtn
-        variant="ghost"
-        class="gap-2 px-2"
+        class="hover:bg-surface-2 flex w-full items-center gap-2.5 rounded-md p-1 text-left"
         [hlmDropdownMenuTrigger]="menu"
       >
-        <ng-icon name="lucideCircleUser" size="18" aria-hidden="true" />
-        <span class="sr-only max-w-48 truncate md:not-sr-only">{{ usuario().nome }}</span>
-        <ng-icon name="lucideChevronDown" size="14" aria-hidden="true" />
+        <span class="av" aria-hidden="true">{{ iniciais() }}</span>
+        <span class="sr-only min-w-0 rail:not-sr-only">
+          <span class="block truncate">{{ usuario().nome }}</span>
+          <small class="text-fg-dim block truncate text-2xs">{{ ambiente() }} · {{ perfis() }}</small>
+        </span>
       </button>
     </header>
 
@@ -50,5 +47,6 @@ export class CabecalhoComponent {
   readonly usuario = input.required<UsuarioLogado>();
   readonly sair = output<void>();
 
+  protected readonly iniciais = computed(() => this.usuario().nome.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join(''));
   protected readonly perfis = computed(() => this.usuario().perfis.join(', ') || 'sem perfil');
 }

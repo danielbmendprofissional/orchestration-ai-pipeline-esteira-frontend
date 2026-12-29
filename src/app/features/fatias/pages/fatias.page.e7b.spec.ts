@@ -60,7 +60,11 @@ describe('[E7b] FatiasPage: Aguardando liberação', () => {
     fixture.detectChanges();
   };
   const q = <T extends HTMLElement = HTMLButtonElement>(id: string) => document.querySelector<T>(`[data-testid="${id}"]`);
-  const abas = () => Array.from(document.querySelectorAll('[role="tab"]')).map((a) => a.textContent!.trim());
+  const abas = () => Array.from(document.querySelectorAll<HTMLElement>('[role="tab"]')).map((a) => {
+    const n = a.querySelector('.n')?.textContent;
+    const rotulo = a.textContent!.replace(n ?? '', '').trim();
+    return n && n !== '0' && /^(Aguardando|Limpeza)/.test(rotulo) ? `${rotulo} (${n})` : rotulo;
+  });
   const irParaAguardando = async () => {
     document.querySelector<HTMLElement>('#aba-aguardando')!.click();
     await estavel();
@@ -72,6 +76,12 @@ describe('[E7b] FatiasPage: Aguardando liberação', () => {
     await estavel();
   };
   const linhaDe = (codigo: string) => document.querySelector<HTMLElement>(`[data-testid="fatia-linha"][data-codigo="${codigo}"]`)!;
+  const abrirLinha = async (codigo: string) => {
+    q('gaveta-fechar')?.click();
+    await estavel();
+    linhaDe(codigo).click();
+    await estavel();
+  };
 
   afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach((o) => (o.innerHTML = '')));
 
@@ -91,13 +101,16 @@ describe('[E7b] FatiasPage: Aguardando liberação', () => {
     await montar();
     await irParaAguardando();
     expect(document.querySelectorAll('[data-testid="fatia-linha"]').length).toBe(2);
+    await abrirLinha('Q1');
     expect(q('liberar-depois')).not.toBeNull();
+    expect(q('excluir-fatia')).not.toBeNull();
   });
 
   it('Liberar abre a gaveta com o aviso, uma chamada por clique, e fecha ao aceitar', async () => {
     await montar();
     await irParaAguardando();
-    linhaDe('Q1').querySelector<HTMLButtonElement>('[data-testid="liberar-depois"]')!.click();
+    await abrirLinha('Q1');
+    q('liberar-depois')!.click();
     await estavel();
     expect(q('liberar-depois-aviso')!.textContent).toContain('não roda smoke nem ZAP');
     q('liberar-depois-confirmar')!.click();
@@ -110,7 +123,8 @@ describe('[E7b] FatiasPage: Aguardando liberação', () => {
   it('Fatia api + frontend na gaveta Liberar diz a ordem', async () => {
     await montar();
     await irParaAguardando();
-    linhaDe('Q2').querySelector<HTMLButtonElement>('[data-testid="liberar-depois"]')!.click();
+    await abrirLinha('Q2');
+    q('liberar-depois')!.click();
     await estavel();
     expect(q('liberar-depois-ordem')!.textContent).toContain('liga a API e depois o front');
   });
@@ -119,7 +133,8 @@ describe('[E7b] FatiasPage: Aguardando liberação', () => {
     await montar();
     await irParaAguardando();
     api['liberarDepois'].mockRejectedValueOnce(erroApi('flag.dependencia-nao-liberada'));
-    linhaDe('Q1').querySelector<HTMLButtonElement>('[data-testid="liberar-depois"]')!.click();
+    await abrirLinha('Q1');
+    q('liberar-depois')!.click();
     await estavel();
     q('liberar-depois-confirmar')!.click();
     await estavel();
@@ -131,7 +146,8 @@ describe('[E7b] FatiasPage: Aguardando liberação', () => {
     await montar();
     await irParaAguardando();
     api['liberarDepois'].mockRejectedValueOnce(erroApi('liberacao.motivo-invalido', 400));
-    linhaDe('Q1').querySelector<HTMLButtonElement>('[data-testid="liberar-depois"]')!.click();
+    await abrirLinha('Q1');
+    q('liberar-depois')!.click();
     await estavel();
     expect(q('liberar-depois-motivo')).toBeNull();
     q('liberar-depois-confirmar')!.click();
@@ -144,17 +160,31 @@ describe('[E7b] FatiasPage: Aguardando liberação', () => {
     expect(api['liberarDepois']).toHaveBeenLastCalledWith('a1', 'Q1', 'urgência da folha de pagamento');
   });
 
+  it('autoaprovação conhecida pela Entrega de origem: o campo de motivo aparece já na abertura', async () => {
+    await montar();
+    entregas['obter'] = vi.fn(async () => ({ fluxos: [{ estado: 'concluido', permissoes: { seraAutoaprovacao: true } }] }));
+    await irParaAguardando();
+    await abrirLinha('Q1');
+    q('liberar-depois')!.click();
+    await estavel();
+    expect(entregas['obter']).toHaveBeenCalledWith('e1');
+    expect(q('liberar-depois-motivo')).not.toBeNull();
+    expect(q('liberar-depois-confirmar')!.disabled).toBe(true);
+  });
+
   it('a gaveta Liberar abre limpa: erro e campo de motivo da vez anterior somem', async () => {
     await montar();
     await irParaAguardando();
     api['liberarDepois'].mockRejectedValueOnce(erroApi('liberacao.motivo-invalido', 400));
-    linhaDe('Q1').querySelector<HTMLButtonElement>('[data-testid="liberar-depois"]')!.click();
+    await abrirLinha('Q1');
+    q('liberar-depois')!.click();
     await estavel();
     q('liberar-depois-confirmar')!.click();
     await estavel();
     q('liberar-depois-cancelar')!.click();
     await estavel();
-    linhaDe('Q2').querySelector<HTMLButtonElement>('[data-testid="liberar-depois"]')!.click();
+    await abrirLinha('Q2');
+    q('liberar-depois')!.click();
     await estavel();
     expect(q('liberar-depois-erro')).toBeNull();
     expect(q('liberar-depois-motivo')).toBeNull();
@@ -163,7 +193,8 @@ describe('[E7b] FatiasPage: Aguardando liberação', () => {
   it('Excluir exige o motivo, envia uma vez e fecha', async () => {
     await montar();
     await irParaAguardando();
-    linhaDe('Q1').querySelector<HTMLButtonElement>('[data-testid="excluir-fatia"]')!.click();
+    await abrirLinha('Q1');
+    q('excluir-fatia')!.click();
     await estavel();
     expect(q('excluir-confirmar')!.disabled).toBe(true);
     await digitar('excluir-motivo', 'escopo cancelado pela área');
@@ -178,7 +209,8 @@ describe('[E7b] FatiasPage: Aguardando liberação', () => {
     await montar();
     await irParaAguardando();
     api['excluir'].mockRejectedValueOnce(erroApi('liberacao.fatia-nao-aguarda', 409));
-    linhaDe('Q1').querySelector<HTMLButtonElement>('[data-testid="excluir-fatia"]')!.click();
+    await abrirLinha('Q1');
+    q('excluir-fatia')!.click();
     await estavel();
     await digitar('excluir-motivo', 'escopo cancelado pela área');
     q('excluir-confirmar')!.click();
@@ -189,6 +221,7 @@ describe('[E7b] FatiasPage: Aguardando liberação', () => {
   it('falha ao liberar: Reexecutar e Reaplicar chamam as rotas da E7c; Desligar abre a gaveta com motivo', async () => {
     await montar({ itens: [linha('Q7', { estado: 'liberada', liberacao: lib({ estado: 'falha-ao-liberar', liberadaDepois: true }) })] });
     await irParaAguardando();
+    await abrirLinha('Q7');
     q('reexecutar-liberacao')!.click();
     await estavel();
     expect(entregas['reexecutarLiberacao']).toHaveBeenCalledExactlyOnceWith('e1', 'Q7');
@@ -203,19 +236,21 @@ describe('[E7b] FatiasPage: Aguardando liberação', () => {
     expect(liberacao['desligarFlag']).toHaveBeenCalledExactlyOnceWith('a1', 'Q7', 'flag causando erro em produção');
   });
 
-  it('erro de Reaplicar aparece no aviso da página, como texto', async () => {
+  it('erro de Reaplicar aparece no aviso da gaveta, como texto', async () => {
     await montar({ itens: [linha('Q7', { estado: 'liberada', liberacao: lib({ estado: 'falha-ao-liberar', liberadaDepois: true }) })] });
     await irParaAguardando();
     liberacao['reaplicarFlag'].mockRejectedValueOnce(erroApi('flag.em-aplicacao', 409));
+    await abrirLinha('Q7');
     q('reaplicar-flag')!.click();
     await estavel();
-    expect(q('decisao-aviso', )!.textContent).toContain('sendo aplicado');
+    expect(q('gaveta-aviso')!.textContent).toContain('sendo aplicado');
   });
 
   it('sem permissão: nenhuma linha tem botão de ação', async () => {
     await montar({ itens: [linha('Q4', { permissoes: { podeLiberar: false, podeExcluir: false } })] });
     await irParaAguardando();
     expect(document.querySelectorAll('[data-testid="fatia-linha"]').length).toBe(1);
+    await abrirLinha('Q4');
     expect(q('liberar-depois')).toBeNull();
     expect(q('excluir-fatia')).toBeNull();
   });

@@ -79,7 +79,7 @@ test.describe('endurecimento do cadastro (A1b)', () => {
 
     await page.goto('/aplicacoes');
     await page.getByRole('button', { name: 'Nova aplicação' }).click();
-    const grupo = page.getByLabel('Grupo do GitLab');
+    const grupo = page.getByLabel('Grupo do GitLab', { exact: true });
 
     await grupo.fill('nao-existe');
     await page.getByLabel('Sigla').focus();
@@ -111,8 +111,8 @@ test.describe('endurecimento do cadastro (A1b)', () => {
     await page.goto(`/aplicacoes/${ID}`);
     await page.getByRole('tab', { name: 'Ambientes e destinos' }).click();
     await page.getByRole('button', { name: 'Adicionar destino de valuto/api em hml' }).click();
-    await page.getByLabel('Nome do destino').fill('cluster-a');
-    await page.getByLabel('Chave 1').fill('URL');
+    await page.getByRole('textbox', { name: 'Nome', exact: true }).fill('cluster-a');
+    await page.getByLabel('Chave 1', { exact: true }).fill('URL');
     await page.getByLabel('Valor 1').fill('https://u:senha@host'); // betterleaks:allow
     await page.getByRole('button', { name: 'Salvar destino' }).click();
 

@@ -8,6 +8,7 @@ import type { EventoTempoReal } from '../../core/tempo-real/tempo-real.tipos';
 import { AberturaApiService } from '../entregas/abertura-api.service';
 import { EntregasApiService } from '../entregas/entregas-api.service';
 import { LiberacaoApiService } from '../entregas/liberacao-api.service';
+import { seraAutoaprovacaoDaLiberacao } from '../entregas/liberacao-secao.apresentacao';
 import { FatiasApiService } from './fatias-api.service';
 import { textoDoMotivo, vencidaDaLinha } from './fatias.apresentacao';
 import { ABAS_DA_E7B } from './fatias.tipos';
@@ -81,6 +82,7 @@ export interface FatiaAguardando {
   codigo: string;
   liberacao?: { entregaId: string } | null;
 }
+const DECISAO_PEDIDA = { aprovar: 'aprovando', reprovar: 'reprovando', reabrir: 'reabrindo' } as const;
 /** Eventos em rajada viram uma recarga só (T1). */
 export const DEBOUNCE_TEMPO_REAL_MS = 1000;
 
@@ -205,7 +207,10 @@ export class FatiasService {
 
   liberarDepois(fatia: FatiaAguardando, motivoAutoaprovacao: string | null): Promise<ResultadoDaLiberacao> {
     const motivo = motivoAutoaprovacao?.trim() || null;
-    return this.enviar(fatia, () => this.api.liberarDepois(fatia.aplicacaoId, fatia.codigo, motivo));
+    return this.enviar(fatia, () => this.api.liberarDepois(fatia.aplicacaoId, fatia.codigo, motivo), () => {
+      const liberacao = this.itens().find((f) => f.aplicacaoId === fatia.aplicacaoId && f.codigo === fatia.codigo)?.liberacao;
+      this.marcar(fatia, liberacao ? { liberacao: { ...liberacao, estado: 'liberando', liberadaDepois: true } } : {}, { de: 'aguardando', para: 'liberadas' });
+    });
   }
 
   excluir(fatia: FatiaAguardando, motivo: string): Promise<ResultadoDaLiberacao> {
@@ -214,7 +219,7 @@ export class FatiasService {
     if (texto.length < MOTIVO_EXCLUSAO_MINIMO || texto.length > MOTIVO_EXCLUSAO_MAXIMO) {
       return Promise.resolve({ ok: false, codigo: 'exclusao.motivo-invalido', mensagem: MENSAGENS_DA_LIBERACAO['exclusao.motivo-invalido'] });
     }
-    return this.enviar(fatia, () => this.api.excluir(fatia.aplicacaoId, fatia.codigo, texto));
+    return this.enviar(fatia, () => this.api.excluir(fatia.aplicacaoId, fatia.codigo, texto), () => this.marcar(fatia, { estado: 'excluida', liberacao: undefined }, { de: 'aguardando' }));
   }
 
   // Excluir Fatia Pronta para Entrega (E8)
@@ -260,7 +265,10 @@ export class FatiasService {
         const mensagem = (codigo && MENSAGENS_DA_LIBERACAO[codigo]) || primeiro?.message || GENERICO_DA_LIBERACAO;
         return { ok: false, codigo, mensagem };
       }
-      await this.recarregarSemFalhar();
+      const atual = this.itens().find((f) => f.aplicacaoId === fatia.aplicacaoId && f.codigo === fatia.codigo)?.estado;
+      if (atual === 'pronta-para-entrega') this.marcar(fatia, { estado: 'excluida' }, { de: 'prontas' });
+      else if (atual === 'aguardando-liberacao') this.marcar(fatia, { estado: 'excluida', liberacao: undefined }, { de: 'aguardando' });
+      void this.recarregarSemFalhar();
       return { ok: true, dados: { semFlag: resposta.semFlag ?? false, issueDeLimpeza: resposta.issueDeLimpeza ?? null } };
     } finally {
       this.enviando$.set(null);
@@ -287,7 +295,7 @@ export class FatiasService {
    * Um envio por vez (sem duplo clique). Erro vira resultado com texto em pt-BR por code. Ação aceita é sucesso mesmo que a
    * recarga da lista falhe (o usuário não deve reenviar): o tempo real ou a próxima leitura alcança o estado.
    */
-  private async enviar(fatia: FatiaAguardando, chamada: () => Promise<unknown>): Promise<ResultadoDaLiberacao> {
+  private async enviar(fatia: FatiaAguardando, chamada: () => Promise<unknown>, aplicar?: () => void): Promise<ResultadoDaLiberacao> {
     if (!this.abasNovasLigadas() || this.enviando$()) return { ok: false, codigo: null, mensagem: null };
     this.enviando$.set(`${fatia.aplicacaoId}/${fatia.codigo}`);
     try {
@@ -300,7 +308,8 @@ export class FatiasService {
         const mensagem = (codigo && MENSAGENS_DA_LIBERACAO[codigo]) || primeiro?.message || GENERICO_DA_LIBERACAO;
         return { ok: false, codigo, mensagem };
       }
-      await this.recarregarSemFalhar();
+      aplicar?.();
+      void this.recarregarSemFalhar();
       return { ok: true };
     } finally {
       this.enviando$.set(null);
@@ -308,12 +317,8 @@ export class FatiasService {
   }
 
   private async recarregarSemFalhar(): Promise<void> {
-    try {
-      await this.carregar();
-    } catch {
-      // a ação já foi aceita
-    }
-    await this.carregarContagemAguardando();
+    // as duas leituras saem juntas; cada uma guarda o que já tinha se falhar
+    await Promise.all([this.carregar(), this.carregarContagemAguardando()]);
   }
 
   // gaveta
@@ -559,12 +564,54 @@ export class FatiasService {
     }
     try {
       const { acoes } = await pedir();
-      await this.carregar();
+      this.marcar(fatia, acao === 'abrirReview' ? { review: { estado: 'pedido', link: null } } : { decisao: DECISAO_PEDIDA[acao] });
+      // a releitura não segura a tela: a resposta da ação já basta para mostrar o estado novo
+      void this.carregar();
       return { ok: true, acoes };
     } catch (erro) {
       const codigo = codigoDoErro(erro);
       if (codigo) await this.carregar();
       return { ok: false, codigo, mensagem: errosDaResposta(erro)[0]?.message ?? null };
+    }
+  }
+
+  /**
+   * Aplica na hora o que a ação aceita mudou: a linha e a gaveta. `mudaDeAba` (liberada, excluída) tira a linha da aba
+   * atual e acerta as contagens; a releitura seguinte confirma.
+   */
+  private marcar(fatia: { aplicacaoId: string; codigo: string }, mudanca: Partial<FatiaDoPainel>, mudaDeAba?: { de: 'aguardando' | 'prontas'; para?: 'liberadas' }): void {
+    const mesma = (f: { aplicacaoId: string; codigo: string }) => f.aplicacaoId === fatia.aplicacaoId && f.codigo === fatia.codigo;
+    const gaveta = this.gaveta$();
+    if (gaveta && mesma(gaveta)) {
+      const { review, decisao } = mudanca;
+      this.gaveta$.set({ ...gaveta, ...(review ? { review } : {}), ...(decisao ? { decisao } : {}) });
+    }
+    const lida = this.lida();
+    if (!lida) return;
+    const sai = !!mudaDeAba && this.aba$() === mudaDeAba.de;
+    let contagem = lida.contagem;
+    if (mudaDeAba && contagem) {
+      contagem = { ...contagem, [mudaDeAba.de]: Math.max(0, Number(contagem[mudaDeAba.de]) - 1) };
+      if (mudaDeAba.para) contagem[mudaDeAba.para] = Number(contagem[mudaDeAba.para]) + 1;
+    }
+    if (mudaDeAba?.de === 'aguardando') this.contagem$.update((n) => (n === null ? null : Math.max(0, n - 1)));
+    this.lida.set({
+      ...lida,
+      contagem,
+      total: sai ? Math.max(0, Number(lida.total) - 1) : lida.total,
+      itens: sai ? lida.itens.filter((f) => !mesma(f)) : lida.itens.map((f) => (mesma(f) ? { ...f, ...mudanca } : f)),
+    });
+  }
+
+  /** E7b: a API diz, no Fluxo da Entrega de origem, se liberar esta Fatia será autoaprovação (motivo obrigatório). */
+  async seraAutoaprovacao(fatia: FatiaAguardando): Promise<boolean> {
+    const entregaId = fatia.liberacao?.entregaId;
+    if (!entregaId) return false;
+    try {
+      return seraAutoaprovacaoDaLiberacao(await this.injector.get(EntregasApiService).obter(entregaId));
+    } catch {
+      // a API ainda recusa sem motivo, e o campo aparece pelo code
+      return false;
     }
   }
 

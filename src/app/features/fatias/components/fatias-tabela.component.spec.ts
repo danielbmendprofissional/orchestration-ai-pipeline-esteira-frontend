@@ -22,11 +22,11 @@ describe('[P1] FatiasTabelaComponent', () => {
   it('é uma tabela semântica com cabeçalhos de coluna', () => {
     const { raiz } = montar([fatia('P1.1')]);
     const cabecalhos = Array.from(raiz.querySelectorAll('thead th')).map((th) => th.textContent?.trim());
-    expect(cabecalhos).toEqual(['Fatia', 'Aplicação', 'Projeto', 'Risco', 'Estado', 'Progresso', 'Abrir detalhes']);
+    expect(cabecalhos).toEqual(['Fatia', 'Aplicação', 'Projeto', 'Risco', 'Estado', 'Abrir detalhes']);
     expect(raiz.querySelector('thead th')!.getAttribute('scope')).toBe('col');
   });
 
-  it('mostra código, título, Projeto, risco, estado e progresso em texto', () => {
+  it('mostra código, título, Projeto, risco, estado em texto; o progresso fica na gaveta', () => {
     const { raiz } = montar([fatia('P1.1')]);
     const linha = raiz.querySelector('[data-testid="fatia-linha"]')!;
     expect(linha.getAttribute('data-codigo')).toBe('P1.1');
@@ -37,7 +37,7 @@ describe('[P1] FatiasTabelaComponent', () => {
     expect(linha.textContent).toContain('Front');
     expect(linha.textContent).toContain('alto');
     expect(linha.querySelector('[data-testid="estado-badge"]')!.textContent).toContain('Em execução');
-    expect(linha.textContent).toContain('3/7 tasks');
+    expect(linha.textContent).not.toContain('3/7 tasks');
   });
 
   it('esconde a coluna Aplicação quando só uma Aplicação está filtrada', () => {
@@ -53,13 +53,13 @@ describe('[P1] FatiasTabelaComponent', () => {
   });
 
   it('mostra texto com marcação como texto, sem criar elemento (critério 17)', () => {
-    const { raiz } = montar([fatia('X1', { titulo: '<img src=x onerror=alert(1)> <b>negrito</b>', progresso: '<script>x</script>' })]);
+    const { raiz } = montar([fatia('X1', { titulo: '<img src=x onerror=alert(1)> <b>negrito</b>', aplicacao: '<script>x</script>' })]);
     expect(raiz.querySelector('img, b, script')).toBeNull();
     expect(raiz.textContent).toContain('<img src=x onerror=alert(1)> <b>negrito</b>');
     expect(raiz.textContent).toContain('<script>x</script>');
   });
 
-  it('clicar na linha ou acionar o botão do código abre a gaveta daquela Fatia', () => {
+  it('clicar na linha ou acionar o botão Abrir abre a gaveta daquela Fatia', () => {
     const f = fatia('P1.1');
     const { raiz, abrir } = montar([f]);
     raiz.querySelector<HTMLElement>('[data-testid="fatia-linha"]')!.click();
@@ -73,5 +73,13 @@ describe('[P1] FatiasTabelaComponent', () => {
     const { raiz } = montar([fatia('P1.1'), fatia('P1.2')]);
     expect(raiz.querySelector('input')).toBeNull();
     expect(raiz.querySelectorAll('button')).toHaveLength(2);
+  });
+
+  it('aviso: só um ícone com nome acessível na linha; o texto fica na gaveta', () => {
+    const { raiz } = montar([fatia('A1', { aviso: 'Spec sem Risco' }), fatia('A2')]);
+    const alertas = raiz.querySelectorAll('[data-testid="fatia-alerta"]');
+    expect(alertas).toHaveLength(1);
+    expect(alertas[0].getAttribute('aria-label')).toBe('Há um aviso nesta Fatia; abra para ler');
+    expect(raiz.textContent).not.toContain('Spec sem Risco');
   });
 });

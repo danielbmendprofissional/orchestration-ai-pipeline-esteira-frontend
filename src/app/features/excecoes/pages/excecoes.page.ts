@@ -1,7 +1,9 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ViewEncapsulation, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { AuditoriaPaginacaoComponent } from '../../auditoria/components/auditoria-paginacao.component';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideShield } from '@ng-icons/lucide';
+import { janelaDePaginas } from '../../fatias/fatias.apresentacao';
 import { ExcecaoGavetaComponent } from '../components/excecao-gaveta.component';
 import { ExcecoesFiltrosComponent } from '../components/excecoes-filtros.component';
 import { ExcecoesListaComponent } from '../components/excecoes-lista.component';
@@ -22,10 +24,14 @@ const igual = (a: ParamsDaUrl, b: ParamsDaUrl) => {
 @Component({
   selector: 'est-excecoes-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ExcecoesFiltrosComponent, ExcecoesListaComponent, AuditoriaPaginacaoComponent, ExcecaoGavetaComponent, PedirExcecaoGavetaComponent],
+  encapsulation: ViewEncapsulation.None,
+  styleUrl: '../../../../proto/excecoes.css',
+  imports: [ExcecoesFiltrosComponent, ExcecoesListaComponent, NgIcon, ExcecaoGavetaComponent, PedirExcecaoGavetaComponent],
+  providers: [provideIcons({ lucideShield })],
   template: `
-    <section data-testid="excecoes-page" class="flex flex-col gap-4">
-      <h1 class="text-3xl font-semibold tracking-tight text-fg">Exceções</h1>
+    <section data-testid="excecoes-page">
+      <div class="crumb"><ng-icon class="i" name="lucideShield" size="16" aria-hidden="true" />Exceções</div>
+      <div class="topo"><h1>Exceções</h1></div>
 
       <est-excecoes-filtros
         [filtro]="excecoes.filtro()"
@@ -41,17 +47,29 @@ const igual = (a: ParamsDaUrl, b: ParamsDaUrl) => {
         [falhou]="excecoes.falhouAoCarregar()"
         [vazio]="excecoes.vazio()"
         [comFiltro]="excecoes.comFiltro()"
+        [destaque]="destaque()"
         (abrir)="abrirExcecao($event)"
         (tentarDeNovo)="excecoes.carregar()"
       />
 
-      <est-auditoria-paginacao
-        [pagina]="excecoes.pagina()"
-        [totalPaginas]="excecoes.totalPaginas()"
-        [total]="excecoes.total()"
-        [tamanho]="tamanho"
-        (irPara)="excecoes.irParaPagina($event)"
-      />
+      @if (excecoes.total() > 0) {
+        <nav class="pagl" aria-label="Paginação">
+          <span data-testid="paginacao-info">{{ inicio() }}–{{ fim() }} de {{ excecoes.total() }}</span>
+          @if (excecoes.totalPaginas() > 1) {
+            <div class="nums">
+              <button type="button" aria-label="Página anterior" [disabled]="excecoes.pagina() <= 1" (click)="excecoes.irParaPagina(excecoes.pagina() - 1)">‹</button>
+              @for (p of janela(); track $index) {
+                @if (p === '…') {
+                  <span aria-hidden="true">…</span>
+                } @else {
+                  <button type="button" [class.on]="p === excecoes.pagina()" [attr.aria-current]="p === excecoes.pagina() ? 'page' : null" [attr.aria-label]="'Página ' + p" (click)="excecoes.irParaPagina(+p)">{{ p }}</button>
+                }
+              }
+              <button type="button" aria-label="Próxima página" [disabled]="excecoes.pagina() >= excecoes.totalPaginas()" (click)="excecoes.irParaPagina(excecoes.pagina() + 1)">›</button>
+            </div>
+          }
+        </nav>
+      }
 
       <est-excecao-gaveta
         [aberta]="excecaoAberta() !== null && !renovando()"
@@ -64,10 +82,10 @@ const igual = (a: ParamsDaUrl, b: ParamsDaUrl) => {
         [falhouAcao]="excecoes.falhouAcao()"
         (fechar)="fecharExcecao()"
         (tentarDeNovo)="tentarDetalheDeNovo()"
-        (aprovar)="excecoes.aprovar($event)"
-        (reprovar)="excecoes.reprovar($event)"
-        (revogar)="excecoes.revogar($event)"
-        (cancelar)="excecoes.cancelar()"
+        (aprovar)="marcar(); excecoes.aprovar($event)"
+        (reprovar)="marcar(); excecoes.reprovar($event)"
+        (revogar)="marcar(); excecoes.revogar($event)"
+        (cancelar)="marcar(); excecoes.cancelar()"
         (renovar)="renovando.set(true)"
       />
 
@@ -88,7 +106,14 @@ export class ExcecoesPage {
   private readonly rota = inject(ActivatedRoute);
   private primeira = true;
 
-  protected readonly tamanho = TAMANHO_DA_PAGINA;
+  protected readonly destaque = signal<string | null>(null);
+  protected readonly janela = computed(() => janelaDePaginas(this.excecoes.pagina(), this.excecoes.totalPaginas()));
+  protected readonly inicio = computed(() => (this.excecoes.pagina() - 1) * TAMANHO_DA_PAGINA + 1);
+  protected readonly fim = computed(() => Math.min(this.excecoes.total(), this.excecoes.pagina() * TAMANHO_DA_PAGINA));
+
+  protected marcar(): void {
+    this.destaque.set(this.excecaoAberta());
+  }
   protected readonly excecaoAberta = signal<string | null>(null);
   /** O pedido de renovação está aberto no lugar da gaveta de detalhe. */
   protected readonly renovando = signal(false);
@@ -147,6 +172,7 @@ export class ExcecoesPage {
     const criada = await this.excecoes.pedir(pedido);
     if (!criada) return;
     this.renovando.set(false);
+    this.destaque.set(criada.id);
     await this.router.navigate(['/excecoes']);
   }
 }

@@ -10,24 +10,24 @@ import type { FatiaDaAbertura, ProjetoDaAbertura } from '../abertura.tipos';
   imports: [NgIcon],
   providers: [provideIcons({ lucideLock, lucideMonitor, lucideServer, lucideX })],
   template: `
-    <div class="overflow-x-auto rounded-xl border border-line bg-surface-1">
-      <table class="w-full text-left text-sm" data-testid="fatias-tabela">
-        <thead class="border-b border-line text-2xs uppercase tracking-wide text-fg-dim">
+    <div class="box tw">
+      <table data-testid="fatias-tabela">
+        <thead>
           <tr>
-            <th scope="col" class="px-4 py-2.5 font-semibold">Fatia</th>
-            <th scope="col" class="px-4 py-2.5 font-semibold">Projeto</th>
-            <th scope="col" class="px-4 py-2.5 font-semibold">Risco</th>
-            <th scope="col" class="px-4 py-2.5"><span class="sr-only">Tirar da Entrega</span></th>
+            <th scope="col">Fatia</th>
+            <th scope="col">Projeto</th>
+            <th scope="col">Risco</th>
+            <th scope="col"><span class="sr-only">Tirar da Entrega</span></th>
           </tr>
         </thead>
         <tbody>
           @for (f of fatias(); track f.codigo) {
-            <tr class="border-b border-line last:border-b-0" [attr.data-testid]="'fatia-' + f.codigo">
-              <td class="px-4 py-3">
-                <span class="mr-2 font-mono text-xs text-fg-2">{{ f.codigo }}</span>
-                <span class="font-semibold text-fg">{{ f.titulo }}</span>
+            <tr [attr.data-testid]="'fatia-' + f.codigo">
+              <td>
+                <span class="cod">{{ f.codigo }}</span>
+                <span class="tt">{{ f.titulo }}</span>
                 @if (travada(f)) {
-                  <span class="ml-2 inline-flex items-center gap-1 rounded-md border border-line-strong px-1.5 py-px text-2xs text-fg-muted" title="Fatia sem flag: vem marcada e travada. Vira Liberada ao chegar à produção">
+                  <span class="tag" title="Fatia sem flag: vem marcada e travada. Vira Liberada ao chegar à produção">
                     <ng-icon name="lucideLock" size="12" aria-hidden="true" />sem flag · travada
                   </span>
                 }
@@ -38,17 +38,17 @@ import type { FatiaDaAbertura, ProjetoDaAbertura } from '../abertura.tipos';
                   <span class="ml-2 inline-flex items-center rounded-md border border-bad-line bg-bad-soft px-1.5 py-px text-2xs text-bad-fg">já está numa Entrega aberta</span>
                 }
               </td>
-              <td class="px-4 py-3">
-                <span class="inline-flex flex-wrap gap-1.5">
+              <td>
+                <span class="proj">
                   @for (p of projetosDe(f); track p.id) {
-                    <span class="inline-flex items-center gap-1 rounded-md border border-line px-2 py-px text-xs text-fg-2">
+                    <span class="chip">
                       <ng-icon [name]="p.repositorio === 'api' ? 'lucideServer' : 'lucideMonitor'" size="12" aria-hidden="true" />{{ p.nome }}
                     </span>
                   }
                 </span>
               </td>
-              <td class="px-4 py-3 text-fg-2">{{ f.risco ?? '—' }}</td>
-              <td class="px-4 py-3 text-right">
+              <td>{{ f.risco ?? '—' }}</td>
+              <td class="dir">
                 @if (travada(f)) {
                   <span class="inline-flex text-fg-muted" [attr.data-testid]="'travada-' + f.codigo" title="Não dá para tirar uma Fatia sem flag" role="img" [attr.aria-label]="'A ' + f.codigo + ' não pode ser tirada: não tem flag'">
                     <ng-icon name="lucideLock" size="16" aria-hidden="true" />
@@ -56,7 +56,7 @@ import type { FatiaDaAbertura, ProjetoDaAbertura } from '../abertura.tipos';
                 } @else {
                   <button
                     type="button"
-                    class="inline-flex size-7 items-center justify-center rounded-md text-fg-muted hover:bg-surface-3 hover:text-fg focus-visible:shadow-focus focus-visible:outline-none"
+                    class="rm"
                     [attr.data-testid]="'remover-' + f.codigo"
                     title="Tirar da Entrega"
                     [attr.aria-label]="'Tirar ' + f.codigo + ' da Entrega'"

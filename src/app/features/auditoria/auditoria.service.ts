@@ -24,13 +24,15 @@ export interface GrupoDoDia {
   registros: RegistroDaLista[];
 }
 
-/** Destino do botão "Abrir <código>" da gaveta; entidade sem tela conhecida = `null` (sem botão). */
+/** Destino do botão "Abrir" da gaveta; entidade sem tela = `null` (sem botão). */
 export function destinoDoObjeto(objeto: ObjetoDoRegistro): string[] | null {
   switch (objeto.entidade) {
     case 'Aplicacao': return ['/aplicacoes', objeto.entidadeId];
     case 'Entrega': return ['/entregas', objeto.entidadeId];
-    case 'Fatia':
-    case 'AcaoBot': return ['/fatias']; // as Ações do bot gravam a entidade AcaoBot, com o código da Fatia no objeto
+    case 'Excecao': return ['/excecoes', objeto.entidadeId];
+    case 'Fatia': return ['/fatias'];
+    // A Tarefa do bot só tem tela quando é de uma Fatia (o código dela vem no objeto).
+    case 'AcaoBot': return objeto.codigo && objeto.codigo !== objeto.entidade && !objeto.codigo.startsWith('#') ? ['/fatias'] : null;
     default: return null;
   }
 }

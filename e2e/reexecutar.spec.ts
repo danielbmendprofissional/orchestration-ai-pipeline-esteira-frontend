@@ -84,8 +84,8 @@ test.describe('@P2b Ações do bot na MR', () => {
     const sim = await comFatiaComFalha(page, true);
     await page.goto('/fatias');
 
+    await page.getByTestId('fatia-abrir').click();
     await expect(page.getByTestId('decisao-estado')).toHaveText('falhou — reexecutar na gaveta');
-    await page.getByTestId('decisao-estado').click();
     await expect(page.getByTestId('gaveta-acao')).toHaveCount(1);
     await expect(page.getByTestId('gaveta-acoes')).toContainText('gitlab.merge-recusado');
     await semViolacoes(page);

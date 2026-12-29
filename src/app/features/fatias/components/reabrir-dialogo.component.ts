@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { BrnDialogState } from '@spartan-ng/brain/dialog';
-import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDialogImports } from '@spartan-ng/helm/dialog';
 
 let proximo = 0;
@@ -12,17 +11,17 @@ let proximo = 0;
 @Component({
   selector: 'est-reabrir-dialogo',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [HlmDialogImports, HlmButtonImports],
+  imports: [HlmDialogImports],
   template: `
     <hlm-dialog [state]="aberto() ? 'open' : 'closed'" [aria-describedby]="idTexto" (stateChanged)="aoMudarEstado($event)">
-      <hlm-dialog-content *hlmDialogPortal="let ctx" [showCloseButton]="false" class="border-line bg-surface-1 shadow-popover sm:max-w-md">
+      <hlm-dialog-content *hlmDialogPortal="let ctx" [showCloseButton]="false" class="border-line-strong bg-surface-1 shadow-popover sm:max-w-md">
         <hlm-dialog-header>
           <h2 hlmDialogTitle class="text-base font-semibold text-fg">Reabrir a MR de {{ codigo() }}?</h2>
-          <p [id]="idTexto" class="text-sm text-fg-muted">A Esteira pede ao bot que reabra a merge request fechada pela reprovação. A Fatia volta a Em revisão quando o GitLab confirmar.</p>
+          <p [id]="idTexto" class="txt">A Esteira pede ao bot que reabra a merge request fechada pela reprovação. A Fatia volta a Em revisão quando o GitLab confirmar.</p>
         </hlm-dialog-header>
         <hlm-dialog-footer>
-          <button hlmBtn type="button" variant="outline" data-testid="reabrir-cancelar" (click)="cancelar.emit()">Cancelar</button>
-          <button hlmBtn type="button" data-testid="reabrir-confirmar" [disabled]="enviando()" (click)="confirmar.emit()">
+          <button type="button" class="btn g" data-testid="reabrir-cancelar" (click)="cancelar.emit()">Cancelar</button>
+          <button type="button" class="btn p" data-testid="reabrir-confirmar" [disabled]="enviando()" (click)="confirmar.emit()">
             {{ enviando() ? 'Reabrindo…' : 'Confirmar' }}
           </button>
         </hlm-dialog-footer>

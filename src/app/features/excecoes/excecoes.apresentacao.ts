@@ -183,3 +183,9 @@ export const linkDaEtapa = (o: Pick<OndeAparece, 'entregaId'> & Partial<OndeApar
 export function linkDaAuditoria(e: Pick<Excecao, 'aplicacaoId' | 'chaveDoTipo'>): { rota: string[]; query: Record<string, string> } {
   return { rota: ['/auditoria'], query: { app: e.aplicacaoId, cat: 'excecao', objeto: e.chaveDoTipo, periodo: 'tudo' } };
 }
+
+/** Classes do protótipo (`.pill`, `.stat`, `.val`) para cada tom e severidade. */
+export const CLASSE_DO_TOM: Record<TomDoEstado, string> = { verde: 'ok', ambar: 'run', vermelho: 'bad', azul: 'blue', neutro: 'none' } as Record<TomDoEstado, string>;
+export const classeDaPilula = (severidade: string): string => (severidade === 'critica' ? 'pill bad' : severidade === 'alta' ? 'pill run' : 'pill');
+export const iniciais = (nome: string): string =>
+  nome.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase();

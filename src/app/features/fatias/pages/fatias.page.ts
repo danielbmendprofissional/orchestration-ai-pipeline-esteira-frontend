@@ -1,8 +1,7 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, ViewEncapsulation, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCircleAlert, lucideListChecks, lucideMonitor, lucideSearch, lucideServer, lucideX } from '@ng-icons/lucide';
-import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { lucideCircleAlert, lucideList, lucideListChecks, lucideMonitor, lucidePlus, lucideSearch, lucideServer, lucideX } from '@ng-icons/lucide';
 import { FeatureFlagsService } from '../../../core/config/feature-flags.service';
 import { DesligarGavetaComponent } from '../../entregas/components/desligar-gaveta.component';
 import { AtualizarFatiasComponent } from '../components/atualizar-fatias.component';
@@ -11,7 +10,8 @@ import { LiberarDepoisGavetaComponent } from '../components/liberar-depois-gavet
 import { FatiaGavetaComponent, type AvisoDaGaveta } from '../components/fatia-gaveta.component';
 import { FatiasAvisosComponent } from '../components/fatias-avisos.component';
 import { FatiasPaginacaoComponent } from '../components/fatias-paginacao.component';
-import { FatiasTabelaComponent, type PedidoDeDecisao } from '../components/fatias-tabela.component';
+import { FatiaOperacoesComponent, type PedidoDeDecisao } from '../components/fatia-operacoes.component';
+import { FatiasTabelaComponent } from '../components/fatias-tabela.component';
 import { FiltroAplicacoesComponent } from '../components/filtro-aplicacoes.component';
 import { TempoRealDevComponent } from '../components/tempo-real-dev.component';
 import { AprovarDialogoComponent } from '../components/aprovar-dialogo.component';
@@ -26,8 +26,8 @@ const ABAS: { id: Aba; rotulo: string; vazio: string }[] = [
   { id: 'prontas', rotulo: 'Prontas para Entrega', vazio: 'Quando uma Fatia for mergeada, ela espera aqui pela Entrega.' },
   { id: 'em-entrega', rotulo: 'Em Entrega', vazio: 'As Fatias de uma Entrega aberta aparecem aqui até chegarem à produção.' },
   { id: 'aguardando', rotulo: 'Aguardando liberação', vazio: 'Quando uma Entrega for publicada sem liberar todas as Fatias, as que esperam aparecem aqui.' },
-  { id: 'liberadas', rotulo: 'Liberadas', vazio: 'As Fatias liberadas, liberando ou com falha ao liberar aparecem aqui.' },
   { id: 'limpeza', rotulo: 'Limpeza pendente', vazio: 'Nenhuma limpeza pendente' },
+  { id: 'liberadas', rotulo: 'Liberadas', vazio: 'As Fatias liberadas, liberando ou com falha ao liberar aparecem aqui.' },
   { id: 'todas', rotulo: 'Todas', vazio: 'Nenhuma Fatia foi lida do GitLab ainda.' },
 ];
 const PROJETOS: { id: ProjetoFiltro; rotulo: string; icone: string }[] = [
@@ -43,10 +43,13 @@ const INTERVALO_DE_RELEITURA_MS = 60_000;
  */
 @Component({
   selector: 'est-fatias-page',
+  encapsulation: ViewEncapsulation.None,
+  styleUrl: '../../../../proto/painel.css',
+  host: { class: 'pf' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     NgIcon,
-    HlmButtonImports,
+    FatiaOperacoesComponent,
     AtualizarFatiasComponent,
     FatiaGavetaComponent,
     FatiasAvisosComponent,
@@ -61,176 +64,146 @@ const INTERVALO_DE_RELEITURA_MS = 60_000;
     ExcluirGavetaComponent,
     DesligarGavetaComponent,
   ],
-  providers: [provideIcons({ lucideCircleAlert, lucideListChecks, lucideMonitor, lucideSearch, lucideServer, lucideX })],
+  providers: [provideIcons({ lucideCircleAlert, lucideList, lucideListChecks, lucideMonitor, lucidePlus, lucideSearch, lucideServer, lucideX })],
   template: `
-    <h1 class="text-2xl font-semibold tracking-tight text-fg md:text-3xl">Painel de Fatias</h1>
+    <div class="crumb"><ng-icon name="lucideList" size="16" aria-hidden="true" />Painel de Fatias</div>
+    <div class="topo">
+      <h1>Painel de Fatias</h1>
+      <est-atualizar-fatias
+        [geradoEm]="dominio.geradoEm()"
+        [desatualizado]="dominio.desatualizado()"
+        [atualizando]="dominio.atualizando()"
+        [recente]="dominio.atualizacaoRecente()"
+        [tempoReal]="dominio.estadoTempoReal()"
+        (atualizar)="dominio.atualizar()"
+      />
+    </div>
     @if (dominio.contagemDasAbas(); as c) {
-      <p data-testid="fatias-resumo" class="mt-1 text-sm text-fg-muted">{{ c.prontas }} prontas para Entrega · {{ c.aguardando }} aguardando liberação · {{ c.andamento }} em andamento</p>
+      <p data-testid="fatias-resumo" class="resumo-t">{{ c.prontas }} prontas para Entrega · {{ c.aguardando }} aguardando liberação · {{ c.andamento }} em andamento</p>
     }
 
-    <div class="mt-4">
-      <est-fatias-avisos [avisos]="dominio.avisos()" [carregando]="dominio.carregando()" (tentarDeNovo)="dominio.carregar()" />
-    </div>
+    @if (dominio.avisos().length) {
+      <div class="mb-3.5">
+        <est-fatias-avisos [avisos]="dominio.avisos()" [carregando]="dominio.carregando()" (tentarDeNovo)="dominio.carregar()" />
+      </div>
+    }
 
-    <div class="mt-4 flex flex-wrap items-center gap-2" role="search" aria-label="Filtros do Painel">
+    <div class="filtrobar" role="search" aria-label="Filtros do Painel">
       <est-filtro-aplicacoes
         [aplicacoes]="dominio.aplicacoes()"
         [selecionadas]="dominio.filtro().aplicacoes ?? []"
         [recentes]="recentes()"
         (mudou)="escolherAplicacoes($event)"
       />
-      <label class="flex h-9 min-w-56 items-center gap-2 rounded-lg border border-line-strong bg-surface-1 px-3 text-fg-muted focus-within:border-brand-hover focus-within:shadow-focus">
+      <label class="busca-f">
         <ng-icon name="lucideSearch" size="16" aria-hidden="true" />
         <input
           type="search"
-          class="w-full bg-transparent text-sm text-fg outline-none placeholder:text-fg-dim"
           aria-label="Buscar Fatia"
-          placeholder="Buscar Fatia"
+          placeholder="Buscar Fatia por código ou título"
           [value]="dominio.filtro().fatia ?? ''"
           (change)="dominio.filtrar({ fatia: $any($event.target).value })"
         />
       </label>
       @for (p of projetos; track p.id) {
-        <button
-          hlmBtn
-          type="button"
-          size="sm"
-          [variant]="dominio.filtro().projeto === p.id ? 'default' : 'outline'"
-          [attr.aria-pressed]="dominio.filtro().projeto === p.id"
-          (click)="alternarProjeto(p.id)"
-        >
+        <button type="button" class="f sm" [class.on]="dominio.filtro().projeto === p.id" [attr.aria-pressed]="dominio.filtro().projeto === p.id" (click)="alternarProjeto(p.id)">
           <ng-icon [name]="p.icone" size="14" aria-hidden="true" />{{ p.rotulo }}
         </button>
       }
+      @if (mostrarVencidas()) {
+        <button type="button" class="f sm" data-testid="filtro-vencidas" [class.on]="dominio.soVencidas()" [attr.aria-pressed]="dominio.soVencidas()" (click)="dominio.filtrarVencidas(!dominio.soVencidas())">Vencidas</button>
+      }
       @if (dominio.comFiltro()) {
-        <button hlmBtn type="button" size="sm" variant="ghost" (click)="limparFiltros()">
-          <ng-icon name="lucideX" size="14" aria-hidden="true" />Limpar filtros
-        </button>
+        <button type="button" class="f sm" (click)="limparFiltros()"><ng-icon name="lucideX" size="14" aria-hidden="true" />Limpar filtros</button>
       }
     </div>
 
-    <section class="mt-4 rounded-xl border border-line bg-surface-1 shadow-edge" aria-label="Fatias">
-      <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-5 pt-2">
-        <div role="tablist" aria-label="Estado das Fatias" class="flex flex-wrap gap-5">
-          @for (a of abasVisiveis(); track a.id) {
-            <button
-              type="button"
-              role="tab"
-              class="-mb-px border-b-2 py-2.5 text-sm font-medium focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-fg"
-              [class]="dominio.aba() === a.id ? 'border-brand-hover text-fg' : 'border-transparent text-fg-muted hover:text-fg'"
-              [id]="'aba-' + a.id"
-              [attr.aria-selected]="dominio.aba() === a.id"
-              aria-controls="painel-fatias"
-              [attr.tabindex]="dominio.aba() === a.id ? 0 : -1"
-              (click)="dominio.selecionarAba(a.id)"
-              (keydown.arrowright)="moverAba(1, $event)"
-              (keydown.arrowleft)="moverAba(-1, $event)"
-            >{{ a.rotulo }}@if (contagemDaAba(a.id); as n) { ({{ n }}) }@else if (a.id === 'aguardando' && dominio.contagemAguardando() !== null) { ({{ dominio.contagemAguardando() }}) }@if (a.id === 'limpeza' && dominio.contagemLimpeza() !== null) { ({{ dominio.contagemLimpeza() }}) }</button>
-          }
-        </div>
-        <est-atualizar-fatias
-          class="pb-2"
-          [geradoEm]="dominio.geradoEm()"
-          [desatualizado]="dominio.desatualizado()"
-          [atualizando]="dominio.atualizando()"
-          [recente]="dominio.atualizacaoRecente()"
-          [tempoReal]="dominio.estadoTempoReal()"
-          (atualizar)="dominio.atualizar()"
-        />
+    <div role="tablist" aria-label="Estado das Fatias" class="tabs">
+      @for (a of abasVisiveis(); track a.id) {
+        <button
+          type="button"
+          role="tab"
+          class="tab"
+          [class.on]="dominio.aba() === a.id"
+          [id]="'aba-' + a.id"
+          [attr.aria-selected]="dominio.aba() === a.id"
+          aria-controls="painel-fatias"
+          [attr.tabindex]="dominio.aba() === a.id ? 0 : -1"
+          (click)="dominio.selecionarAba(a.id)"
+          (keydown.arrowright)="moverAba(1, $event)"
+          (keydown.arrowleft)="moverAba(-1, $event)"
+        >{{ a.rotulo }}@if (contagemDaAba(a.id) !== null) {<span class="n">{{ contagemDaAba(a.id) }}</span>}</button>
+      }
+    </div>
+
+    @if (avisoDeDecisao(); as aviso) {
+      <div data-testid="decisao-aviso" role="alert" class="faixa bad">
+        <ng-icon name="lucideCircleAlert" size="16" class="shrink-0" aria-hidden="true" />
+        <span>{{ aviso }}</span>
       </div>
+    }
 
-      @if (dominio.botaoAbrir(); as abrir) {
-        @if (abrir.visivel) {
-          <div class="flex items-center justify-end gap-3 border-b border-line px-5 py-2.5">
-            <button
-              hlmBtn
-              type="button"
-              size="sm"
-              data-testid="abrir-entrega"
-              [disabled]="!abrir.habilitado"
-              [attr.title]="abrir.motivo"
-              (click)="abrirEntrega()"
-            >Abrir Entrega</button>
-          </div>
-        }
-      }
-
-      @if (avisoDeDecisao(); as aviso) {
-        <div data-testid="decisao-aviso" role="alert" class="m-5 flex items-start gap-2 rounded-lg border border-bad-line bg-bad-soft px-3.5 py-2.5 text-sm text-fg-2">
-          <ng-icon name="lucideCircleAlert" size="16" class="mt-0.5 shrink-0 text-bad-fg" aria-hidden="true" />
-          <span>{{ aviso }}</span>
-        </div>
-      }
-
-      @if (mostrarVencidas()) {
-        <div class="flex items-center gap-3 border-b border-line px-5 py-2.5">
-          <button hlmBtn type="button" size="sm" [variant]="dominio.soVencidas() ? 'default' : 'outline'" data-testid="filtro-vencidas" [attr.aria-pressed]="dominio.soVencidas()" (click)="dominio.filtrarVencidas(!dominio.soVencidas())">Vencidas</button>
-        </div>
-      }
-
+    <section class="box" aria-label="Fatias">
       <div id="painel-fatias" role="tabpanel" [attr.aria-labelledby]="'aba-' + dominio.aba()" [attr.aria-busy]="dominio.carregando()">
         @if (dominio.falhouAoCarregar()) {
-          <div data-testid="fatias-erro" role="alert" class="m-5 flex flex-wrap items-center gap-3 rounded-lg border border-bad-line bg-bad-soft px-3.5 py-2.5 text-sm text-fg-2">
-            <ng-icon name="lucideCircleAlert" size="16" class="text-bad-fg" aria-hidden="true" />
+          <div data-testid="fatias-erro" role="alert" class="faixa bad !m-4">
+            <ng-icon name="lucideCircleAlert" size="16" class="shrink-0" aria-hidden="true" />
             <span>Não foi possível carregar as Fatias.</span>
-            <button hlmBtn type="button" variant="outline" size="sm" (click)="dominio.carregar()">Tentar de novo</button>
+            <button type="button" class="btn g sm" (click)="dominio.carregar()">Tentar de novo</button>
           </div>
         }
         @if (dominio.carregando()) {
-          <p data-testid="fatias-carregando" role="status" class="px-5 py-3 text-sm text-fg-muted">Carregando as Fatias…</p>
+          <p data-testid="fatias-carregando" role="status" class="txt px-4 py-2">Carregando as Fatias…</p>
         }
 
         @if (dominio.itens().length) {
-          <div [class.opacity-60]="dominio.carregando()">
+          <div class="tw" tabindex="0" role="region" aria-label="Tabela de Fatias" [class.opacity-60]="dominio.carregando()">
             <est-fatias-tabela
               [itens]="dominio.itens()"
               [mostrarAplicacao]="mostrarAplicacao()"
-              [acoes]="acoesPorLinha()"
               [selecionavel]="dominio.botaoAbrir().visivel"
               [selecionadas]="dominio.chavesSelecionadas()"
               [aplicacaoDaSelecao]="dominio.aplicacaoDaSelecao()"
               (alternar)="dominio.alternarSelecao($event)"
-              [enviando]="dominio.enviando() !== null"
-              (liberar)="abrirLiberacao('liberar', $event)"
-              (excluir)="abrirLiberacao('excluir', $event)"
-              [excluirProntaLigada]="dominio.excluirProntaLigada()"
-              [gitlabBase]="dominio.gitlabBase()"
-              (pedirLimpeza)="pedirLimpezaDaLinha($event)"
-              (desligar)="abrirLiberacao('desligar', $event)"
-              (reexecutarLiberacao)="gesto($event, 'reexecutar')"
-              (reaplicar)="gesto($event, 'reaplicar')"
               (abrir)="abrirGaveta($event)"
-              (decidir)="decidir($event)"
             />
           </div>
         } @else if (!dominio.carregando() && !dominio.falhouAoCarregar() && dominio.resposta()) {
-          <div data-testid="fatias-vazio" class="flex flex-col items-center gap-2 px-5 py-12 text-center text-fg-muted">
-            <span class="grid size-11 place-items-center rounded-xl border border-line-strong bg-surface-2 text-fg-2"><ng-icon name="lucideListChecks" size="22" aria-hidden="true" /></span>
-            <strong class="text-fg">Nenhuma Fatia aqui</strong>
+          <div data-testid="fatias-vazio" class="vazio">
+            <span class="ib"><ng-icon name="lucideListChecks" size="22" aria-hidden="true" /></span>
+            <b class="text-fg">Nenhuma Fatia aqui</b>
             <span>{{ dominio.comFiltro() ? 'Nenhuma Fatia com esses filtros nesta aba.' : textoVazio() }}</span>
           </div>
         }
       </div>
     </section>
 
-    <div class="mt-3">
-      <est-fatias-paginacao
-        [pagina]="dominio.pagina()"
-        [totalPaginas]="dominio.totalPaginas()"
-        [total]="dominio.total()"
-        [tamanho]="dominio.tamanhoDaPagina()"
-        (irPara)="dominio.irParaPagina($event)"
-        (mudarTamanho)="dominio.mudarTamanho($event)"
-      />
-    </div>
+    <est-fatias-paginacao
+      [pagina]="dominio.pagina()"
+      [totalPaginas]="dominio.totalPaginas()"
+      [total]="dominio.total()"
+      [tamanho]="dominio.tamanhoDaPagina()"
+      (irPara)="dominio.irParaPagina($event)"
+      (mudarTamanho)="dominio.mudarTamanho($event)"
+    />
 
-    <p class="mt-4 text-2xs text-fg-muted">O estado das Fatias é lido do GitLab (mapa, spec, issues e MRs); ninguém o marca à mão.</p>
+    @if (dominio.botaoAbrir(); as abrir) {
+      @if (abrir.visivel) {
+        <div class="barra-acao rodape-acao">
+          <button type="button" class="btn p" data-testid="abrir-entrega" [disabled]="!abrir.habilitado" [attr.title]="abrir.motivo" (click)="abrirEntrega()">
+            <ng-icon name="lucidePlus" size="16" aria-hidden="true" />Abrir Entrega ({{ dominio.chavesSelecionadas().size }})
+          </button>
+        </div>
+      }
+    }
+
+    <p class="obs"><ng-icon name="lucideList" aria-hidden="true" />O estado das Fatias é lido do GitLab (mapa, spec, issues e MRs); ninguém o marca à mão.</p>
 
     <est-tempo-real-dev [aplicacaoId]="dominio.aplicacoes()[0]?.id ?? null" />
 
     <est-fatia-gaveta
       [aberta]="selecionada() !== null"
-      [fatia]="selecionada()"
+      [fatia]="fatiaAberta()"
       [gaveta]="dominio.gaveta()"
       [carregando]="dominio.carregandoGaveta()"
       [falhou]="dominio.falhouGaveta()"
@@ -243,8 +216,25 @@ const INTERVALO_DE_RELEITURA_MS = 60_000;
       (reabrirMr)="pedirReabrir()"
       (reexecutar)="reexecutar($event)"
       (fechar)="fecharGaveta()"
-      (tentarDeNovo)="abrirGaveta(selecionada()!)"
-    />
+      (tentarDeNovo)="abrirGaveta(fatiaAberta()!)"
+    >
+      @if (fatiaAberta(); as f) {
+        <est-fatia-operacoes
+          [fatia]="f"
+          [acoes]="acoesDaAberta()"
+          [enviando]="dominio.enviando() !== null"
+          [excluirProntaLigada]="dominio.excluirProntaLigada()"
+          [gitlabBase]="dominio.gitlabBase()"
+          (decidir)="decidir($event)"
+          (liberar)="abrirLiberacao('liberar', $event)"
+          (excluir)="abrirLiberacao('excluir', $event)"
+          (desligar)="abrirLiberacao('desligar', $event)"
+          (pedirLimpeza)="pedirLimpezaDaLinha($event)"
+          (reexecutarLiberacao)="gesto($event, 'reexecutar')"
+          (reaplicar)="gesto($event, 'reaplicar')"
+        />
+      }
+    </est-fatia-gaveta>
 
     <est-liberar-depois-gaveta
       [aberta]="gavetaDeLiberacao() === 'liberar'"
@@ -317,11 +307,12 @@ export class FatiasPage implements OnInit {
   /** E8b: o filtro Vencidas vale na aba Limpeza pendente e em Aguardando liberação. */
   protected readonly mostrarVencidas = computed(() => this.dominio.limpezaLigada() && (this.dominio.aba() === 'limpeza' || this.dominio.aba() === 'aguardando'));
   protected readonly projetos = PROJETOS;
-  /** Número ao lado da aba; zero não aparece (a de Aguardando liberação e a de Limpeza têm a leitura própria, que mostra o zero). */
+  /** Número ao lado da aba, inclusive o zero; `null` só antes da primeira leitura. */
   protected contagemDaAba(aba: Aba): number | null {
     const c = this.dominio.contagemDasAbas?.();
-    if (!c || aba === 'limpeza' || aba === 'aguardando') return null;
-    return Number(aba === 'em-entrega' ? c.emEntrega : c[aba]) || null;
+    if (aba === 'limpeza') return this.dominio.contagemLimpeza();
+    if (aba === 'aguardando') return this.dominio.contagemAguardando() ?? (c ? Number(c.aguardando) : null);
+    return c ? Number((aba === 'em-entrega' ? c.emEntrega : c[aba]) ?? 0) : null;
   }
   /** Aplicações escolhidas há pouco, só nesta sessão da página (nada no navegador). */
   protected readonly recentes = signal<string[]>([]);
@@ -337,9 +328,15 @@ export class FatiasPage implements OnInit {
   protected readonly enviando = signal(false);
   protected readonly erroDoDialogo = signal<ErroDaDecisao | null>(null);
   protected readonly avisoDeDecisao = signal<string | null>(null);
-  protected readonly acoesPorLinha = computed(
-    () => new Map(this.dominio.itens().map((f) => [f.aplicacaoId + f.codigo, this.dominio.acoesDaLinha(f)] as const)),
-  );
+  /** A Fatia da gaveta como a lista a tem agora; fora da página atual, a que foi clicada. */
+  protected readonly fatiaAberta = computed(() => {
+    const s = this.selecionada();
+    return s ? (this.dominio.itens().find((f) => f.aplicacaoId === s.aplicacaoId && f.codigo === s.codigo) ?? s) : null;
+  });
+  protected readonly acoesDaAberta = computed(() => {
+    const f = this.fatiaAberta();
+    return f ? this.dominio.acoesDaLinha(f) : null;
+  });
   /** MRs abertas da gaveta, se ela é desta Fatia; senão um item por projeto (a linha não traz as MRs). */
   protected readonly mrsDoAlvo = computed<MrParaAprovar[]>(() => {
     const f = this.alvo();
@@ -360,11 +357,11 @@ export class FatiasPage implements OnInit {
   }
 
   protected async decidir(pedido: PedidoDeDecisao): Promise<void> {
-    this.avisoDeDecisao.set(null);
+    this.limparAvisos();
     this.alvo.set(pedido.fatia);
     if (pedido.tipo === 'abrirReview') {
       const r = await this.dominio.abrirReview(pedido.fatia);
-      if (!r.ok) this.avisoDeDecisao.set(r.mensagem ?? 'Não foi possível pedir o review.');
+      if (!r.ok) this.avisar(r.mensagem ?? 'Não foi possível pedir o review.');
       return;
     }
     this.erroDoDialogo.set(null);
@@ -372,6 +369,17 @@ export class FatiasPage implements OnInit {
   }
 
   protected readonly avisoDaGaveta = signal<AvisoDaGaveta | null>(null);
+
+  /** Com a gaveta aberta o erro aparece nela (o aviso da página ficaria atrás do véu). */
+  private avisar(texto: string): void {
+    if (this.selecionada()) this.avisoDaGaveta.set({ tipo: 'erro', texto });
+    else this.avisoDeDecisao.set(texto);
+  }
+
+  private limparAvisos(): void {
+    this.avisoDeDecisao.set(null);
+    this.avisoDaGaveta.set(null);
+  }
   protected readonly reexecutando = signal(false);
 
   /** Reexecutar uma Ação da gaveta: mostra o estado (202) ou o erro de negócio como texto e recarrega a gaveta (a lista o serviço já recarregou). */
@@ -460,12 +468,22 @@ export class FatiasPage implements OnInit {
   protected readonly pedeMotivo = signal(false);
 
   protected abrirLiberacao(tipo: 'liberar' | 'excluir' | 'desligar', fatia: FatiaDoPainel): void {
+    // como no protótipo, a gaveta da ação toma o lugar da gaveta da Fatia
+    this.fecharGaveta();
     this.avisoDeDecisao.set(null);
     this.erroDaLiberacao.set(null);
     this.pedeMotivo.set(false);
     this.resultadoDaExclusao.set(null);
     this.alvoLiberacao.set(fatia);
     this.gavetaDeLiberacao.set(tipo);
+    if (tipo === 'liberar') void this.conferirAutoaprovacao(fatia);
+  }
+
+  /** O motivo aparece já na abertura quando a liberação será autoaprovação. */
+  private async conferirAutoaprovacao(fatia: FatiaDoPainel): Promise<void> {
+    if (!(await this.dominio.seraAutoaprovacao(fatia))) return;
+    const alvo = this.alvoLiberacao();
+    if (alvo?.aplicacaoId === fatia.aplicacaoId && alvo.codigo === fatia.codigo) this.pedeMotivo.set(true);
   }
 
   protected fecharLiberacao(): void {
@@ -520,22 +538,22 @@ export class FatiasPage implements OnInit {
     else if (r.mensagem) this.erroDaLiberacao.set(r.mensagem);
   }
 
-  /** Reenvio direto da linha Excluída em "Todas": o erro vira o aviso da página. */
+  /** Reenvio pela gaveta da Fatia excluída. */
   protected async pedirLimpezaDaLinha(fatia: FatiaDoPainel): Promise<void> {
-    this.avisoDeDecisao.set(null);
+    this.limparAvisos();
     const r = await this.dominio.pedirLimpeza(fatia);
-    if (!r.ok) this.avisoDeDecisao.set(r.mensagem ?? 'Não foi possível concluir a ação. Tente de novo.');
+    if (!r.ok) this.avisar(r.mensagem ?? 'Não foi possível concluir a ação. Tente de novo.');
   }
 
   protected desligar(motivo: string): Promise<void> {
     return this.concluir((f) => this.dominio.desligar(f, motivo));
   }
 
-  /** Reexecutar e Reaplicar saem direto da linha (sem gaveta): o erro vira o aviso da página, como texto. */
+  /** Reexecutar e Reaplicar saem direto da gaveta da Fatia; o erro vira aviso, como texto. */
   protected async gesto(fatia: FatiaDoPainel, qual: 'reexecutar' | 'reaplicar'): Promise<void> {
-    this.avisoDeDecisao.set(null);
+    this.limparAvisos();
     const r = await (qual === 'reexecutar' ? this.dominio.reexecutarLiberacao(fatia) : this.dominio.reaplicar(fatia));
-    if (!r.ok) this.avisoDeDecisao.set(r.mensagem ?? 'Não foi possível concluir a ação. Tente de novo.');
+    if (!r.ok) this.avisar(r.mensagem ?? 'Não foi possível concluir a ação. Tente de novo.');
   }
 
   private async concluir(pedir: (f: FatiaDoPainel) => Promise<ResultadoDaLiberacao>, aoFalhar?: (r: { codigo: string | null }) => void): Promise<void> {

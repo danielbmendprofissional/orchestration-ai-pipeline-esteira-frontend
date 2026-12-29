@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, input, model, signal } from '@angular/core';
 import { BrnDialogState } from '@spartan-ng/brain/dialog';
-import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { HlmInputImports } from '@spartan-ng/helm/input';
-import { HlmLabelImports } from '@spartan-ng/helm/label';
+import { BrnSheetImports } from '@spartan-ng/brain/sheet';
+import { NgIcon, provideIcons } from '@ng-icons/core';
 import { HlmSheetImports } from '@spartan-ng/helm/sheet';
 import type { CampoDoForm, ResultadoComando, ResultadoGrupo } from '../aplicacoes.service';
+import { lucideCheck, lucidePlus, lucideShield, lucideX } from '@ng-icons/lucide';
 import { LIMITES } from '../aplicacoes.limites';
 import type { AplicacaoDetalhe } from '../aplicacoes.tipos';
 
@@ -21,26 +21,28 @@ const CAMPOS: { nome: CampoDoForm; rotulo: string; maximo: number }[] = [
 @Component({
   selector: 'est-aplicacao-gaveta',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [HlmSheetImports, HlmButtonImports, HlmInputImports, HlmLabelImports],
+  imports: [HlmSheetImports, BrnSheetImports, NgIcon],
+  providers: [provideIcons({ lucideCheck, lucidePlus, lucideShield, lucideX })],
   template: `
     <hlm-sheet side="right" [state]="aberta() ? 'open' : 'closed'" (stateChanged)="aoMudarEstado($event)">
-      <hlm-sheet-content *hlmSheetPortal>
-        <hlm-sheet-header>
-          <h2 hlmSheetTitle>{{ modo() === 'nova' ? 'Nova aplicação' : 'Editar aplicação' }}</h2>
-          <p hlmSheetDescription>
-            {{ modo() === 'nova' ? 'Cadastre a aplicação e o grupo do GitLab dela.' : 'O grupo do GitLab não muda depois de criada.' }}
-          </p>
-        </hlm-sheet-header>
+      <div class="gaveta" *hlmSheetPortal>
+        <div class="dh">
+          <div><span class="pill blue">MOR</span><h2 brnSheetTitle>{{ modo() === 'nova' ? 'Nova aplicação' : 'Editar aplicação' }}</h2></div>
+          <button type="button" class="x" aria-label="Fechar" (click)="aberta.set(false)"><ng-icon class="i" name="lucideX" aria-hidden="true" /></button>
+        </div>
 
-        <form class="flex flex-col gap-4 px-4" novalidate (submit)="enviar($event)">
+        <form novalidate (submit)="enviar($event)">
           @for (c of campos; track c.nome) {
-            <div class="flex flex-col gap-1.5">
-              <label hlmLabel [for]="'ap-' + c.nome">{{ c.rotulo }}</label>
+            <div class="fld">
+              <span><label [for]="'ap-' + c.nome">{{ c.rotulo }}</label></span>
               <input
-                hlmInput
+                class="inp"
+                [class.mono]="c.nome !== 'nome'"
+                [class.erro]="erro(c.nome) || erroDaConsulta(c.nome)"
                 [id]="'ap-' + c.nome"
                 [value]="valor(c.nome)"
                 [readOnly]="c.nome === 'grupoGitLab' && modo() === 'editar'"
+                [attr.title]="c.nome === 'grupoGitLab' && modo() === 'editar' ? 'O grupo não muda depois de criada' : null"
                 [attr.maxlength]="c.maximo"
                 [attr.aria-invalid]="erro(c.nome) || erroDaConsulta(c.nome) ? 'true' : null"
                 [attr.aria-describedby]="descrito(c.nome)"
@@ -48,29 +50,31 @@ const CAMPOS: { nome: CampoDoForm; rotulo: string; maximo: number }[] = [
                 (blur)="aoSair(c.nome)"
               />
               @if (erro(c.nome); as mensagem) {
-                <p class="text-sm text-destructive" [id]="'ap-' + c.nome + '-erro'">{{ mensagem }}</p>
+                <small class="erro" [id]="'ap-' + c.nome + '-erro'">{{ mensagem }}</small>
               }
               @if (c.nome === 'grupoGitLab' && modo() === 'nova' && consulta(); as g) {
-                <p id="ap-grupoGitLab-estado" role="status" class="text-sm" [class]="classeDaConsulta(g)">{{ textoDaConsulta(g) }}</p>
+                <small id="ap-grupoGitLab-estado" role="status" [class]="classeDaConsulta(g)">{{ textoDaConsulta(g) }}</small>
               }
             </div>
           }
 
           @if (modo() === 'editar') {
-            <div class="flex items-center gap-2">
-              <input id="ap-ativa" type="checkbox" [checked]="ativa()" (change)="ativa.set($any($event.target).checked)" />
-              <label hlmLabel for="ap-ativa">Ativa</label>
+            <div class="fld">
+              <span><label for="ap-ativa">Ativa</label></span>
+              <input id="ap-ativa" type="checkbox" class="tg" title="Inativa não aceita entrega nova; as abertas seguem até o fim" [checked]="ativa()" (change)="ativa.set($any($event.target).checked)" />
             </div>
+          } @else {
+            <p class="obs"><ng-icon class="i" name="lucideShield" aria-hidden="true" />Nasce com a <span class="dic" title="O review da Fatia só avisa; QA, HML e produção bloqueiam crítica e alta sem Exceção. Projetos e papéis vêm depois.">política padrão</span>.</p>
           }
         </form>
 
-        <hlm-sheet-footer>
-          <button hlmBtn type="button" [disabled]="enviando()" (click)="enviar($event)">
-            {{ modo() === 'nova' ? 'Criar aplicação' : 'Salvar' }}
+        <div class="acoes dir">
+          <button type="button" class="btn g" (click)="aberta.set(false)">Cancelar</button>
+          <button type="button" class="btn p" [disabled]="enviando()" (click)="enviar($event)">
+            <ng-icon class="i" [name]="modo() === 'nova' ? 'lucidePlus' : 'lucideCheck'" aria-hidden="true" />{{ modo() === 'nova' ? 'Criar aplicação' : 'Salvar' }}
           </button>
-          <button hlmBtn variant="outline" type="button" (click)="aberta.set(false)">Cancelar</button>
-        </hlm-sheet-footer>
-      </hlm-sheet-content>
+        </div>
+      </div>
     </hlm-sheet>
   `,
 })
@@ -136,8 +140,8 @@ export class AplicacaoGavetaComponent {
   }
 
   protected classeDaConsulta(c: ResultadoGrupo | 'carregando'): string {
-    if (c === 'carregando') return 'text-fg-muted';
-    return { encontrado: 'text-ok-fg', 'ja-vinculado': 'text-run-fg', erro: 'text-destructive', indisponivel: 'text-run-fg' }[c.estado];
+    if (c === 'carregando') return '';
+    return { encontrado: 'ok', 'ja-vinculado': '', erro: 'erro', indisponivel: '' }[c.estado];
   }
 
   protected textoDaConsulta(c: ResultadoGrupo | 'carregando'): string {

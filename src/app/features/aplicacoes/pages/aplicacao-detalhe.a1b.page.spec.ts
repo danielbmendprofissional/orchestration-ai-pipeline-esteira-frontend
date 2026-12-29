@@ -32,7 +32,7 @@ describe('[A1b] editor chave→valor do Destino mostra o erro da API', () => {
     await fixture.whenStable();
   };
   const botao = (nome: string, contexto: ParentNode = document) =>
-    Array.from(contexto.querySelectorAll<HTMLButtonElement>('button')).find((b) => b.textContent?.trim() === nome);
+    Array.from(contexto.querySelectorAll<HTMLButtonElement>('button')).find((b) => (b.getAttribute('aria-label') ?? b.textContent?.trim()) === nome);
   const digitar = (el: HTMLInputElement, texto: string) => {
     el.value = texto;
     el.dispatchEvent(new Event('input', { bubbles: true }));

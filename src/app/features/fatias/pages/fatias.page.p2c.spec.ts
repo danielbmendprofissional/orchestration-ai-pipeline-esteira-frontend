@@ -126,11 +126,11 @@ describe('[P2c] FatiasPage: Reabrir MR', () => {
     expect(aviso()!.querySelector('b')).toBeNull();
   });
 
-  it('decisão reabrindo: a linha mostra "reabrindo a MR" e o botão fica desativado', async () => {
+  it('decisão reabrindo: a gaveta mostra "reabrindo a MR" e o botão fica desativado', async () => {
     await montar({ linha: fatia({ decisao: 'reabrindo' }), gaveta: gaveta({ decisao: 'reabrindo' }) });
-    expect(fixture.nativeElement.querySelector('[data-testid="decisao-estado"]').textContent).toContain('reabrindo a MR');
+    expect(document.querySelector('[data-testid="decisao-estado"]')!.textContent).toContain('reabrindo a MR');
     expect(q('gaveta-reabrir')!.disabled).toBe(true);
-    expect(fixture.nativeElement.querySelector('[data-testid="acao-aprovar"]').disabled).toBe(true);
-    expect(fixture.nativeElement.querySelector('[data-testid="acao-reprovar"]').disabled).toBe(true);
+    expect(document.querySelector<HTMLButtonElement>('[data-testid="acao-aprovar"]')!.disabled).toBe(true);
+    expect(document.querySelector<HTMLButtonElement>('[data-testid="acao-reprovar"]')!.disabled).toBe(true);
   });
 });

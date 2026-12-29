@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ViewEncapsulation, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -24,9 +24,11 @@ const igual = (a: ParamsDaUrl, b: ParamsDaUrl) => {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgIcon, AuditoriaFiltrosComponent, AuditoriaListaComponent, AuditoriaPaginacaoComponent, AuditoriaGavetaComponent],
   providers: [provideIcons({ lucideLock })],
+  styleUrl: '../../../../proto/auditoria.css',
+  encapsulation: ViewEncapsulation.None,
   template: `
-    <section data-testid="auditoria-page" class="flex flex-col gap-4">
-      <h1 class="text-3xl font-semibold tracking-tight text-fg">Auditoria</h1>
+    <section data-testid="auditoria-page" class="pg-aud">
+      <div class="topo"><h1>Auditoria</h1></div>
 
       <div>
         <est-auditoria-filtros
@@ -58,7 +60,7 @@ const igual = (a: ParamsDaUrl, b: ParamsDaUrl) => {
         (irPara)="irParaPagina($event)"
       />
 
-      <p class="flex items-center gap-2 text-2xs text-fg-muted">
+      <p class="obs">
         <ng-icon name="lucideLock" size="14" aria-hidden="true" />Registros não podem ser alterados nem apagados.
       </p>
 

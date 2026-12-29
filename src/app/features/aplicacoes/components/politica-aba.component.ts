@@ -1,18 +1,23 @@
-import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
-import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { HlmInputImports } from '@spartan-ng/helm/input';
-import { HlmTableImports } from '@spartan-ng/helm/table';
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideChevronRight, lucideClock, lucideLock, lucideShield } from '@ng-icons/lucide';
 import type { ResultadoComando } from '../aplicacoes.service';
 import type { AlterarPoliticaRequest, Politica } from '../aplicacoes.tipos';
 
 type Severidade = 'critica' | 'alta' | 'media' | 'baixa';
 
-const AMBIENTES = ['review', 'qa', 'hml', 'producao'] as const;
-const SEVERIDADES: { id: Severidade; rotulo: string }[] = [
-  { id: 'critica', rotulo: 'Crítica' },
-  { id: 'alta', rotulo: 'Alta' },
-  { id: 'media', rotulo: 'Média' },
-  { id: 'baixa', rotulo: 'Baixa' },
+const AMBIENTES = [
+  { id: 'review', rotulo: 'Review' },
+  { id: 'qa', rotulo: 'QA' },
+  { id: 'hml', rotulo: 'HML' },
+  { id: 'producao', rotulo: 'PRD' },
+] as const;
+const SEVERIDADES: { id: Severidade; rotulo: string; cor: string }[] = [
+  { id: 'critica', rotulo: 'Crítica', cor: 'var(--bad)' },
+  { id: 'alta', rotulo: 'Alta', cor: 'var(--run)' },
+  { id: 'media', rotulo: 'Média', cor: 'var(--color-sev-media)' },
+  { id: 'baixa', rotulo: 'Baixa', cor: 'var(--low)' },
 ];
 
 interface Linha {
@@ -31,69 +36,76 @@ interface Linha {
 @Component({
   selector: 'est-politica-aba',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [HlmButtonImports, HlmInputImports, HlmTableImports],
+  imports: [NgIcon, RouterLink],
+  providers: [provideIcons({ lucideChevronRight, lucideClock, lucideLock, lucideShield })],
   template: `
-    <p class="mt-4 max-w-2xl text-fg-muted">
-      Quantos achados de cada severidade a Esteira tolera. Deixe em branco para não ter limite. O que está travado é o
-      mínimo fixo de qa, hml e produção.
-    </p>
-
-    @if (erro(); as mensagem) {
-      <p class="mt-3 text-destructive" role="alert">{{ mensagem }}</p>
+    @if (!podeEditar()) {
+      <div class="so-leitura"><ng-icon class="i" name="lucideLock" aria-hidden="true" />Somente leitura · quem altera: Aprovador técnico ou MOR</div>
     }
-
-    <div hlmTableContainer class="mt-4">
-      <table hlmTable>
-        <thead hlmTHead>
-          <tr hlmTr>
-            <th hlmTh>Ambiente</th>
-            @for (s of severidades; track s.id) {
-              <th hlmTh>{{ s.rotulo }}</th>
+    @if (erro(); as mensagem) {
+      <p class="erro-tx" role="alert">{{ mensagem }}</p>
+    }
+    <div class="box tw">
+      <table class="pol">
+        <thead>
+          <tr>
+            <th><span class="dic" title="Número = quantas passam sem exceção (0 = nenhuma). Vazio = sem limite.">Máximo sem exceção</span></th>
+            @for (a of ambientes; track a.id) {
+              <th>{{ a.rotulo }}<small [class.endu]="endurecida(a.id)">{{ endurecida(a.id) ? 'endurecida' : 'padrão' }}</small></th>
             }
-            <th hlmTh>Modo</th>
-            <th hlmTh><span class="sr-only">Ações</span></th>
           </tr>
         </thead>
-        <tbody hlmTBody>
-          @for (amb of ambientes; track amb) {
-            <tr hlmTr>
-              <td hlmTd class="font-medium">{{ amb === 'producao' ? 'produção' : amb }}</td>
-              @for (s of severidades; track s.id) {
-                <td hlmTd>
-                  <input
-                    hlmInput
-                    type="number"
-                    min="0"
-                    class="w-24"
-                    placeholder="sem limite"
-                    [attr.aria-label]="s.rotulo + ' em ' + amb"
-                    [value]="valor(amb, s.id)"
-                    [disabled]="!podeEditar() || travado(amb, s.id)"
-                    (input)="digitar(amb, s.id, $any($event.target).value)"
-                  />
-                </td>
-              }
-              <td hlmTd>
-                <select
-                  hlmInput
-                  class="w-32"
-                  [attr.aria-label]="'Modo em ' + amb"
-                  [disabled]="!podeEditar() || amb !== 'review'"
-                  (change)="digitar(amb, 'modo', $any($event.target).value)"
-                >
-                  <option value="avisa" [selected]="valor(amb, 'modo') === 'avisa'">avisa</option>
-                  <option value="bloqueia" [selected]="valor(amb, 'modo') === 'bloqueia'">bloqueia</option>
-                </select>
-              </td>
-              <td hlmTd>
-                @if (podeEditar()) {
-                  <button hlmBtn size="sm" type="button" [disabled]="salvando() === amb" (click)="gravar(amb)">Salvar {{ amb }}</button>
+        <tbody>
+          <tr>
+            <td>Modo</td>
+            @for (a of ambientes; track a.id) {
+              <td>
+                @if (a.id === 'review') {
+                  <span class="seg" role="group" aria-label="Modo no review">
+                    @for (m of ['avisa', 'bloqueia']; track m) {
+                      <button type="button" [class.on]="valor('review', 'modo') === m" [attr.aria-pressed]="valor('review', 'modo') === m" [disabled]="!podeEditar()" (click)="definirModo(m)">{{ m === 'avisa' ? 'Avisa' : 'Bloqueia' }}</button>
+                    }
+                  </span>
+                } @else {
+                  <span class="travado" style="font-family:inherit;font-size:13px" [title]="'Piso fixo: em ' + a.rotulo + ' sempre bloqueia'">Bloqueia <ng-icon class="i" name="lucideLock" aria-hidden="true" /></span>
                 }
               </td>
+            }
+          </tr>
+          @for (s of severidades; track s.id) {
+            <tr>
+              <td><span class="sevn"><i class="dotc" [style.--c]="s.cor"></i>{{ s.rotulo }}</span></td>
+              @for (a of ambientes; track a.id) {
+                <td>
+                  @if (travado(a.id, s.id)) {
+                    <span class="travado" [title]="'Piso fixo: ' + s.rotulo + ' em ' + a.rotulo + ' só passa com exceção'">0 <ng-icon class="i" name="lucideLock" aria-hidden="true" /></span>
+                  } @else {
+                    <input
+                      class="inp"
+                      type="number"
+                      min="0"
+                      [placeholder]="valor(a.id, 'modo') === 'avisa' ? 'só avisa' : 'sem limite'"
+                      [attr.aria-label]="'Máximo de ' + s.rotulo + ' sem exceção em ' + a.rotulo"
+                      [value]="valor(a.id, s.id)"
+                      [disabled]="!podeEditar() || valor(a.id, 'modo') === 'avisa'"
+                      (input)="digitar(a.id, s.id, $any($event.target).value)"
+                    />
+                  }
+                </td>
+              }
             </tr>
           }
         </tbody>
       </table>
+    </div>
+    <div class="links">
+      <p class="obs"><ng-icon class="i" name="lucideLock" aria-hidden="true" /><span class="dic" title="Em QA, HML e produção, crítica e alta só não bloqueiam com exceção; no review só avisa. A aplicação pode endurecer, nunca afrouxar.">Piso fixo da Esteira</span>: dá para endurecer, nunca afrouxar.</p>
+      @if (excecoes()) {
+        <a class="link-aud" routerLink="/excecoes"><ng-icon class="i" name="lucideShield" aria-hidden="true" />Exceções<ng-icon class="i" name="lucideChevronRight" aria-hidden="true" /></a>
+      }
+      @if (auditoria()) {
+        <a class="link-aud" routerLink="/auditoria" [queryParams]="{ app: aplicacaoId(), cat: 'politica' }"><ng-icon class="i" name="lucideClock" aria-hidden="true" />Quem mudou a política: ver na auditoria<ng-icon class="i" name="lucideChevronRight" aria-hidden="true" /></a>
+      }
     </div>
   `,
 })
@@ -102,27 +114,58 @@ export class PoliticaAbaComponent {
   readonly podeEditar = input(false);
   readonly erro = input<string | null>(null);
   readonly salvar = input.required<(ambiente: string, pedido: AlterarPoliticaRequest) => Promise<ResultadoComando>>();
+  /** Links da tela; ausentes quando a área está desligada. */
+  readonly aplicacaoId = input('');
+  readonly auditoria = input(false);
+  readonly excecoes = input(false);
 
   protected readonly ambientes = AMBIENTES;
   protected readonly severidades = SEVERIDADES;
-  protected readonly salvando = signal<string | null>(null);
+  readonly salvando = signal(false);
   private readonly edicoes = signal<Record<string, Partial<Linha>>>({});
+
+  /** Há algo digitado diferente do que veio da API. */
+  readonly sujo = computed(() => this.alterados().length > 0);
+
+  private alterados(): string[] {
+    return Object.entries(this.edicoes())
+      .filter(([ambiente, linha]) => Object.entries(linha).some(([campo, texto]) => texto !== this.original(ambiente, campo as keyof Linha)))
+      .map(([ambiente]) => ambiente);
+  }
 
   /** Piso fixo: fora de `review`, Crítica e Alta ficam em 0 (e o modo em bloqueia). */
   protected travado(ambiente: string, severidade: Severidade): boolean {
     return ambiente !== 'review' && (severidade === 'critica' || severidade === 'alta');
   }
 
-  protected valor(ambiente: string, campo: keyof Linha): string {
-    const editado = this.edicoes()[ambiente]?.[campo];
-    if (editado !== undefined) return editado;
-    const politica = this.politicas().find((p) => p.ambiente === ambiente);
-    const bruto = politica?.[campo];
+  private original(ambiente: string, campo: keyof Linha): string {
+    const bruto = this.politicas().find((p) => p.ambiente === ambiente)?.[campo];
     return bruto === null || bruto === undefined ? '' : String(bruto);
+  }
+
+  protected valor(ambiente: string, campo: keyof Linha): string {
+    return this.edicoes()[ambiente]?.[campo] ?? this.original(ambiente, campo);
+  }
+
+  /** O padrão da Esteira; qualquer diferença aparece como "endurecida". */
+  protected endurecida(ambiente: string): boolean {
+    const review = ambiente === 'review';
+    const padrao: Linha = { modo: review ? 'avisa' : 'bloqueia', critica: review ? '' : '0', alta: review ? '' : '0', media: '', baixa: '' };
+    return (Object.keys(padrao) as (keyof Linha)[]).some((c) => this.valor(ambiente, c) !== padrao[c]);
   }
 
   protected digitar(ambiente: string, campo: keyof Linha, texto: string): void {
     this.edicoes.update((e) => ({ ...e, [ambiente]: { ...e[ambiente], [campo]: texto } }));
+  }
+
+  /** Só o review escolhe o modo; "avisa" não tem limite. */
+  protected definirModo(modo: string): void {
+    this.digitar('review', 'modo', modo);
+    if (modo === 'avisa') for (const s of SEVERIDADES) this.digitar('review', s.id, '');
+  }
+
+  descartar(): void {
+    this.edicoes.set({});
   }
 
   private limite(ambiente: string, severidade: Severidade): number | null {
@@ -130,21 +173,23 @@ export class PoliticaAbaComponent {
     return texto === '' ? null : Number(texto);
   }
 
-  protected async gravar(ambiente: string): Promise<void> {
-    this.salvando.set(ambiente);
+  /** Grava só os ambientes alterados, um a um; para no primeiro que a API recusar. */
+  async gravar(): Promise<void> {
+    this.salvando.set(true);
     try {
-      const resultado = await this.salvar()(ambiente, {
-        critica: this.limite(ambiente, 'critica'),
-        alta: this.limite(ambiente, 'alta'),
-        media: this.limite(ambiente, 'media'),
-        baixa: this.limite(ambiente, 'baixa'),
-        modo: this.valor(ambiente, 'modo'),
-      });
-      if (resultado.ok) {
+      for (const ambiente of this.alterados()) {
+        const resultado = await this.salvar()(ambiente, {
+          critica: this.limite(ambiente, 'critica'),
+          alta: this.limite(ambiente, 'alta'),
+          media: this.limite(ambiente, 'media'),
+          baixa: this.limite(ambiente, 'baixa'),
+          modo: this.valor(ambiente, 'modo'),
+        });
+        if (!resultado.ok) return;
         this.edicoes.update((e) => Object.fromEntries(Object.entries(e).filter(([chave]) => chave !== ambiente)));
       }
     } finally {
-      this.salvando.set(null);
+      this.salvando.set(false);
     }
   }
 }

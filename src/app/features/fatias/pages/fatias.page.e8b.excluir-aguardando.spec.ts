@@ -55,6 +55,8 @@ describe('[E8b] FatiasPage: Excluir Fatia aguardando mostra o resultado da issue
   async function excluirQ1() {
     document.querySelector<HTMLElement>('#aba-aguardando')!.click();
     await estavel();
+    document.querySelector<HTMLElement>('[data-testid="fatia-linha"]')!.click();
+    await estavel();
     document.querySelector<HTMLButtonElement>('[data-testid="excluir-fatia"]')!.click();
     await estavel();
     expect(q('excluir-texto')!.textContent).toContain('A Esteira cria a issue de limpeza');

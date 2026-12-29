@@ -73,7 +73,7 @@ describe('[A1] AplicacaoDetalhePage — abas Projetos e Ambientes e destinos', (
   };
   const botao = (nome: string | RegExp, contexto: ParentNode = document) =>
     Array.from(contexto.querySelectorAll<HTMLButtonElement>('button')).find((b) =>
-      typeof nome === 'string' ? b.textContent?.trim() === nome : nome.test(b.textContent ?? ''),
+      typeof nome === 'string' ? (b.getAttribute('aria-label') ?? b.textContent?.trim()) === nome : nome.test(b.textContent ?? ''),
     );
   const abrirAba = async (nome: string) => {
     Array.from(raiz.querySelectorAll<HTMLElement>('[role=tab]')).find((t) => t.textContent?.includes(nome))!.click();
@@ -85,11 +85,24 @@ describe('[A1] AplicacaoDetalhePage — abas Projetos e Ambientes e destinos', (
     el.dispatchEvent(new Event('input', { bubbles: true }));
   };
   const campo = (rotulo: string) => {
+    const direto = document.querySelector<HTMLInputElement>(`[aria-label="${rotulo}"]`);
+    if (direto) return direto;
     const label = Array.from(document.querySelectorAll('label')).find((l) => l.textContent?.trim().startsWith(rotulo));
     return document.getElementById(label!.getAttribute('for')!) as HTMLInputElement;
   };
 
   afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach((o) => (o.innerHTML = '')));
+
+  const abrirProjeto = async (caminho: string) => {
+    Array.from(painel().querySelectorAll<HTMLElement>('tbody tr')).find((l) => l.textContent?.includes(caminho))!.click();
+    await estavel();
+  };
+  const marcar = async (rotulo: string) => {
+    (document.querySelector(`[role=dialog] input[aria-label="${rotulo}"]`) as HTMLInputElement).click();
+    await estavel();
+    botao('Salvar projeto')!.click();
+    await estavel();
+  };
 
   describe('Projetos', () => {
     it('lista os projetos cadastrados com stack e dependências', async () => {
@@ -98,41 +111,43 @@ describe('[A1] AplicacaoDetalhePage — abas Projetos e Ambientes e destinos', (
 
       const texto = painel().textContent ?? '';
       expect(texto).toContain('valuto/api');
-      expect(texto).toContain('dotnet');
+      expect(texto).toContain('.NET');
       expect(texto).toContain('valuto/web');
-      expect(texto).toContain('angular');
+      expect(texto).toContain('Angular');
     });
 
     it('"Adicionar projetos" lista os do grupo ainda não cadastrados, com a stack sugerida editável', async () => {
       await montar();
       await abrirAba('Projetos');
-      botao('Adicionar projetos', painel())!.click();
+      botao('Adicionar projetos', raiz)!.click();
       await estavel();
 
       expect(api['projetosDoGrupo']).toHaveBeenCalledWith('a1');
       const dialogo = document.querySelector('[role=dialog]')!;
       expect(dialogo.textContent).toContain('valuto/worker');
-      expect(dialogo.textContent).not.toContain('valuto/api');
+      expect(dialogo.textContent).toContain('já cadastrado');
       expect(campo('Stack de valuto/worker').value).toBe('dotnet');
-      expect(campo('Stack de valuto/docs').value).toBe('');
+      expect(campo('Stack de valuto/docs').value).toBe('outro');
     });
 
     it('cadastra só os projetos marcados, com a stack digitada, e fecha a gaveta', async () => {
       await montar();
       await abrirAba('Projetos');
-      botao('Adicionar projetos', painel())!.click();
+      botao('Adicionar projetos', raiz)!.click();
       await estavel();
 
       (document.querySelector('input[type=checkbox][aria-label="Selecionar valuto/worker"]') as HTMLInputElement).click();
       (document.querySelector('input[type=checkbox][aria-label="Selecionar valuto/docs"]') as HTMLInputElement).click();
-      digitar(campo('Stack de valuto/docs'), 'node');
+      const stack = campo('Stack de valuto/docs') as unknown as HTMLSelectElement;
+      stack.value = 'angular';
+      stack.dispatchEvent(new Event('change', { bubbles: true }));
       await estavel();
-      botao('Cadastrar selecionados')!.click();
+      botao('Adicionar 2 projetos')!.click();
       await estavel();
 
       expect(api['cadastrarProjeto']).toHaveBeenCalledTimes(2);
       expect(api['cadastrarProjeto']).toHaveBeenCalledWith('a1', { projetoGitLabId: 7, stack: 'dotnet' });
-      expect(api['cadastrarProjeto']).toHaveBeenCalledWith('a1', { projetoGitLabId: 8, stack: 'node' });
+      expect(api['cadastrarProjeto']).toHaveBeenCalledWith('a1', { projetoGitLabId: 8, stack: 'angular' });
       expect(document.querySelector('[role=dialog]')).toBeNull();
     });
 
@@ -140,8 +155,8 @@ describe('[A1] AplicacaoDetalhePage — abas Projetos e Ambientes e destinos', (
       await montar();
       await abrirAba('Projetos');
 
-      (painel().querySelector('input[type=checkbox][aria-label="valuto/web depende de valuto/api"]') as HTMLInputElement).click();
-      await estavel();
+      await abrirProjeto('valuto/web');
+      await marcar('valuto/web depende de valuto/api');
 
       expect(api['substituirDependencias']).toHaveBeenCalledWith('p2', ['p1']);
     });
@@ -151,17 +166,17 @@ describe('[A1] AplicacaoDetalhePage — abas Projetos e Ambientes e destinos', (
       api['substituirDependencias'].mockRejectedValue(erroDaApi('projeto.dependencia-invalida'));
       await abrirAba('Projetos');
 
-      (painel().querySelector('input[type=checkbox][aria-label="valuto/web depende de valuto/api"]') as HTMLInputElement).click();
-      await estavel();
+      await abrirProjeto('valuto/web');
+      await marcar('valuto/web depende de valuto/api');
 
-      expect(painel().querySelector('[role=alert]')?.textContent).toContain('dependência');
+      expect(document.querySelector('[role=dialog] [role=alert]')?.textContent).toContain('dependência');
     });
 
     it('sem permissão, escondem-se Adicionar projetos e as caixas de dependência (critério 18)', async () => {
       await montar(false);
       await abrirAba('Projetos');
 
-      expect(botao(/Adicionar projetos/, painel())).toBeUndefined();
+      expect(botao(/Adicionar projetos/, raiz)).toBeUndefined();
       expect(painel().querySelector('input[type=checkbox]')).toBeNull();
       expect(painel().textContent).toContain('valuto/api');
     });
@@ -173,19 +188,20 @@ describe('[A1] AplicacaoDetalhePage — abas Projetos e Ambientes e destinos', (
       await abrirAba('Ambientes e destinos');
 
       const cabecalho = Array.from(painel().querySelectorAll('thead th')).map((t) => t.textContent?.trim());
-      expect(cabecalho).toEqual(['Projeto', 'qa', 'hml', 'produção']);
+      expect(cabecalho).toEqual(['Projeto', 'QA', 'HML', 'PRD']);
       expect(painel().querySelectorAll('tbody tr')).toHaveLength(2);
-      const producao = painel().querySelector('input[aria-label="valuto/api em produção"]') as HTMLInputElement;
-      expect(producao.checked).toBe(true);
-      expect(producao.disabled).toBe(true);
+      await abrirAba('Projetos');
+      await abrirProjeto('valuto/api');
+      const dialogo = document.querySelector('[role=dialog]')!;
+      expect(dialogo.textContent).toContain('PRD');
+      expect(dialogo.querySelector('input[aria-label="valuto/api em produção"]')).toBeNull();
     });
 
     it('desabilitar o ambiente chama a API', async () => {
       await montar();
-      await abrirAba('Ambientes e destinos');
-
-      (painel().querySelector('input[aria-label="valuto/api em hml"]') as HTMLInputElement).click();
-      await estavel();
+      await abrirAba('Projetos');
+      await abrirProjeto('valuto/api');
+      await marcar('valuto/api em hml');
 
       expect(api['alterarAmbiente']).toHaveBeenCalledWith('p1', 'hml', false);
     });
@@ -196,7 +212,7 @@ describe('[A1] AplicacaoDetalhePage — abas Projetos e Ambientes e destinos', (
       botao('Adicionar destino de valuto/api em hml', painel())!.click();
       await estavel();
 
-      digitar(campo('Nome do destino'), 'cluster-a');
+      digitar(campo('Nome'), 'cluster-a');
       digitar(campo('Chave 1'), 'KUBE_CONTEXT');
       digitar(campo('Valor 1'), 'ctx-a');
       botao('Salvar destino')!.click();
@@ -217,7 +233,7 @@ describe('[A1] AplicacaoDetalhePage — abas Projetos e Ambientes e destinos', (
       botao('Adicionar destino de valuto/api em hml', painel())!.click();
       await estavel();
 
-      digitar(campo('Nome do destino'), 'x');
+      digitar(campo('Nome'), 'x');
       digitar(campo('Chave 1'), 'DB_PASSWORD');
       digitar(campo('Valor 1'), 'segredo');
       botao('Salvar destino')!.click();
@@ -234,7 +250,10 @@ describe('[A1] AplicacaoDetalhePage — abas Projetos e Ambientes e destinos', (
       await montar(true, d);
       await abrirAba('Ambientes e destinos');
 
-      botao('Remover destino cluster-a', painel())!.click();
+      vi.spyOn(window, 'confirm').mockReturnValue(true);
+      botao('Editar destino cluster-a', painel())!.click();
+      await estavel();
+      botao('Excluir')!.click();
       await estavel();
 
       expect(api['removerDestino']).toHaveBeenCalledWith('p1', 'hml', 'd1');
@@ -245,7 +264,9 @@ describe('[A1] AplicacaoDetalhePage — abas Projetos e Ambientes e destinos', (
       await abrirAba('Ambientes e destinos');
 
       expect(botao(/Adicionar destino/, painel())).toBeUndefined();
-      expect((painel().querySelector('input[aria-label="valuto/api em hml"]') as HTMLInputElement).disabled).toBe(true);
+      await abrirAba('Projetos');
+      await abrirProjeto('valuto/api');
+      expect((document.querySelector('[role=dialog] input[aria-label="valuto/api em hml"]') as HTMLInputElement).disabled).toBe(true);
     });
   });
 });

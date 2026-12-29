@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideChevronRight, lucideFilePlus, lucideFlaskConical, lucideMonitor, lucideRocket, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideClock, lucideLoaderCircle, lucideLock, lucideSkipForward, lucideBan, lucideFastForward, lucideReplace, lucideFlag, lucideRotateCcw, lucideTriangleAlert, lucideUndo2 } from '@ng-icons/lucide';
-import { ambienteDaFila, CLASSES_DO_TOM, ETAPAS_DO_FLUXO, ETAPAS_PENDENTES, ICONE_DA_ETAPA, MOTIVO_DO_ATALHO_DESATIVADO, MOTIVO_DO_CANCELAR_DESATIVADO, MOTIVO_DO_ROLLBACK_DESATIVADO, MOTIVO_DO_SUBSTITUIR_DESATIVADO, motivoDoBotao, nomeDaEtapa, rotuloDaEtapa, textoDoCancelamento } from '../entregas.apresentacao';
+import { lucideChevronRight, lucideFilePlus, lucideFlaskConical, lucideMonitor, lucideRocket, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideClock, lucideLoaderCircle, lucideLock, lucideSkipForward, lucideBan, lucideFastForward, lucideReplace, lucideFlag, lucideRotateCcw, lucideTriangleAlert, lucideUndo2, lucideCheck, lucideGitBranch, lucideX } from '@ng-icons/lucide';
+import { ambienteDaFila, ETAPAS_DO_FLUXO, ETAPAS_PENDENTES, ICONE_DA_ETAPA, MOTIVO_DO_ATALHO_DESATIVADO, MOTIVO_DO_CANCELAR_DESATIVADO, MOTIVO_DO_ROLLBACK_DESATIVADO, MOTIVO_DO_SUBSTITUIR_DESATIVADO, motivoDoBotao, nomeDaEtapa, rotuloDaEtapa, textoDoCancelamento } from '../entregas.apresentacao';
 import type { EntregaEtapa, EntregaFluxo } from '../entregas.tipos';
 
 /** Quem decidiu (reprovada) ou ordenou (pulada), e o motivo, na faixa: o texto vem de pessoa, entra só por interpolação. */
@@ -18,167 +18,101 @@ const PULAVEIS = ['nao-iniciado', 'executando', 'aguardando-aprovacao', 'bloquea
  * Cada Etapa é um botão que só abre o painel dela; ícone + texto, nunca só cor. Em ≤ 760 px vira lista vertical.
  */
 @Component({
-  selector: 'est-fluxo-faixa',
+  selector: 'est-fluxo-faixa,est-fluxo-avisos,est-fluxo-acoes',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgIcon],
-  providers: [provideIcons({ lucideChevronRight, lucideFilePlus, lucideFlaskConical, lucideMonitor, lucideRocket, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideClock, lucideLoaderCircle, lucideLock, lucideSkipForward, lucideBan, lucideFastForward, lucideReplace, lucideFlag, lucideRotateCcw, lucideTriangleAlert, lucideUndo2 })],
+  providers: [provideIcons({ lucideChevronRight, lucideFilePlus, lucideFlaskConical, lucideMonitor, lucideRocket, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideClock, lucideLoaderCircle, lucideLock, lucideSkipForward, lucideBan, lucideFastForward, lucideReplace, lucideFlag, lucideRotateCcw, lucideTriangleAlert, lucideUndo2, lucideCheck, lucideGitBranch, lucideX })],
   template: `
-    <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-      <h2 class="text-lg font-semibold text-fg">{{ fluxo().projeto.nome }}</h2>
-      <span class="rounded-sm border border-line-strong px-1.5 text-2xs text-fg-2">{{ fluxo().tipoMudanca }}</span>
-      @if (fluxo().sha; as sha) {
-        <span class="font-mono text-2xs text-fg-muted" title="SHA do Artefato">{{ sha.slice(0, 7) }}</span>
+    @if (parte() === 'tudo' || parte() === 'mapa') {
+      @if (parte() === 'mapa') {
+        <div class="track" [class.api]="!ehFront()" [class.front]="ehFront()" [style.top.px]="76 + (linha() - 1) * 178" [style.--p]="progresso()"></div>
       }
-      @if (naFila(); as fila) {
-        <span
-          data-testid="estado-do-fluxo"
-          aria-live="polite"
-          class="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-run-line bg-run-soft px-2.5 py-0.5 text-2xs font-semibold text-run-fg shadow-edge"
+      <div class="lname" [style.grid-row]="linha()" style="grid-column:1">
+        <h2><i class="sw" [style.background]="ehFront() ? 'var(--front)' : 'var(--blue2)'"></i>{{ fluxo().projeto.nome }}</h2>
+        <small class="mono">{{ fluxo().tipoMudanca }}@if (versao(); as v) { → {{ v }} }</small>
+        @if (fluxo().sha; as sha) { <small class="mono" title="SHA do Artefato">{{ sha.slice(0, 7) }}</small> }
+      </div>
+      @for (e of etapas(); track e.etapa; let i = $index) {
+        <button
+          type="button"
+          data-testid="etapa"
+          class="st {{ e.cartao }} tom-{{ e.stat }}"
+          [style.grid-row]="linha()"
+          [style.grid-column]="i + (semAbertura() ? 3 : 2)"
+          [class.sel]="aberta() === e.etapa"
+          [attr.data-etapa]="e.etapa"
+          [attr.aria-expanded]="aberta() === e.etapa"
+          (click)="abrir.emit(e.etapa)"
         >
-          <ng-icon name="lucideClock" size="14" aria-hidden="true" />
-          <span>{{ fila.titulo }} · posição {{ fila.posicao }}@if (fila.ocupadoPor) { · ocupado por {{ fila.ocupadoPor }} }</span>
-        </span>
+          <span class="badge" aria-hidden="true">@if (e.cartao === 'done') { <ng-icon name="lucideCheck" /> } @else { <ng-icon name="lucideX" /> }</span>
+          @if (aqui() === e.etapa) { <span class="here" data-testid="voce-esta-aqui"><ng-icon name="lucideGitBranch" class="i" aria-hidden="true" />você está aqui</span> }
+          <span class="contents"><span class="t">{{ e.nome }}</span></span>
+          <span class="ic"><ng-icon [name]="e.icone" aria-hidden="true" /></span>
+          <span class="s">
+            <span class="stat {{ e.stat }}"><ng-icon [name]="e.rotulo.icone" aria-hidden="true" [class.motion-safe:animate-spin]="e.rotulo.gira" />{{ e.rotulo.texto }}</span>
+            @if (aqui() === e.etapa && e.rotulo.texto === 'Aguardando aprovação' && vez(); as quem) { <span class="who">vez: {{ quem }}</span> }
+            @if (e.detalhe; as d) { <span data-testid="detalhe-da-etapa" class="det" [title]="d">{{ d }}</span> }
+          </span>
+        </button>
+      }
+    }
+    @if (parte() === 'tudo' || parte() === 'avisos') {
+      @if (naFila(); as fila) {
+        <div class="faixa run" data-testid="estado-do-fluxo" aria-live="polite"><ng-icon name="lucideClock" class="i" aria-hidden="true" /><div><strong>{{ fluxo().projeto.nome }}</strong><p>{{ fila.titulo }} · posição {{ fila.posicao }}@if (fila.ocupadoPor) { · ocupado por {{ fila.ocupadoPor }} }</p></div></div>
       }
       @if (superadoPor(); as por) {
-        <span
-          data-testid="estado-do-fluxo"
-          class="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-line-strong bg-surface-2 px-2.5 py-0.5 text-2xs font-semibold text-fg-2 shadow-edge"
-        >
-          <ng-icon name="lucideBan" size="14" aria-hidden="true" />
-          <span class="[overflow-wrap:anywhere]">Superado por {{ por }}</span>
-        </span>
+        <div class="faixa cinza" data-testid="estado-do-fluxo"><ng-icon name="lucideBan" class="i" aria-hidden="true" /><div><strong>{{ fluxo().projeto.nome }}</strong><p class="[overflow-wrap:anywhere]">Superado por {{ por }}</p></div></div>
       }
-      @if (temAcaoDaReversao()) {
-        <div class="ml-auto flex flex-wrap items-center gap-2">
-          @if (mostraCancelar()) {
-            <button
-              type="button"
-              data-testid="cancelar-fluxo"
-              class="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-strong bg-surface-2 px-3 text-2xs font-semibold text-fg shadow-edge hover:bg-surface-3 focus-visible:border-brand-hover focus-visible:shadow-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-              [disabled]="!podeCancelar()"
-              [attr.title]="podeCancelar() ? null : motivoDoCancelar()"
-              (click)="cancelar.emit()"
-            >
-              <ng-icon name="lucideBan" size="14" aria-hidden="true" />Cancelar
-            </button>
-          }
-          @if (mostraRollback()) {
-            <button
-              type="button"
-              data-testid="rollback-fluxo"
-              class="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-strong bg-surface-2 px-3 text-2xs font-semibold text-fg shadow-edge hover:bg-surface-3 focus-visible:border-brand-hover focus-visible:shadow-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-              [disabled]="!podeReverter()"
-              [attr.title]="podeReverter() ? null : motivoDoRollback()"
-              (click)="reverter.emit()"
-            >
-              <ng-icon name="lucideUndo2" size="14" aria-hidden="true" />Rollback
-            </button>
-          }
-          @if (mostraReexecutarRollback()) {
-            <button
-              type="button"
-              data-testid="reexecutar-rollback"
-              class="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-strong bg-surface-2 px-3 text-2xs font-semibold text-fg shadow-edge hover:bg-surface-3 focus-visible:border-brand-hover focus-visible:shadow-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-              [disabled]="semPapelParaReverter()"
-              [attr.title]="semPapelParaReverter() ? motivoDoRollback() : null"
-              (click)="reexecutarRollback.emit()"
-            >
-              <ng-icon name="lucideRotateCcw" size="14" aria-hidden="true" />Reexecutar rollback
-            </button>
-          }
-        </div>
+      @if (cancelado(); as c) {
+        <div class="faixa cinza" data-testid="fluxo-cancelado"><ng-icon name="lucideBan" class="i" aria-hidden="true" /><div><strong>{{ c.titulo }}</strong><p class="[overflow-wrap:anywhere]">{{ fluxo().projeto.nome }} · por {{ c.por }} — {{ c.motivo }}</p></div></div>
       }
-      @if (mostraSubstituir()) {
-        <button
-          type="button"
-          data-testid="substituir"
-          class="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-strong bg-surface-2 px-3 text-2xs font-semibold text-fg shadow-edge hover:bg-surface-3 focus-visible:border-brand-hover focus-visible:shadow-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-          [class.ml-auto]="!mostraAtalho() && !temAcaoDaReversao()"
-          [disabled]="!podeSubstituir()"
-          [attr.title]="podeSubstituir() ? null : motivoDoSubstituir"
-          (click)="substituir.emit()"
-        >
-          <ng-icon name="lucideReplace" size="14" aria-hidden="true" />Substituir
-        </button>
+      @if (reversao(); as r) {
+        <div class="faixa bad" data-testid="fluxo-rollback"><ng-icon name="lucideUndo2" class="i" aria-hidden="true" /><div><strong>{{ r.titulo }}</strong><p class="[overflow-wrap:anywhere]">{{ fluxo().projeto.nome }} · {{ r.detalhe }}</p></div></div>
       }
-      @if (mostraAtalho()) {
-        <button
-          type="button"
-          data-testid="usar-atalho"
-          class="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-strong bg-surface-2 px-3 text-2xs font-semibold text-fg shadow-edge hover:bg-surface-3 focus-visible:border-brand-hover focus-visible:shadow-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-          [class.ml-auto]="!temAcaoDaReversao()"
-          [disabled]="!podeAtalho()"
-          [attr.title]="podeAtalho() ? null : motivoDoAtalho"
-          (click)="usarAtalho.emit()"
-        >
-          <ng-icon name="lucideFastForward" size="14" aria-hidden="true" />Usar o Atalho
-        </button>
+      @for (c of fatiasComContract(); track c) {
+        <div class="faixa cinza" data-testid="fatia-contract"><ng-icon name="lucideTriangleAlert" class="i" aria-hidden="true" /><div><p><span class="mono">{{ c }}</span>: roda migração <span class="mono">contract</span> (bloqueia o rollback)</p></div></div>
       }
-    </div>
-    @if (cancelado(); as c) {
-      <p data-testid="fluxo-cancelado" class="mt-2 inline-flex flex-wrap items-center gap-1.5 text-2xs text-fg-2">
-        <ng-icon name="lucideBan" size="14" aria-hidden="true" />
-        <span class="font-semibold">{{ c.titulo }}</span>
-        <span class="[overflow-wrap:anywhere]">por {{ c.por }} — {{ c.motivo }}</span>
-      </p>
+      @for (a of avisosDeFlag(); track a) {
+        <div class="faixa cinza" data-testid="aviso-flag-no-qa"><ng-icon name="lucideFlag" class="i" aria-hidden="true" /><div><p><span class="mono">{{ a }}</span>: flag ainda ligado no qa até o próximo deploy</p></div></div>
+      }
     }
-    @if (reversao(); as r) {
-      <p data-testid="fluxo-rollback" class="mt-2 inline-flex flex-wrap items-center gap-1.5 rounded-md border border-bad-line bg-bad-soft px-2.5 py-1 text-2xs text-fg-2">
-        <ng-icon name="lucideUndo2" size="14" aria-hidden="true" />
-        <span class="font-semibold">{{ r.titulo }}</span>
-        <span class="[overflow-wrap:anywhere]">{{ r.detalhe }}</span>
-      </p>
-    }
-    <ol class="mt-4 flex flex-col gap-2 md:flex-row md:items-stretch" [attr.aria-label]="'Etapas de ' + fluxo().projeto.nome">
-      @for (e of etapas(); track e.etapa; let ultimo = $last) {
-        <li class="flex min-w-0 flex-1 flex-col gap-2 md:flex-row md:items-center">
-          <div class="relative flex min-w-0 flex-1 flex-col self-stretch">
-            @if (aqui() === e.etapa) {
-              <span data-testid="voce-esta-aqui" class="absolute -top-2.5 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-brand px-2.5 py-0.5 text-2xs font-semibold text-brand-ink shadow-edge">você está aqui</span>
-            }
-            <button
-              type="button"
-              data-testid="etapa"
-              class="flex min-w-0 flex-1 flex-col items-center justify-center gap-2 rounded-lg border px-3 py-4 text-center shadow-edge hover:bg-surface-3 focus-visible:border-brand-hover focus-visible:shadow-focus focus-visible:outline-none"
-              [class]="e.classes"
-              [class.ring-2]="aqui() === e.etapa || aberta() === e.etapa"
-              [class.ring-brand]="aqui() === e.etapa || aberta() === e.etapa"
-              [attr.data-etapa]="e.etapa"
-              [attr.aria-expanded]="aberta() === e.etapa"
-              (click)="abrir.emit(e.etapa)"
-            >
-              <span class="flex flex-col items-center gap-2">
-              <span class="text-sm font-semibold text-fg">{{ e.nome }}</span>
-              <ng-icon [name]="e.icone" size="24" aria-hidden="true" />
-              <span class="inline-flex items-center gap-1.5 text-2xs font-semibold">
-                <ng-icon [name]="e.rotulo.icone" size="14" aria-hidden="true" class="shrink-0" [class.motion-safe:animate-spin]="e.rotulo.gira" />{{ e.rotulo.texto }}
-              </span>
-              </span>
-              @if (e.detalhe; as d) {
-                <span data-testid="detalhe-da-etapa" class="text-2xs font-normal [overflow-wrap:anywhere]">{{ d }}</span>
-              }
-            </button>
-          </div>
-          @if (!ultimo) {
-            <ng-icon name="lucideChevronRight" size="16" aria-hidden="true" class="hidden shrink-0 text-fg-dim md:block" />
-          }
-        </li>
-      }
-    </ol>
-    @for (c of fatiasComContract(); track c) {
-      <p data-testid="fatia-contract" class="mt-2 inline-flex items-center gap-1.5 text-2xs text-fg-2">
-        <ng-icon name="lucideTriangleAlert" size="12" aria-hidden="true" /><span><span class="font-mono">{{ c }}</span>: roda migração <span class="font-mono">contract</span> (bloqueia o rollback)</span>
-      </p>
-    }
-    @for (a of avisosDeFlag(); track a) {
-      <p data-testid="aviso-flag-no-qa" class="mt-2 inline-flex items-center gap-1.5 text-2xs text-fg-2">
-        <ng-icon name="lucideFlag" size="12" aria-hidden="true" /><span><span class="font-mono">{{ a }}</span>: flag ainda ligado no qa até o próximo deploy</span>
-      </p>
+    @if ((parte() === 'tudo' || parte() === 'acoes') && temAcoes()) {
+      <div class="grupo" data-testid="acoes-do-fluxo">
+        <span class="motivo">{{ fluxo().projeto.nome }}</span>
+        @if (mostraCancelar()) {
+          <button type="button" data-testid="cancelar-fluxo" class="btn g" [disabled]="!podeCancelar()" [attr.title]="podeCancelar() ? null : motivoDoCancelar()" (click)="cancelar.emit()"><ng-icon name="lucideBan" class="i" aria-hidden="true" />Cancelar</button>
+        }
+        @if (mostraSubstituir()) {
+          <button type="button" data-testid="substituir" class="btn g" [disabled]="!podeSubstituir()" [attr.title]="podeSubstituir() ? null : motivoDoSubstituir" (click)="substituir.emit()"><ng-icon name="lucideReplace" class="i" aria-hidden="true" />Substituir</button>
+        }
+        @if (mostraAtalho()) {
+          <button type="button" data-testid="usar-atalho" class="btn g" [disabled]="!podeAtalho()" [attr.title]="podeAtalho() ? null : motivoDoAtalho" (click)="usarAtalho.emit()"><ng-icon name="lucideFastForward" class="i" aria-hidden="true" />Usar o Atalho</button>
+        }
+        @if (mostraRollback()) {
+          <button type="button" data-testid="rollback-fluxo" class="btn d" [disabled]="!podeReverter()" [attr.title]="podeReverter() ? null : motivoDoRollback()" (click)="reverter.emit()"><ng-icon name="lucideUndo2" class="i" aria-hidden="true" />Rollback</button>
+        }
+        @if (mostraReexecutarRollback()) {
+          <button type="button" data-testid="reexecutar-rollback" class="btn d" [disabled]="semPapelParaReverter()" [attr.title]="semPapelParaReverter() ? motivoDoRollback() : null" (click)="reexecutarRollback.emit()"><ng-icon name="lucideRotateCcw" class="i" aria-hidden="true" />Reexecutar rollback</button>
+        }
+      </div>
     }
   `,
 })
 export class FluxoFaixaComponent {
   readonly fluxo = input.required<EntregaFluxo>();
+  /** Onde a tela usa a faixa: cartões no mapa, faixas de aviso ou botões da barra de ações; `tudo` é o conjunto. */
+  readonly parte = input<'tudo' | 'mapa' | 'avisos' | 'acoes'>('tudo');
+  /** Linha do mapa (a partir de 1). */
+  readonly linha = input(1);
+  /** Quem tem a vez, no cartão do "você está aqui". */
+  readonly vez = input<string | null>(null);
+  protected readonly ehFront = computed(() => /front|web/i.test(this.fluxo().projeto.nome));
+  protected readonly versao = computed(() => this.fluxo().versao?.numero ?? this.fluxo().versao?.prevista ?? null);
+  protected readonly temAcoes = computed(() => this.temAcaoDaReversao() || this.mostraSubstituir() || this.mostraAtalho());
+  protected readonly progresso = computed(() => {
+    const feitas = this.fluxo().etapas.filter((e) => e.estado === 'concluido' || e.estado === 'pulada').length;
+    return `${Math.round((feitas / ETAPAS_DO_FLUXO.length) * 100)}%`;
+  });
   /** Etapa deste Fluxo com o painel aberto. */
   readonly aberta = input<string | null>(null);
   readonly abrir = output<string>();
@@ -261,7 +195,16 @@ export class FluxoFaixaComponent {
       const dados = this.fluxo().etapas.find((x) => x.etapa === nome);
       const estado = dados?.estado ?? 'nao-iniciado';
       const rotulo = rotuloDaEtapa((this.superado() || this.cancelado()) && ETAPAS_PENDENTES.includes(estado) ? 'cancelada' : estado);
-      return { etapa: nome, nome: nomeDaEtapa(nome), icone: ICONE_DA_ETAPA[nome], rotulo, classes: CLASSES_DO_TOM[rotulo.tom], detalhe: detalheDaEtapa(dados) };
+      const base = { etapa: nome, nome: nomeDaEtapa(nome), icone: ICONE_DA_ETAPA[nome], detalhe: detalheDaEtapa(dados) };
+      const volta = nome === 'prd' ? this.comRollback() : null;
+      if (volta) {
+        const texto = volta.estado === 'concluido' ? 'Revertido' : volta.estado === 'falhou' ? 'Rollback falhou' : 'Em rollback';
+        return { ...base, rotulo: { texto, icone: 'lucideUndo2', tom: 'vermelho' as const, gira: false }, cartao: 'fail', stat: 'bad' };
+      }
+      const tom = rotulo.tom;
+      const cartao = tom === 'verde' ? 'done' : tom === 'vermelho' ? 'fail' : tom !== 'neutro' ? 'run' : rotulo.texto === 'Não iniciado' ? '' : 'void';
+      const stat = tom === 'verde' ? 'ok' : tom === 'vermelho' ? 'bad' : tom === 'neutro' ? 'none' : 'run';
+      return { ...base, rotulo, cartao, stat };
     }),
   );
 }

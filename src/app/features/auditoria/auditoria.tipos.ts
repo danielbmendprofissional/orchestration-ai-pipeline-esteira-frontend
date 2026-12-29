@@ -15,7 +15,7 @@ export type FiltrosDeAuditoria = Esquemas['FiltrosDeAuditoriaDto'];
 export type CategoriaContagemBruta = Esquemas['CategoriaContagemDto'];
 
 /** Valores que a API devolve em `categoria` e `quem.origem` (string solta no OpenAPI). */
-export type CategoriaDeAuditoria = 'aprovacao' | 'fatias' | 'entrega' | 'publicacao' | 'excecao' | 'politica' | 'cadastro' | 'papeis';
+export type CategoriaDeAuditoria = 'aprovacao' | 'fatias' | 'entrega' | 'publicacao' | 'excecao' | 'politica' | 'cadastro' | 'papeis' | 'liberacao';
 export type OrigemDoRegistro = 'tela' | 'bot' | 'pipeline';
 export type PeriodoEmDias = 7 | 30 | 90;
 export type ColunaOrdenavel = 'quando';

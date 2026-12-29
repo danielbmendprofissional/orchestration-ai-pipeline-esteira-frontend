@@ -17,33 +17,33 @@ const TIPOS: Record<string, string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink],
   template: `
-    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <section data-testid="cartao-abertas" aria-labelledby="k-abertas" class="rounded-xl border border-line bg-surface-1 p-4">
-        <h2 id="k-abertas" class="text-xs font-medium text-fg-muted">Entregas abertas</h2>
-        <p class="mt-1 text-2xl font-semibold text-fg">{{ indicadores().abertas.total }}</p>
-        <p class="text-xs text-fg-muted">em {{ indicadores().abertas.aplicacoes }} {{ +indicadores().abertas.aplicacoes === 1 ? 'Aplicação' : 'Aplicações' }}</p>
+    <div class="kpis">
+      <section data-testid="cartao-abertas" aria-labelledby="k-abertas" class="kpi">
+        <h2 id="k-abertas" class="top">Entregas abertas</h2>
+        <p class="v">{{ indicadores().abertas.total }}</p>
+        <p class="sm">em {{ indicadores().abertas.aplicacoes }} {{ +indicadores().abertas.aplicacoes === 1 ? 'Aplicação' : 'Aplicações' }}</p>
       </section>
       @if (indicadores().aguardandoVoce; as aguardando) {
-        <a data-testid="cartao-aguardando" routerLink="/aguardando" class="block rounded-xl border border-line bg-surface-1 p-4 hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-ring">
-          <h2 class="text-xs font-medium text-fg-muted">Aguardando você</h2>
-          <p class="mt-1 text-2xl font-semibold text-brand-fg">{{ aguardando.total }}</p>
-          <p class="text-xs text-fg-muted">em todas as suas Aplicações</p>
-          <p class="text-xs text-fg-muted">{{ porTipo() }}</p>
+        <a data-testid="cartao-aguardando" routerLink="/aguardando" class="kpi">
+          <h2 class="top">Aguardando você</h2>
+          <p class="v text-brand-fg">{{ aguardando.total }}</p>
+          <p class="sm">em todas as suas Aplicações</p>
+          <p class="sm">{{ porTipo() }}</p>
         </a>
       }
-      <section data-testid="cartao-bloqueadas" aria-labelledby="k-bloq" class="rounded-xl border border-line bg-surface-1 p-4">
-        <h2 id="k-bloq" class="text-xs font-medium text-fg-muted">Bloqueadas ou com falha</h2>
-        <p class="mt-1 text-2xl font-semibold" [class]="+indicadores().bloqueadasOuComFalha.total ? 'text-bad-fg' : 'text-fg'">{{ indicadores().bloqueadasOuComFalha.total }}</p>
+      <section data-testid="cartao-bloqueadas" aria-labelledby="k-bloq" class="kpi">
+        <h2 id="k-bloq" class="top">Bloqueadas ou com falha</h2>
+        <p class="v" [class]="+indicadores().bloqueadasOuComFalha.total ? 'text-bad-fg' : 'text-fg'">{{ indicadores().bloqueadasOuComFalha.total }}</p>
         <ul class="mt-1 flex flex-col gap-0.5 text-xs">
           @for (e of bloqueadas(); track e.id) {
             <li><a data-testid="bloqueada-link" [routerLink]="['/entregas', e.id]" class="text-fg-2 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring" [title]="e.motivo">{{ e.nome ?? 'Entrega sem nome' }}</a></li>
           }
         </ul>
       </section>
-      <section data-testid="cartao-tempo-medio" aria-labelledby="k-tempo" class="rounded-xl border border-line bg-surface-1 p-4">
-        <h2 id="k-tempo" class="text-xs font-medium text-fg-muted">Tempo médio até produção</h2>
-        <p class="mt-1 text-2xl font-semibold text-fg">{{ tempo() }}</p>
-        <p class="text-xs text-fg-muted">{{ amostra() }}</p>
+      <section data-testid="cartao-tempo-medio" aria-labelledby="k-tempo" class="kpi">
+        <h2 id="k-tempo" class="top">Tempo médio até produção</h2>
+        <p class="v">{{ tempo() }}</p>
+        <p class="sm">{{ amostra() }}</p>
       </section>
     </div>
   `,

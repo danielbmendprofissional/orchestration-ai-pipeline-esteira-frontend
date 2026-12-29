@@ -60,14 +60,27 @@ const semViolacoes = async (page: Page) => {
   expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
 };
 
+/** A tabela é resumida: progresso, decisões e liberação ficam na gaveta da Fatia. */
+async function abrirFatia(page: Page, codigo: string) {
+  await page.getByLabel(`Abrir ${codigo}`, { exact: true }).click();
+  await expect(page.getByTestId('gaveta')).toBeVisible();
+}
+const fecharFatia = async (page: Page) => {
+  await page.getByTestId('gaveta-fechar').click();
+  await expect(page.getByTestId('gaveta')).toHaveCount(0);
+};
+
 test.describe('[E8] Excluir Fatia Pronta para Entrega', () => {
   test('Aprovador de negócio exclui uma Fatia sem flag, vê o link da issue e a Excluída em Todas, com axe', { tag: '@E8' }, async ({ page }) => {
     const posts = await preparar(page, [pronta('V16', 'Módulo legado', false), pronta('V17', 'Sem permissão', true, false), pronta('V18', 'Com flag', true)]);
     await page.goto('/fatias');
     await page.getByRole('tab', { name: /Prontas para Entrega/ }).click();
     await expect(page.getByTestId('fatia-linha')).toHaveCount(3);
-    await expect(page.getByLabel('Excluir V16', { exact: true })).toBeVisible();
+    await abrirFatia(page, 'V17');
     await expect(page.getByLabel('Excluir V17', { exact: true })).toHaveCount(0);
+    await fecharFatia(page);
+    await abrirFatia(page, 'V16');
+    await expect(page.getByLabel('Excluir V16', { exact: true })).toBeVisible();
     await semViolacoes(page);
 
     await page.getByLabel('Excluir V16', { exact: true }).click();
@@ -86,7 +99,8 @@ test.describe('[E8] Excluir Fatia Pronta para Entrega', () => {
     await page.getByRole('tab', { name: 'Todas' }).click();
     const linha = page.getByTestId('fatia-linha').filter({ hasText: 'V16' });
     await expect(linha).toContainText('Excluída');
-    await expect(linha.getByTestId('exclusao-bloqueia')).toContainText('Bloqueia abrir Entrega do Projeto até a limpeza');
+    await abrirFatia(page, 'V16');
+    await expect(page.getByTestId('exclusao-bloqueia')).toContainText('Bloqueia abrir Entrega do Projeto até a limpeza');
     await semViolacoes(page);
   });
 
@@ -94,6 +108,7 @@ test.describe('[E8] Excluir Fatia Pronta para Entrega', () => {
     const posts = await preparar(page, [pronta('V19', 'Com flag', true)], true);
     await page.goto('/fatias');
     await page.getByRole('tab', { name: /Prontas para Entrega/ }).click();
+    await abrirFatia(page, 'V19');
     await page.getByLabel('Excluir V19', { exact: true }).click();
     await page.getByTestId('excluir-motivo').fill('Não vai mais a produção');
     await page.getByTestId('excluir-confirmar').click();

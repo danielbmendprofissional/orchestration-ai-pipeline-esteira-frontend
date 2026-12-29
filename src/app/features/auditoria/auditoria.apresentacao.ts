@@ -5,6 +5,7 @@ export const CATEGORIAS: readonly { chave: CategoriaDeAuditoria; rotulo: string;
   { chave: 'aprovacao', rotulo: 'Aprovações', icone: 'lucideUserCheck' },
   { chave: 'fatias', rotulo: 'Fatias', icone: 'lucideListChecks' },
   { chave: 'entrega', rotulo: 'Entregas', icone: 'lucideLayers' },
+  { chave: 'liberacao', rotulo: 'Liberações', icone: 'lucideFlag' },
   { chave: 'publicacao', rotulo: 'Publicações', icone: 'lucideRocket' },
   { chave: 'excecao', rotulo: 'Exceções', icone: 'lucideShield' },
   { chave: 'politica', rotulo: 'Política', icone: 'lucideShieldCheck' },
@@ -13,7 +14,7 @@ export const CATEGORIAS: readonly { chave: CategoriaDeAuditoria; rotulo: string;
 ];
 
 export function categoriaDe(chave: string): { rotulo: string; icone: string } {
-  return CATEGORIAS.find((c) => c.chave === chave) ?? { rotulo: chave, icone: 'lucideCircleHelp' };
+  return CATEGORIAS.find((c) => c.chave === chave) ?? { rotulo: chave, icone: 'lucideClock' };
 }
 
 const ORIGENS: Record<string, string> = {

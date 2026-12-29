@@ -29,7 +29,7 @@ import { horaDosDados } from '../fatias.apresentacao';
       <button
         type="button"
         data-testid="atualizar"
-        class="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-strong bg-surface-2 px-3 text-2xs font-semibold text-fg shadow-edge hover:bg-surface-3 focus-visible:border-brand-hover focus-visible:shadow-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45"
+        class="btn g sm"
         [disabled]="atualizando()"
         [attr.aria-busy]="atualizando()"
         (click)="atualizar.emit()"

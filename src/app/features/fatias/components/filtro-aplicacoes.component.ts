@@ -16,14 +16,14 @@ export const MAXIMO_VISIVEL = 8;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgIcon, NgTemplateOutlet],
   providers: [provideIcons({ lucideChevronDown, lucideLayoutGrid, lucideSearch })],
-  host: { '(document:click)': 'cliqueFora($event)', '(keydown.escape)': 'fechar()', class: 'relative inline-block' },
+  host: { '(document:click)': 'cliqueFora($event)', '(keydown.escape)': 'fechar()', class: 'cb' },
   template: `
     <div>
       <button
         #gatilho
         type="button"
         data-testid="filtro-aplicacao"
-        class="inline-flex h-9 items-center gap-2 rounded-lg border border-line-strong bg-surface-1 px-3 text-sm text-fg-2 shadow-edge hover:bg-surface-2 focus-visible:border-brand-hover focus-visible:shadow-focus focus-visible:outline-none"
+        class="sel cbb"
         aria-haspopup="true"
         aria-controls="filtro-aplicacao-painel"
         [attr.aria-expanded]="aberto()"
@@ -39,14 +39,13 @@ export const MAXIMO_VISIVEL = 8;
           id="filtro-aplicacao-painel"
           role="group"
           aria-label="Filtrar por Aplicação"
-          class="absolute left-0 top-11 z-20 w-[21.25rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-line-strong bg-surface-1 shadow-popover"
+          class="cbp"
         >
-          <label class="flex items-center gap-2 border-b border-line bg-surface-2 px-3.5 py-2 text-fg-muted">
+          <label class="busca-f">
             <ng-icon name="lucideSearch" size="16" aria-hidden="true" />
             <input
               #campoBusca
               type="search"
-              class="w-full bg-transparent text-sm text-fg outline-none placeholder:text-fg-dim"
               [attr.aria-label]="'Buscar Aplicação'"
               [placeholder]="'Buscar entre ' + aplicacoes().length + ' aplicações'"
               [value]="busca()"
@@ -54,24 +53,24 @@ export const MAXIMO_VISIVEL = 8;
             />
           </label>
 
-          <div class="max-h-[18.75rem] overflow-y-auto py-1">
+          <div class="cbl">
             @if (recentesVisiveis().length) {
-              <p class="px-3.5 pt-2 pb-1 text-2xs text-fg-dim">Recentes</p>
+              <p class="cbg">Recentes</p>
               @for (a of recentesVisiveis(); track a.id) {
                 <ng-container *ngTemplateOutlet="opcao; context: { $implicit: a }" />
               }
             }
             @if (visiveis().length) {
-              <p class="px-3.5 pt-2 pb-1 text-2xs text-fg-dim">{{ busca().trim() ? 'Resultado' : 'Outras aplicações' }}</p>
+              <p class="cbg">{{ busca().trim() ? 'Resultado' : 'Outras aplicações' }}</p>
               @for (a of visiveis(); track a.id) {
                 <ng-container *ngTemplateOutlet="opcao; context: { $implicit: a }" />
               }
             } @else if (!recentesVisiveis().length) {
-              <p class="px-3.5 py-6 text-center text-sm text-fg-muted">Nenhuma aplicação com “{{ busca() }}”</p>
+              <p class="vazio">Nenhuma aplicação com “{{ busca() }}”</p>
             }
           </div>
 
-          <div class="flex items-center justify-between gap-3 border-t border-line bg-surface-2 px-3.5 py-2 text-2xs text-fg-muted">
+          <div class="cbf">
             <span>
               @if (restantes().length > maximo) {
                 Mostrando {{ visiveis().length }} de {{ restantes().length }}: digite para refinar
@@ -79,24 +78,23 @@ export const MAXIMO_VISIVEL = 8;
                 {{ restantes().length + recentesVisiveis().length }} de {{ aplicacoes().length }} aplicações
               }
             </span>
-            <button type="button" class="rounded-sm text-brand-fg hover:underline focus-visible:outline-2 focus-visible:outline-brand-fg" (click)="mudou.emit([])">Limpar seleção</button>
+            <button type="button" (click)="mudou.emit([])">Limpar seleção</button>
           </div>
         </div>
       }
     </div>
 
     <ng-template #opcao let-a>
-      <label class="flex cursor-pointer items-center gap-2.5 px-3.5 py-2 text-sm text-fg-2 hover:bg-surface-2">
+      <label class="cbi">
         <input
           type="checkbox"
           data-testid="opcao-aplicacao"
-          class="size-4 accent-brand"
           [value]="a.id"
           [checked]="selecionadas().includes(a.id)"
           (change)="alternarOpcao(a.id)"
         />
         <span>{{ a.nome }}</span>
-        <span class="ml-auto font-mono text-2xs text-fg-muted">{{ a.sigla }}</span>
+        <span class="c">{{ a.sigla }}</span>
       </label>
     </ng-template>
   `,

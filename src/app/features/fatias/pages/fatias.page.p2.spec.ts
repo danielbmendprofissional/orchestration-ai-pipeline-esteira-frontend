@@ -47,6 +47,8 @@ describe('[P2] FatiasPage: decisões', () => {
     fixture = TestBed.createComponent(FatiasPage);
     raiz = fixture.nativeElement;
     await estavel();
+    raiz.querySelector<HTMLElement>('[data-testid="fatia-linha"]')!.click();
+    await estavel();
   }
   const estavel = async () => {
     for (let i = 0; i < 4; i++) {
@@ -56,8 +58,9 @@ describe('[P2] FatiasPage: decisões', () => {
     }
     fixture.detectChanges();
   };
-  const botao = (id: string) => raiz.querySelector<HTMLButtonElement>(`[data-testid="acao-${id}"]`)!;
-  const dialogo = () => document.querySelector<HTMLElement>('[role="dialog"]');
+  const botao = (id: string) => document.querySelector<HTMLButtonElement>(`[data-testid="acao-${id}"]`)!;
+  /** O diálogo de decisão; a gaveta da Fatia, aberta por baixo, também é um dialog. */
+  const dialogo = () => Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"]')).find((d) => !d.querySelector('[data-testid="gaveta"]')) ?? null;
   const digitar = async (texto: string) => {
     const campo = document.querySelector<HTMLTextAreaElement>('[data-testid="reprovar-comentario"]')!;
     campo.value = texto;
@@ -67,9 +70,9 @@ describe('[P2] FatiasPage: decisões', () => {
 
   afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach((o) => (o.innerHTML = '')));
 
-  it('flag desligada: nenhum botão de decisão na linha', async () => {
+  it('flag desligada: nenhum botão de decisão', async () => {
     await montar(false);
-    expect(raiz.querySelectorAll('[data-testid^="acao-"]')).toHaveLength(0);
+    expect(document.querySelectorAll('[data-testid^="acao-"]')).toHaveLength(0);
   });
 
   it('Abrir review pede direto, sem diálogo', async () => {

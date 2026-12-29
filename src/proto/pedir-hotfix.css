@@ -1,0 +1,42 @@
+/* Gerado do <style> de ../docs/design/prototipos/prototipo-pedir-hotfix.html, escopado na página. */
+@layer components {
+.pg-hotfix {
+&{max-width:980px}
+[hidden]{display:none!important}
+.lead{color:var(--mu);font-size:13px;margin:-2px 0 22px}
+.form2{display:grid;grid-template-columns:minmax(220px,300px) minmax(260px,1fr);gap:16px;margin-bottom:18px}
+.fld{display:flex;flex-direction:column;gap:6px;font-size:13px;margin-bottom:14px}
+.fld>span{color:var(--tx2);font-weight:600}
+.fld small{color:var(--di);font-size:12px}
+.rot-campo{color:var(--tx2);font-weight:600;font-size:13px;margin-bottom:8px}
+.inp,.sel{padding:9px 12px;border:1px solid var(--ln2);border-radius:9px;background:var(--s1);color:var(--tx);font:inherit;outline:none}
+textarea.inp{resize:vertical;min-height:72px}
+.inp:focus,.sel:focus{border-color:var(--blue2);box-shadow:0 0 0 3px var(--blue-bg)}
+.tipos{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opc{display:flex;gap:12px;border:1px solid var(--ln2);border-radius:10px;padding:14px 16px;background:var(--s1);cursor:pointer}
+.opc:hover{border-color:var(--ln2)}
+.opc:has(input:checked){border-color:var(--blue2);background:var(--blue-bg)}
+.opc:has(input:focus-visible){outline:2px solid var(--blue-tx);outline-offset:2px}
+.opc input[type=radio]{accent-color:var(--blue2);width:16px;height:16px;margin-top:2px;flex:none}
+.opc p{color:var(--mu);font-size:13px;margin:2px 0 6px}
+.pnome{font-weight:600;font-family:var(--mono);font-size:13px}
+.sub2{color:var(--di);font-size:12.5px;margin-top:2px}
+.linkr{display:inline-flex;align-items:center;gap:6px;color:var(--blue-tx);font-size:13px}
+.linkr:hover{text-decoration:underline}
+.passos2{list-style:none;padding:0;border:1px solid var(--ln);border-radius:10px;overflow:hidden;margin-top:12px}
+.passos2 li{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-bottom:1px solid var(--ln);font-size:13px;color:var(--tx2)}
+.passos2 li:last-child{border-bottom:0}
+@media (max-width:900px){.form2,.tipos{grid-template-columns:1fr}}
+}
+}
+@layer components {
+.pg-hotfix{margin:0 auto;
+.crumb a{color:inherit}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+legend{padding:0}
+.opc b{display:block}.opc .desc{display:block;color:var(--mu);font-size:13px;margin:2px 0 6px}
+.opc .desc b{display:inline}
+.fld label{color:var(--tx2);font-weight:600}
+.barra-acao .btn{text-decoration:none}
+}
+}

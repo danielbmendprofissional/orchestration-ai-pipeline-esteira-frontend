@@ -1,5 +1,4 @@
-import { TestBed } from '@angular/core/testing';
-import { FatiasTabelaComponent } from './fatias-tabela.component';
+import { montarOperacoes } from './fatia-operacoes.harness.spec-helper';
 import type { FatiaDoPainel } from '../fatias.tipos';
 
 const fatia = (parcial: Partial<FatiaDoPainel> = {}): FatiaDoPainel => ({
@@ -9,17 +8,10 @@ const fatia = (parcial: Partial<FatiaDoPainel> = {}): FatiaDoPainel => ({
   exclusao: { excluidaPor: 'Ana', motivo: 'escopo', idadeDias: 45, semFlag: false, issueDeLimpeza: { numero: 9, link: '/ws/-/issues/9' }, podePedirLimpeza: false, limpezaPendente: true, vencida: true, prazoDias: 30 },
   ...parcial,
 });
-function montar(itens: FatiaDoPainel[]) {
-  const f = TestBed.createComponent(FatiasTabelaComponent);
-  f.componentRef.setInput('itens', itens);
-  f.componentRef.setInput('excluirProntaLigada', true);
-  f.componentRef.setInput('gitlabBase', 'https://gl.local');
-  f.detectChanges();
-  return f.nativeElement as HTMLElement;
-}
+const montar = (itens: FatiaDoPainel[]) => montarOperacoes(itens, { excluirProntaLigada: true, gitlabBase: 'https://gl.local' }).raiz;
 const vencidas = (el: HTMLElement) => Array.from(el.querySelectorAll<HTMLElement>('[data-testid="fatia-vencida"]'));
 
-describe('[E8b] FatiasTabelaComponent: destaque Vencida', () => {
+describe('[E8b] FatiaOperacoesComponent: destaque Vencida', () => {
   it('critério 3: Fatia excluída vencida ganha badge com ícone, texto e o prazo; dentro do prazo não', () => {
     const el = montar([
       fatia({ codigo: 'V1' }),

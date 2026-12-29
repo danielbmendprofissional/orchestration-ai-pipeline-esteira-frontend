@@ -199,6 +199,12 @@ export class AplicacoesApiService {
     return Promise.resolve(structuredClone(projeto));
   }
 
+  alterarProjeto(projetoId: string, stack: string, ativo: boolean): Promise<ProjetoResumo> {
+    const projeto = acharProjeto(this.projetos, projetoId);
+    Object.assign(projeto, { stack, ativo });
+    return Promise.resolve(structuredClone(projeto));
+  }
+
   substituirDependencias(projetoId: string, dependeDe: string[]): Promise<ProjetoResumo> {
     const projeto = acharProjeto(this.projetos, projetoId);
     projeto.dependeDe = [...dependeDe];

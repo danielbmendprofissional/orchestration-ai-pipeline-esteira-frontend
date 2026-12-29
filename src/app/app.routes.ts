@@ -26,30 +26,17 @@ export const routes: Routes = [
         path: '',
         pathMatch: 'full',
         title: 'Início — Esteira',
-        data: { menu: { rotulo: 'Início', icone: 'lucideHouse' } } satisfies RotaData,
         loadComponent: () => import('./features/inicio/pages/inicio.page').then((m) => m.InicioPage),
       },
       {
-        // Atrás do flag Features:A1: desligado, a rota nem casa e a URL cai no Não encontrado.
-        path: 'aplicacoes',
+        // Atrás do flag Features:E3b: desligado, a rota nem casa (nem o item de menu nem o contador). Sem exigência de perfil: a API só devolve
+        // o que é das Aplicações da pessoa. A folha de decisão (`#item=<id>`) é da E3b.6.
+        path: 'aguardando',
         canMatch: [featureGuard],
-        // Features:A1b ligado: só com `podeVer` (lido de /aplicacoes/permissoes); sem ele cai em /sem-acesso.
+        title: 'Aguardando você — Esteira',
         canActivate: [podeVerGuard],
-        data: { menu: { rotulo: 'Aplicações', icone: 'lucideLayers' }, feature: 'A1', featurePapel: 'A1b' } satisfies RotaData,
-        children: [
-          {
-            path: '',
-            title: 'Aplicações — Esteira',
-            loadComponent: () =>
-              import('./features/aplicacoes/pages/aplicacoes-lista.page').then((m) => m.AplicacoesListaPage),
-          },
-          {
-            path: ':id',
-            title: 'Aplicação — Esteira',
-            loadComponent: () =>
-              import('./features/aplicacoes/pages/aplicacao-detalhe.page').then((m) => m.AplicacaoDetalhePage),
-          },
-        ],
+        data: { menu: { rotulo: 'Aguardando você', icone: 'lucideInbox' }, feature: 'E3b', featurePapel: 'A1b' } satisfies RotaData,
+        loadComponent: () => import('./features/aguardando/pages/aguardando.page').then((m) => m.AguardandoPage),
       },
       {
         // Atrás do flag Features:P1: desligado, a rota nem casa e a URL cai no Não encontrado.
@@ -57,7 +44,7 @@ export const routes: Routes = [
         canMatch: [featureGuard],
         title: 'Painel de Fatias — Esteira',
         canActivate: [podeVerGuard],
-        data: { menu: { rotulo: 'Painel de Fatias', icone: 'lucideListChecks' }, feature: 'P1', featureAcoes: 'P2', featurePapel: 'A1b' } satisfies RotaData,
+        data: { menu: { rotulo: 'Painel de Fatias', icone: 'lucideList' }, feature: 'P1', featureAcoes: 'P2', featurePapel: 'A1b' } satisfies RotaData,
         loadComponent: () => import('./features/fatias/pages/fatias.page').then((m) => m.FatiasPage),
       },
       {
@@ -66,7 +53,7 @@ export const routes: Routes = [
         canMatch: [featureGuard],
         title: 'Entregas — Esteira',
         canActivate: [podeVerGuard],
-        data: { menu: { rotulo: 'Entregas', icone: 'lucidePackage' }, feature: 'E1c', requer: 'E1b', featurePapel: 'A1b' } satisfies RotaData,
+        data: { menu: { rotulo: 'Entregas', icone: 'lucideLayers' }, feature: 'E1c', requer: 'E1b', featurePapel: 'A1b' } satisfies RotaData,
         loadComponent: () => import('./features/entregas/pages/entregas-lista.page').then((m) => m.EntregasListaPage),
       },
       {
@@ -76,7 +63,7 @@ export const routes: Routes = [
         canMatch: [featureGuard],
         title: 'Abrir Entrega — Esteira',
         canActivate: [podeVerGuard],
-        data: { menu: { rotulo: 'Abrir Entrega', icone: 'lucidePackagePlus' }, feature: 'E1a', featurePapel: 'A1b' } satisfies RotaData,
+        data: { feature: 'E1a', featurePapel: 'A1b' } satisfies RotaData,
         loadComponent: () => import('./features/entregas/pages/abertura.page').then((m) => m.AberturaPage),
       },
       {
@@ -96,16 +83,25 @@ export const routes: Routes = [
         loadComponent: () => import('./features/entregas/pages/entrega.page').then((m) => m.EntregaPage),
       },
       {
-        // Atrás do flag Features:X1: desligado, a rota nem casa (nem o menu); ligado, qualquer pessoa autenticada abre
-        // (quem não tem Aplicação vê a lista vazia). A gaveta mora na URL: /auditoria/:id.
-        path: 'auditoria',
+        // Atrás do flag Features:A1: desligado, a rota nem casa e a URL cai no Não encontrado.
+        path: 'aplicacoes',
         canMatch: [featureGuard],
-        title: 'Auditoria — Esteira',
+        // Features:A1b ligado: só com `podeVer` (lido de /aplicacoes/permissoes); sem ele cai em /sem-acesso.
         canActivate: [podeVerGuard],
-        data: { menu: { rotulo: 'Auditoria', icone: 'lucideScrollText' }, feature: 'X1', featurePapel: 'A1b' } satisfies RotaData,
+        data: { menu: { rotulo: 'Aplicações', icone: 'lucideLayoutGrid' }, feature: 'A1', featurePapel: 'A1b' } satisfies RotaData,
         children: [
-          { path: '', loadComponent: () => import('./features/auditoria/pages/auditoria.page').then((m) => m.AuditoriaPage) },
-          { path: ':id', loadComponent: () => import('./features/auditoria/pages/auditoria.page').then((m) => m.AuditoriaPage) },
+          {
+            path: '',
+            title: 'Aplicações — Esteira',
+            loadComponent: () =>
+              import('./features/aplicacoes/pages/aplicacoes-lista.page').then((m) => m.AplicacoesListaPage),
+          },
+          {
+            path: ':id',
+            title: 'Aplicação — Esteira',
+            loadComponent: () =>
+              import('./features/aplicacoes/pages/aplicacao-detalhe.page').then((m) => m.AplicacaoDetalhePage),
+          },
         ],
       },
       {
@@ -122,14 +118,17 @@ export const routes: Routes = [
         ],
       },
       {
-        // Atrás do flag Features:E3b: desligado, a rota nem casa (nem o item de menu nem o contador). Sem exigência de perfil: a API só devolve
-        // o que é das Aplicações da pessoa. A folha de decisão (`#item=<id>`) é da E3b.6.
-        path: 'aguardando',
+        // Atrás do flag Features:X1: desligado, a rota nem casa (nem o menu); ligado, qualquer pessoa autenticada abre
+        // (quem não tem Aplicação vê a lista vazia). A gaveta mora na URL: /auditoria/:id.
+        path: 'auditoria',
         canMatch: [featureGuard],
-        title: 'Aguardando você — Esteira',
+        title: 'Auditoria — Esteira',
         canActivate: [podeVerGuard],
-        data: { menu: { rotulo: 'Aguardando você', icone: 'lucideInbox' }, feature: 'E3b', featurePapel: 'A1b' } satisfies RotaData,
-        loadComponent: () => import('./features/aguardando/pages/aguardando.page').then((m) => m.AguardandoPage),
+        data: { menu: { rotulo: 'Auditoria', icone: 'lucideClock' }, feature: 'X1', featurePapel: 'A1b' } satisfies RotaData,
+        children: [
+          { path: '', loadComponent: () => import('./features/auditoria/pages/auditoria.page').then((m) => m.AuditoriaPage) },
+          { path: ':id', loadComponent: () => import('./features/auditoria/pages/auditoria.page').then((m) => m.AuditoriaPage) },
+        ],
       },
       {
         path: 'sem-acesso',

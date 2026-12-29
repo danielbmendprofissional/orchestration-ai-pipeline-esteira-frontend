@@ -1,7 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { BrnDialogState } from '@spartan-ng/brain/dialog';
-import { HlmDialogImports } from '@spartan-ng/helm/dialog';
-import { haQuanto } from '../aguardando.apresentacao';
+import { RouterLink } from '@angular/router';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideCheck, lucideExternalLink, lucideTriangleAlert, lucideX } from '@ng-icons/lucide';
+import { HlmSheetImports } from '@spartan-ng/helm/sheet';
+import { haQuanto, rotaDoItem, telaEstreita } from '../aguardando.apresentacao';
 import type { AcaoDaFolha } from '../aguardando-decisao.service';
 import type { ItemDaCaixa } from '../aguardando.tipos';
 
@@ -21,60 +24,66 @@ let proximo = 0;
 @Component({
   selector: 'est-folha-de-decisao',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [HlmDialogImports],
+  imports: [HlmSheetImports, NgIcon, RouterLink],
+  providers: [provideIcons({ lucideCheck, lucideExternalLink, lucideTriangleAlert, lucideX })],
   template: `
-    <hlm-dialog state="open" [aria-describedby]="idContexto" (stateChanged)="aoMudarEstado($event)">
-      <hlm-dialog-content *hlmDialogPortal="let ctx" [showCloseButton]="false" class="border-line bg-surface-1 shadow-popover sm:max-w-lg">
-        <hlm-dialog-header>
-          <h2 hlmDialogTitle class="text-fg text-lg font-semibold">{{ item().titulo }}</h2>
-          <p [id]="idContexto" class="text-fg-muted text-sm">
-            {{ item().referencia }} · {{ item().contexto }} · {{ item().aplicacao.nome }} · Papel: {{ item().papel }} · {{ haQuanto(item().haMinutos) }}
-          </p>
-        </hlm-dialog-header>
+    <hlm-sheet [side]="lado" state="open" [aria-describedby]="idContexto" (stateChanged)="aoMudarEstado($event)">
+      <hlm-sheet-content *hlmSheetPortal [showCloseButton]="false" class="max-h-[92vh] gap-0 border-line-strong bg-surface-1 p-0 shadow-drawer data-[side=right]:max-h-none data-[side=right]:w-full data-[side=right]:sm:max-w-[540px]">
+        <div class="g-ag">
+          <div class="g-corpo">
+            <div class="dh">
+              <div>
+                <span class="pill" [class.run]="item().secao === 'decisoes'">{{ rotuloDaSecao() }}</span>
+                <h2 hlmSheetTitle>{{ item().titulo }} <span class="mono">{{ item().referencia }}</span></h2>
+              </div>
+              <button type="button" class="x" aria-label="Fechar" (click)="fechar.emit()"><ng-icon name="lucideX" size="16" aria-hidden="true" /></button>
+            </div>
+            <p [id]="idContexto" class="txt">{{ item().contexto }} · {{ item().aplicacao.nome }} · como {{ item().papel }} · {{ haQuanto(item().haMinutos) }}</p>
 
-        @if (item().evidencias.length) {
-          <ul class="border-line bg-surface-2 text-fg flex flex-col gap-1 rounded-lg border p-3 text-sm" aria-label="Evidências">
-            @for (evidencia of item().evidencias; track $index) {
-              <li>{{ evidencia }}</li>
+            @if (item().evidencias.length) {
+              <ul class="evl" aria-label="Evidências">
+                @for (evidencia of item().evidencias; track $index) {
+                  <li class="linha">{{ evidencia }}</li>
+                }
+              </ul>
             }
-          </ul>
-        }
 
-        @if (item().aviso; as aviso) {
-          <p role="note" class="border-run-line bg-run-soft text-fg rounded-lg border p-3 text-sm font-medium"><span class="sr-only">Aviso: </span>{{ aviso }}</p>
-        }
+            <a class="ver" [routerLink]="rota().caminho" [queryParams]="rota().queryParams" (click)="fechar.emit()">
+              <ng-icon name="lucideExternalLink" size="14" aria-hidden="true" />Ver tudo na tela de origem
+            </a>
 
-        @if (pedeMotivo()) {
-          <label class="text-fg flex flex-col gap-1 text-sm">
-            {{ rotuloDoMotivo() }}
-            <textarea
-              data-testid="folha-motivo"
-              rows="3"
-              class="border-line bg-surface text-fg rounded-md border p-2"
-              [value]="motivo()"
-              (input)="motivo.set($any($event.target).value)"
-            ></textarea>
-          </label>
-        }
+            @if (item().aviso; as aviso) {
+              <div role="note" class="faixa run" style="margin:14px 0 0">
+                <ng-icon name="lucideTriangleAlert" size="16" aria-hidden="true" />
+                <p><span class="sr-only">Aviso: </span>{{ aviso }}</p>
+              </div>
+            }
 
-        @if (erro(); as mensagem) {
-          <p role="alert" class="border-bad-line bg-bad-soft text-fg rounded-lg border p-3 text-sm">{{ mensagem }}</p>
-        }
+            @if (pedeMotivo()) {
+              <label class="rotc">
+                {{ rotuloDoMotivo() }}
+                <textarea data-testid="folha-motivo" rows="3" class="campo2" [value]="motivo()" (input)="motivo.set($any($event.target).value)"></textarea>
+              </label>
+            }
 
-        <hlm-dialog-footer class="grid grid-cols-2 gap-3 sm:flex-row">
-          @if (temReprovar()) {
-            <button type="button" data-testid="folha-reprovar" class="border-line text-fg h-12 rounded-md border px-4 text-base font-medium disabled:opacity-50" [disabled]="enviando() || motivoCurto()" (click)="emitir('reprovar')">
-              Reprovar
-            </button>
-          }
-          @if (acaoPrincipal(); as acao) {
-            <button type="button" [attr.data-testid]="'folha-' + acao" class="bg-brand hover:bg-brand-hover text-white h-12 rounded-md px-4 text-base font-semibold disabled:opacity-50" [class.col-span-2]="!temReprovar()" [disabled]="enviando() || faltaMotivoDaAutoaprovacao()" (click)="emitir(acao)">
-              {{ enviando() ? 'Enviando…' : rotulo(acao) }}
-            </button>
-          }
-        </hlm-dialog-footer>
-      </hlm-dialog-content>
-    </hlm-dialog>
+            @if (erro(); as mensagem) {
+              <p role="alert" class="faixa bad" style="margin:14px 0 0">{{ mensagem }}</p>
+            }
+          </div>
+
+          <div class="g-pe" [class.um]="!temReprovar() || !acaoPrincipal()">
+            @if (temReprovar()) {
+              <button type="button" data-testid="folha-reprovar" class="btn d h-12" [disabled]="enviando() || motivoCurto()" (click)="emitir('reprovar')">Reprovar</button>
+            }
+            @if (acaoPrincipal(); as acao) {
+              <button type="button" [attr.data-testid]="'folha-' + acao" class="btn p h-12" [disabled]="enviando() || faltaMotivoDaAutoaprovacao()" (click)="emitir(acao)">
+                <ng-icon name="lucideCheck" size="16" aria-hidden="true" />{{ enviando() ? 'Enviando…' : rotulo(acao) }}
+              </button>
+            }
+          </div>
+        </div>
+      </hlm-sheet-content>
+    </hlm-sheet>
   `,
 })
 export class FolhaDeDecisaoComponent {
@@ -87,6 +96,10 @@ export class FolhaDeDecisaoComponent {
   protected readonly motivo = signal('');
   protected readonly idContexto = `folha-contexto-${++proximo}`;
   protected readonly haQuanto = haQuanto;
+  /** Gaveta à direita no computador; folha embaixo no celular (protótipo). */
+  protected readonly lado = telaEstreita() ? 'bottom' : 'right';
+  protected readonly rota = computed(() => rotaDoItem(this.item()));
+  protected readonly rotuloDaSecao = computed(() => ({ decisoes: 'Decisões', 'para-corrigir': 'Para corrigir', 'para-acompanhar': 'Para acompanhar' })[this.item().secao]);
   protected readonly temReprovar = computed(() => this.item().acoes.includes('reprovar'));
   protected readonly acaoPrincipal = computed(() => (this.item().acoes.find((a) => a !== 'reprovar') as AcaoDaFolha | undefined) ?? null);
   protected readonly pedeMotivo = computed(() => this.temReprovar() || !!this.item().aviso);

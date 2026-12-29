@@ -1,63 +1,48 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideBriefcase, lucideChevronRight, lucideCircleX, lucideClock, lucideFlaskConical, lucideGitPullRequest, lucideRocket, lucideShield, lucideTriangleAlert } from '@ng-icons/lucide';
+import { lucideBriefcase, lucideChevronRight, lucideCircleX, lucideClock, lucideFlaskConical, lucideGitPullRequest, lucideRocket, lucideShield, lucideTriangleAlert, lucideUserCheck } from '@ng-icons/lucide';
 import { MINUTOS_PARA_ATRASADO, acaoDoItem, haQuanto, iconeDoItem, rotaDoItem, telaEstreita } from '../aguardando.apresentacao';
 import type { ItemDaCaixa } from '../aguardando.tipos';
+
+const ICONE_DA_SECAO: Record<string, string> = { 'secao-decisoes': 'lucideUserCheck', 'secao-para-corrigir': 'lucideTriangleAlert', 'secao-para-acompanhar': 'lucideClock' };
 
 /** Uma seção da caixa (h2 + linhas). Burra: só recebe os itens. Status é texto (o título da seção e o aviso), nunca só cor. */
 @Component({
   selector: 'est-aguardando-secao',
   imports: [NgIcon, RouterLink],
-  providers: [provideIcons({ lucideBriefcase, lucideChevronRight, lucideCircleX, lucideClock, lucideFlaskConical, lucideGitPullRequest, lucideRocket, lucideShield, lucideTriangleAlert })],
+  providers: [provideIcons({ lucideBriefcase, lucideChevronRight, lucideCircleX, lucideClock, lucideFlaskConical, lucideGitPullRequest, lucideRocket, lucideShield, lucideTriangleAlert, lucideUserCheck })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (itens().length) {
-      <section class="overflow-hidden rounded-xl border border-line bg-surface-1 shadow-edge" [attr.aria-labelledby]="idDoTitulo()">
-        <div class="flex items-baseline gap-2 border-b border-line bg-surface-2 px-5 py-2.5">
-          <h2 [id]="idDoTitulo()" class="text-sm font-semibold text-fg">{{ titulo() }}</h2>
-          <span class="text-2xs text-fg-muted" aria-label="{{ itens().length }} itens">({{ itens().length }})</span>
-        </div>
-        <ul class="divide-y divide-line">
+      <section [attr.aria-labelledby]="idDoTitulo()">
+        <h2 [id]="idDoTitulo()" class="secao"><ng-icon [name]="iconeDaSecao()" size="14" aria-hidden="true" />{{ titulo() }}</h2>
+        <ul>
           @for (item of itens(); track item.id) {
-            <li data-testid="aguardando-item" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3 md:flex-nowrap">
-              <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border" [class]="tomDoIcone(item)">
-                <ng-icon [name]="iconeDoItem(item.tipo)" size="16" aria-hidden="true" />
-              </span>
-              <div class="min-w-0 flex-1">
-                <a
-                  class="text-sm font-semibold text-fg underline-offset-2 hover:underline"
-                  [routerLink]="rota(item).caminho"
-                  [queryParams]="rota(item).queryParams"
-                  [attr.data-item-id]="item.id"
-                  >{{ item.titulo }}</a
-                >
-                <p class="text-sm text-fg-muted [overflow-wrap:anywhere]">{{ item.referencia }} · {{ item.contexto }}@if (!item.contexto.includes(item.aplicacao.nome)) { · {{ item.aplicacao.nome }} }</p>
-                @if (item.evidencias.length) {
-                  <ul class="flex flex-wrap gap-x-4 gap-y-0.5 text-2xs font-semibold" [class]="item.secao === 'para-corrigir' ? 'text-bad-fg' : 'text-fg-2'" aria-label="Evidências">
-                    @for (evidencia of item.evidencias; track $index) {
-                      <li>{{ evidencia }}</li>
-                    }
-                  </ul>
-                }
-                @if (item.aviso) {
-                  <p class="text-2xs font-semibold text-run-fg" role="note"><span class="sr-only">Aviso: </span>{{ item.aviso }}</p>
-                }
-              </div>
-              <span class="shrink-0 text-2xs text-fg-muted md:w-44">como {{ item.papel }}</span>
-              <span class="shrink-0 text-2xs md:w-20" [class]="item.haMinutos >= atrasado ? 'text-run-fg' : 'text-fg-muted'">{{ haQuanto(item.haMinutos) }}</span>
-              <div class="flex shrink-0 justify-end md:w-48">
-                <a
-                  aria-hidden="true"
-                  tabindex="-1"
-                  data-testid="acao-do-item"
-                  class="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md border border-line-strong bg-surface-2 px-3 text-2xs font-semibold text-fg shadow-edge hover:bg-surface-3"
-                  [routerLink]="rota(item).caminho"
-                  [queryParams]="rota(item).queryParams"
-                  [attr.data-item-id]="item.id"
-                  >{{ acaoDoItem(item) }}<ng-icon name="lucideChevronRight" size="14" aria-hidden="true" /></a
-                >
-              </div>
+            <li data-testid="aguardando-item">
+              <a class="it" [routerLink]="rota(item).caminho" [queryParams]="rota(item).queryParams" [attr.data-item-id]="item.id" [attr.aria-describedby]="'item-' + item.id">
+                <span class="ci" [class]="tomDoIcone(item)"><ng-icon [name]="iconeDoItem(item.tipo)" size="14" aria-hidden="true" /></span>
+                <span class="corpo" [id]="'item-' + item.id">
+                  <span class="tit">{{ item.titulo }} <span class="mono">{{ item.referencia }}</span>
+                    @if (item.aviso) { <span class="pill run">autoaprovação</span> }
+                  </span>
+                  <span class="ctx">{{ item.contexto }}@if (!item.contexto.includes(item.aplicacao.nome)) { · {{ item.aplicacao.nome }} }</span>
+                  @if (item.evidencias.length) {
+                    <span class="ev">
+                      @for (evidencia of item.evidencias; track $index) {
+                        <span class="stat" [class]="item.secao === 'para-corrigir' ? 'bad' : 'none'">{{ evidencia }}</span>
+                      }
+                    </span>
+                  }
+                  @if (item.aviso) {
+                    <span class="aviso" role="note"><span class="sr-only">Aviso: </span>{{ item.aviso }}</span>
+                  }
+                  <span class="sr-only">como {{ item.papel }}, {{ haQuanto(item.haMinutos) }}</span>
+                </span>
+                <span class="pq" aria-hidden="true">como {{ item.papel }}</span>
+                <span class="ha" [class.run]="item.haMinutos >= atrasado" aria-hidden="true">{{ haQuanto(item.haMinutos) }}</span>
+                <span class="btn g sm" data-testid="acao-do-item" aria-hidden="true">{{ acaoDoItem(item) }}<ng-icon name="lucideChevronRight" size="14" aria-hidden="true" /></span>
+              </a>
             </li>
           }
         </ul>
@@ -77,7 +62,8 @@ export class AguardandoSecaoComponent {
   protected readonly iconeDoItem = iconeDoItem;
   protected readonly atrasado = MINUTOS_PARA_ATRASADO;
   protected readonly tomDoIcone = (item: ItemDaCaixa): string =>
-    item.secao === 'para-corrigir' ? 'border-bad-line bg-bad-soft text-bad-fg' : 'border-line-strong bg-surface-2 text-fg-2';
+    item.secao === 'para-corrigir' ? 'bad' : item.tipo === 'excecao-vencendo' ? 'run' : '';
+  protected readonly iconeDaSecao = computed(() => ICONE_DA_SECAO[this.idDoTitulo()] ?? 'lucideClock');
   protected readonly rota = rotaDoItem;
 
   constructor() {

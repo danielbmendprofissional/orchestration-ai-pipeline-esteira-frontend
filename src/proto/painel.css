@@ -1,0 +1,71 @@
+/* Painel de Fatias: o <style> de prototipo-painel-fatias.html (e o que a tela real tem a mais). Tudo sob .pf, porque o CSS fica global. */
+@layer components {
+.pf{display:block}
+.pf .topo{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 4px}
+.pf .topo h1{margin-right:auto}
+.pf .resumo-t{color:var(--mu);font-size:13.5px;margin-bottom:16px}
+.pf .filtrobar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.pf .sel{padding:7px 11px;border:1px solid var(--ln2);border-radius:9px;background:var(--s1);color:var(--tx2);font:inherit;max-width:100%}
+.pf .tabs{overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap}
+.pf .tab{flex:none;padding:9px 12px}
+.pf .cod,.pf-gaveta .cod{font-family:var(--mono);font-size:12.5px;color:var(--tx2);margin-right:8px}
+.pf .tt{font-weight:600}
+.pf .proj,.pf-gaveta .proj{display:inline-flex;gap:6px}
+.pf .risco{font-size:12.5px;color:var(--mu)}.pf .risco.alto{color:var(--run-tx);font-weight:600}
+.pf .tag,.pf-gaveta .tag{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--mu);border:1px solid var(--ln2);border-radius:6px;padding:1px 7px;margin-left:8px;white-space:nowrap}
+.pill.neutro{color:var(--tx2)}
+.pill.riscado .tx{text-decoration:line-through;color:var(--di)}
+.pf .alerta{display:inline-flex;margin-left:8px;color:var(--run-tx);vertical-align:-3px}
+.pf td.chk{width:36px;padding-right:0}
+.pf td.chk input{width:16px;height:16px;accent-color:var(--blue2)}
+.pf .tw td.dir{white-space:nowrap;text-align:right;width:1%}
+.pf .app{color:var(--mu);font-size:12.5px}
+.pf .rodape-acao{margin-top:14px}
+.pf .obs{color:var(--mu);font-size:12.5px;margin-top:14px}.pf .obs ng-icon{width:14px;height:14px;margin-right:6px;vertical-align:-2px}
+.pf .vazio{display:flex;flex-direction:column;align-items:center;gap:8px;padding:48px 20px;color:var(--mu);text-align:center}
+.pf .vazio .ib{width:44px;height:44px;border-radius:12px}
+/* filtros */
+.pf .busca-f{display:flex;align-items:center;gap:8px;padding:7px 11px;border:1px solid var(--ln2);border-radius:9px;background:var(--s1);color:var(--mu);min-width:220px}
+.pf .busca-f input{background:none;border:0;outline:0;color:var(--tx);font:inherit;width:100%}
+.pf .busca-f:focus-within{border-color:var(--blue2)}
+.pf .cb{position:relative}
+.pf .cbb{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.pf .cbp{position:absolute;top:42px;left:0;width:340px;max-width:calc(100vw - 32px);z-index:6;background:var(--s1);border:1px solid var(--ln2);border-radius:12px;box-shadow:0 18px 40px #000C,inset 0 1px 0 var(--hl);overflow:hidden}
+.pf .cbp .busca-f{border:0;border-bottom:1px solid var(--ln);border-radius:0;background:var(--s2)}
+.pf .cbl{max-height:300px;overflow-y:auto}
+.pf .cbg{padding:8px 14px 4px;font-size:12px;color:var(--di)}
+.pf .cbi{display:flex;align-items:center;gap:10px;padding:8px 14px;font-size:13px;color:var(--tx2);cursor:pointer}
+.pf .cbi:hover{background:var(--s2)}.pf .cbi input{width:16px;height:16px;accent-color:var(--blue2)}
+.pf .cbi .c{margin-left:auto;color:var(--mu);font-size:12px}
+.pf .cbf{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 14px;border-top:1px solid var(--ln);color:var(--mu);font-size:12px;background:var(--s2)}
+.pf .cbf button{background:none;border:0;color:var(--blue-tx);font-size:12px}
+.pf .f.sm{padding:5px 11px;font-size:12.5px}
+/* paginação */
+.pf .pagl{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;color:var(--mu);font-size:13px}
+.pf .pagl .dir2{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pf .nums{display:flex;gap:4px;align-items:center}
+.pf .nums button{display:grid;place-items:center;min-width:32px;height:32px;border-radius:8px;border:1px solid var(--ln2);background:var(--s1);color:var(--tx2)}
+.pf .nums button.on{border-color:var(--blue2);background:var(--blue-bg);color:var(--tx)}
+.pf .nums button:disabled{opacity:.4;cursor:not-allowed}
+/* gaveta (dentro do sheet do spartan, que dá foco preso e Esc) */
+.pf-gaveta.gaveta{width:min(540px,100%);max-width:none;background:var(--s1);border-left:1px solid var(--ln2);gap:0;display:flex;flex-direction:column;padding:0;overflow:hidden}
+.pf-gaveta .g-corpo{flex:1;min-height:0;overflow-y:auto;padding:22px 24px}
+.pf-gaveta .g-pe{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;padding:14px 24px;border-top:1px solid var(--ln);background:var(--s1)}
+.pf-gaveta .g-pe .esq{margin-right:auto}
+.pf-gaveta .dh h2{margin-top:10px;font-size:19px;font-weight:700;overflow-wrap:anywhere}
+.pf-gaveta .kv{grid-template-columns:130px minmax(0,1fr);align-items:start}
+.pf-gaveta .kv dd{min-width:0;overflow-wrap:anywhere;gap:6px 16px}
+.pf-gaveta .linkr{display:inline-flex;align-items:center;gap:6px;color:var(--blue-tx);font-size:12.5px;border-radius:4px}
+.pf-gaveta .linkr:hover{text-decoration:underline}
+.pf-gaveta .linkr:focus-visible{outline:2px solid var(--blue-tx);outline-offset:2px}
+.pf-gaveta .nd{color:var(--di)}
+.pf-gaveta .acoes{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pf-gaveta .pilha{display:grid;gap:8px;justify-items:start;font-size:13px}
+.pf-gaveta .faixa{margin:0;width:100%}.pf-gaveta .faixa ng-icon{flex:none;margin-top:2px}.pf-gaveta .faixa span{min-width:0;overflow-wrap:anywhere}
+.pf-gaveta .ops li{flex-wrap:wrap;align-items:center}
+.pf-gaveta .campo{width:100%;min-height:88px;padding:8px 10px;border-radius:8px;border:1px solid var(--ln2);background:var(--s2);color:var(--tx);font:inherit;font-size:13px}
+.pf-gaveta .campo:focus-visible{outline:2px solid var(--blue-tx);outline-offset:1px}
+/* o véu do sheet e do diálogo como no protótipo: escuro, sem desfoque */
+:root:has(.pf) .cdk-overlay-backdrop{background:#000B!important;backdrop-filter:none!important}
+@media (max-width:760px){.pf .topo h1{width:100%}}
+}

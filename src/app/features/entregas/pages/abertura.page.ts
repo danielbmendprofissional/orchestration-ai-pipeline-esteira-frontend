@@ -1,12 +1,10 @@
-import { ChangeDetectionStrategy, Component, OnInit, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ViewEncapsulation, OnInit, effect, inject, signal } from '@angular/core';
 import { FeatureFlagsService } from '../../../core/config/feature-flags.service';
 import { Notificador } from '../../../core/notificacao/notificador.service';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideArrowRight, lucideCheck, lucideCircleDashed, lucideLayers, lucideLock, lucideTriangleAlert } from '@ng-icons/lucide';
+import { lucideArrowRight, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideFileText, lucideGitBranch, lucideLayers, lucideLayoutGrid, lucideList, lucideLock, lucidePackage, lucideTag, lucideTriangleAlert } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { HlmInputImports } from '@spartan-ng/helm/input';
-import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { AberturaConferenciaComponent } from '../components/abertura-conferencia.component';
 import { AberturaFatiasComponent } from '../components/abertura-fatias.component';
 import { AberturaFluxosComponent } from '../components/abertura-fluxos.component';
@@ -23,14 +21,15 @@ const MOTIVO_DO_HOTFIX = 'Hotfix é aberto pela tela de Entregas, quando a MR ch
 @Component({
   selector: 'est-abertura-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, NgIcon, HlmButtonImports, HlmInputImports, HlmLabelImports, AberturaFatiasComponent, AberturaFluxosComponent, AberturaConferenciaComponent],
-  providers: [AberturaService, AberturaDeHotfixService, provideIcons({ lucideArrowRight, lucideCheck, lucideCircleDashed, lucideLayers, lucideLock, lucideTriangleAlert })],
+  encapsulation: ViewEncapsulation.None,
+  styleUrl: '../../../../proto/abrir-entrega.css',
+  imports: [RouterLink, NgIcon, HlmButtonImports, AberturaFatiasComponent, AberturaFluxosComponent, AberturaConferenciaComponent],
+  providers: [AberturaService, AberturaDeHotfixService, provideIcons({ lucideArrowRight, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideFileText, lucideGitBranch, lucideLayers, lucideLayoutGrid, lucideList, lucideLock, lucidePackage, lucideTag, lucideTriangleAlert })],
   template: `
-    <section data-testid="abertura-page" class="mx-auto flex max-w-[1180px] flex-col gap-5">
-      <header>
-        <h1 class="text-3xl font-semibold tracking-tight text-fg">Abrir Entrega</h1>
-        <p class="mt-1 text-sm text-fg-muted">Uma Entrega é de uma Aplicação só. Depois de aberta, a Esteira cria um Fluxo por Projeto tocado e gera o Artefato sobre o último SHA verde da main.</p>
-      </header>
+    <section data-testid="abertura-page" class="pg-abrir">
+      <div class="crumb"><ng-icon class="i" name="lucideList" size="16" aria-hidden="true" /><a routerLink="/fatias">Painel de Fatias</a> <ng-icon class="i" name="lucideChevronRight" size="16" aria-hidden="true" /> Abrir Entrega</div>
+      <div class="head"><h1>Abrir Entrega</h1></div>
+      <p class="lead">{{ tipo() === 'hotfix' ? 'Hotfix sobre produção, de um Projeto só. A correção já está na main.' : 'Uma Entrega é de uma Aplicação só. Depois de aberta, a Esteira cria um Fluxo por Projeto tocado e gera o Artefato sobre o último SHA verde da main.' }}</p>
 
       @if (abertura.carregando() && !abertura.abertura()) {
         <p class="text-fg-muted" data-testid="carregando" role="status">Carregando as Fatias Prontas…</p>
@@ -48,29 +47,13 @@ const MOTIVO_DO_HOTFIX = 'Hotfix é aberto pela tela de Entregas, quando a MR ch
         </div>
       } @else if (abertura.abertura()) {
         @if (abertura.erroDeDominio(); as mensagem) {
-          <div data-testid="erro-dominio" role="alert" class="flex items-start gap-3 rounded-xl border border-bad-line bg-bad-soft p-4">
-            <ng-icon name="lucideTriangleAlert" size="18" class="mt-0.5 shrink-0 text-bad-fg" aria-hidden="true" />
-            <div>
-              <p class="font-semibold text-bad-fg">Não deu para abrir a Entrega</p>
-              <p class="mt-0.5 text-sm text-fg-2">{{ mensagem }}</p>
-              <p class="mt-1 text-xs text-fg-muted">O formulário continua como estava.</p>
-            </div>
-          </div>
+          <div data-testid="erro-dominio" role="alert" class="faixa bad"><ng-icon class="i" name="lucideTriangleAlert" size="16" aria-hidden="true" /><div><b>Não deu para abrir a Entrega</b><p>{{ mensagem }}</p><p>O formulário continua como estava.</p></div></div>
         }
         @for (b of (tipo() === 'normal' ? abertura.bloqueios() : []); track b.codigo + b.mensagem) {
-          <div data-testid="faixa-bloqueio" class="flex items-start gap-3 rounded-xl border border-bad-line bg-bad-soft p-4">
-            <ng-icon name="lucideLock" size="18" class="mt-0.5 shrink-0 text-bad-fg" aria-hidden="true" />
-            <div>
-              <p class="font-semibold text-bad-fg">Não dá para abrir</p>
-              <p class="mt-0.5 text-sm text-fg-2">{{ b.mensagem }}</p>
-            </div>
-          </div>
+          <div data-testid="faixa-bloqueio" class="faixa bad"><ng-icon class="i" name="lucideLock" size="16" aria-hidden="true" /><div><b>Não dá para abrir</b><p>{{ b.mensagem }}</p></div></div>
         }
         @for (a of (tipo() === 'normal' ? abertura.avisosSemBloqueio() : []); track a.codigo + a.texto) {
-          <div data-testid="faixa-aviso" class="flex items-start gap-3 rounded-xl border border-run-line bg-run-soft p-4">
-            <ng-icon name="lucideTriangleAlert" size="18" class="mt-0.5 shrink-0 text-run-fg" aria-hidden="true" />
-            <p class="text-sm text-fg-2">{{ a.texto }}</p>
-          </div>
+          <div data-testid="faixa-aviso" class="faixa run"><ng-icon class="i" name="lucideTriangleAlert" size="16" aria-hidden="true" /><div><p>{{ a.texto }}</p></div></div>
         }
         @if (tipo() === 'normal' && abertura.ignoradas().length) {
           <p data-testid="ignoradas" class="text-sm text-fg-muted" role="status">
@@ -78,78 +61,58 @@ const MOTIVO_DO_HOTFIX = 'Hotfix é aberto pela tela de Entregas, quando a MR ch
           </p>
         }
 
-        <section class="rounded-xl border border-line bg-surface-1 p-5" aria-labelledby="t-tipo">
-          <div class="mb-4 flex items-center gap-3">
-            <span aria-hidden="true" class="inline-flex size-7 shrink-0 items-center justify-center rounded-md border text-2xs font-semibold" [class]="tipoCompleto() ? 'border-ok-line bg-ok-soft text-ok-fg' : 'border-line-strong bg-surface-2 text-fg-2'">@if (tipoCompleto()) { <ng-icon name="lucideCheck" size="14" /> } @else { 1 }</span>
-            <h2 id="t-tipo" class="text-lg font-semibold text-fg">Tipo e nome</h2>
-            <span class="ml-auto inline-flex items-center gap-1.5 text-2xs font-semibold" [class]="tipoCompleto() ? 'text-ok-fg' : 'text-fg-muted'">{{ tipoCompleto() ? 'Completo' : 'Pendente' }}</span>
+        <section class="panel" aria-labelledby="t-tipo">
+          <div class="ph">
+            <h2 id="t-tipo"><span aria-hidden="true" class="num" [class.ok]="tipoCompleto()">@if (tipoCompleto()) { <ng-icon class="i" name="lucideCheck" size="14" /> } @else { 1 }</span>Tipo e nome</h2>
+            <span class="stat" [class]="tipoCompleto() ? 'ok' : 'none'"><ng-icon class="i" [name]="tipoCompleto() ? 'lucideCircleCheck' : 'lucideCircleDashed'" size="16" aria-hidden="true" />{{ tipoCompleto() ? 'Completo' : 'Pendente' }}</span>
           </div>
-          <div class="mb-5 grid gap-4 md:grid-cols-[minmax(220px,300px)_minmax(260px,1fr)]">
-            <div class="flex flex-col gap-1.5">
-              <label hlmLabel for="aplicacao">Aplicação</label>
-              <select
-                id="aplicacao"
-                data-testid="aplicacao"
-                class="h-9 rounded-md border border-line-strong bg-surface-2 px-3 text-sm text-fg focus-visible:border-brand-hover focus-visible:shadow-focus focus-visible:outline-none"
-                (change)="trocarAplicacao($any($event.target).value)"
-              >
+          <div class="form2">
+            <div class="fld">
+              <label for="aplicacao">Aplicação</label>
+              <select id="aplicacao" data-testid="aplicacao" class="sel" (change)="trocarAplicacao($any($event.target).value)">
                 @for (a of abertura.aplicacoes(); track a.id) {
                   <option [value]="a.id" [selected]="a.id === abertura.aplicacaoId()">{{ a.nome }}</option>
                 }
               </select>
             </div>
             @if (tipo() === 'normal') {
-            <div class="flex flex-col gap-1.5">
-              <label hlmLabel for="nome-da-entrega">Nome da Entrega</label>
-              <input
-                hlmInput
-                id="nome-da-entrega"
-                data-testid="nome"
-                placeholder="ex.: Cartões e exportação"
-                [attr.maxlength]="nomeMaximo"
-                [value]="abertura.nome()"
-                aria-describedby="nome-dica"
-                (input)="abertura.definirNome($any($event.target).value)"
-              />
-              <p id="nome-dica" class="text-xs text-fg-dim">Em linguagem de produto: é assim que ela aparece na lista, nos avisos e para o aprovador de negócio.</p>
-            </div>
+              <div class="fld">
+                <label for="nome-da-entrega">Nome da Entrega</label>
+                <input id="nome-da-entrega" class="inp" data-testid="nome" placeholder="ex.: Cartões e exportação" [attr.maxlength]="nomeMaximo" [value]="abertura.nome()" aria-describedby="nome-dica" (input)="abertura.definirNome($any($event.target).value)" />
+                <small id="nome-dica">Em linguagem de produto: é assim que ela aparece na lista, nos avisos e para o aprovador de negócio.</small>
+              </div>
             }
           </div>
-          <fieldset class="grid gap-3 md:grid-cols-2">
-            <legend class="mb-2 text-sm font-semibold text-fg-2">Tipo</legend>
-            <label class="flex cursor-pointer gap-3 rounded-lg border border-brand bg-brand-soft p-4">
-              <input type="radio" name="tipo" value="normal" data-testid="tipo-normal" [checked]="tipo() === 'normal'" (change)="escolherTipo('normal')" class="mt-0.5 size-4 accent-brand" />
-              <span>
-                <b class="text-fg">Normal</b>
-                <span class="mt-0.5 block text-sm text-fg-muted">Fatias Prontas para Entrega, de qualquer mistura (API, front ou as duas). Passa por todas as etapas.</span>
-                <span class="mt-2 flex flex-wrap items-center gap-1 text-2xs text-fg-2">
+          <fieldset>
+            <legend class="rot-campo">Tipo</legend>
+            <div class="tipos">
+              <label class="opc">
+                <input type="radio" name="tipo" value="normal" data-testid="tipo-normal" [checked]="tipo() === 'normal'" (change)="escolherTipo('normal')" />
+                <span><b>Normal</b><span class="desc">Fatias Prontas para Entrega, de qualquer mistura (API, front ou as duas). Passa por todas as etapas.</span><span class="trilha">
                   @for (e of etapas; track e; let ultima = $last) {
-                    <span class="rounded-md border border-line bg-surface-2 px-2 py-0.5">{{ e }}</span>
-                    @if (!ultima) { <ng-icon name="lucideArrowRight" size="12" class="text-fg-dim" aria-hidden="true" /> }
+                    <span>{{ e }}</span>
+                    @if (!ultima) { <ng-icon class="i" name="lucideChevronRight" size="12" aria-hidden="true" /> }
+                  }
+                </span></span>
+              </label>
+              <label class="opc" [class.off]="!comHotfix">
+                <input type="radio" name="tipo" value="hotfix" data-testid="tipo-hotfix" [disabled]="!comHotfix" [checked]="tipo() === 'hotfix'" (change)="escolherTipo('hotfix')" [attr.aria-describedby]="comHotfix ? null : 'motivo-hotfix'" />
+                <span><b>Hotfix</b><span class="desc">Correção sobre o que está em produção. Um Projeto só, versão PATCH. QA e HML normais; o Atalho é opcional.</span><span class="trilha">
+                  @for (e of etapas; track e; let ultima = $last) {
+                    <span>{{ e }}</span>
+                    @if (!ultima) { <ng-icon class="i" name="lucideChevronRight" size="12" aria-hidden="true" /> }
                   }
                 </span>
-              </span>
-            </label>
-            <label class="flex gap-3 rounded-lg border p-4" [class]="comHotfix ? 'cursor-pointer border-line' : 'border-line opacity-70'" [class.border-brand]="tipo() === 'hotfix'" [class.bg-brand-soft]="tipo() === 'hotfix'">
-              <input type="radio" name="tipo" value="hotfix" data-testid="tipo-hotfix" [disabled]="!comHotfix" [checked]="tipo() === 'hotfix'" (change)="escolherTipo('hotfix')" [attr.aria-describedby]="comHotfix ? null : 'motivo-hotfix'" class="mt-0.5 size-4 accent-brand" />
-              <span>
-                <b class="text-fg">Hotfix</b>
-                <span class="mt-0.5 block text-sm text-fg-muted">Correção sobre o que está em produção. Um Projeto só, versão PATCH. QA e HML normais; o Atalho é opcional.</span>
-                <span class="mt-2 flex flex-wrap items-center gap-1 text-2xs text-fg-2">
-                  @for (e of etapas; track e; let ultima = $last) {
-                    <span class="rounded-md border border-line bg-surface-2 px-2 py-0.5">{{ e }}</span>
-                    @if (!ultima) { <ng-icon name="lucideArrowRight" size="12" class="text-fg-dim" aria-hidden="true" /> }
-                  }
+                  @if (!comHotfix) { <span id="motivo-hotfix" data-testid="motivo-hotfix" class="sub2 block">{{ motivoDoHotfix }}</span> }
                 </span>
-                @if (!comHotfix) { <span id="motivo-hotfix" data-testid="motivo-hotfix" class="mt-1 block text-xs text-fg-dim">{{ motivoDoHotfix }}</span> }
-              </span>
-            </label>
+              </label>
+            </div>
           </fieldset>
         </section>
 
         @if (tipo() === 'hotfix') {
-          <section data-testid="hotfix-prontos" class="rounded-xl border border-line bg-surface-1 p-5" aria-labelledby="t-hotfix">
-            <h2 id="t-hotfix" class="mb-1 text-lg font-semibold text-fg">Hotfix pronto para Entrega</h2>
+          <section data-testid="hotfix-prontos" class="panel" aria-labelledby="t-hotfix">
+            <div class="ph"><h2 id="t-hotfix"><span aria-hidden="true" class="num" [class.ok]="!!hotfix.escolhido()">@if (hotfix.escolhido()) { <ng-icon class="i" name="lucideCheck" size="14" /> } @else { 2 }</span>Hotfix pronto para Entrega</h2></div>
             <p class="mb-4 text-sm text-fg-muted">Só aparecem pedidos com a MR <span class="font-mono">hotfix/*</span> já mergeada na <span class="font-mono">main</span>. A Entrega leva um Projeto, sem Fatias.</p>
             @for (a of hotfix.avisos(); track a.codigo + a.mensagem) {
               <p data-testid="hotfix-aviso" role="status" class="mb-3 flex items-start gap-2 rounded-lg border border-run-line bg-run-soft px-3.5 py-2.5 text-sm text-fg-2">
@@ -166,20 +129,17 @@ const MOTIVO_DO_HOTFIX = 'Hotfix é aberto pela tela de Entregas, quando a MR ch
             } @else if (hotfix.vazio()) {
               <p data-testid="hotfix-vazio" class="text-sm text-fg-muted">Nenhum hotfix com a MR na main. <a routerLink="/entregas/pedir-hotfix" class="text-brand-fg underline-offset-4 hover:underline">Peça um na tela Entregas</a>.</p>
             } @else {
-              <fieldset class="flex flex-col gap-2">
+              <fieldset class="box">
                 <legend class="sr-only">Pedido de hotfix</legend>
                 @for (h of hotfix.prontos(); track h.issue) {
-                  <label data-testid="hotfix-opcao" class="flex cursor-pointer items-start gap-3 rounded-lg border p-3" [class]="selecionado(h) ? 'border-brand bg-brand-soft' : 'border-line'">
-                    <input type="radio" name="hotfix-pedido" class="mt-1 size-4 accent-brand" [attr.data-testid]="'hotfix-escolher-' + h.issue" [checked]="selecionado(h)" (change)="hotfix.escolher(h.issue)" />
-                    <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <b class="text-fg [overflow-wrap:anywhere]">{{ h.motivo }}</b>
-                      <span class="text-xs text-fg-muted">
-                        @if (h.projeto) { <span class="font-mono">{{ h.projeto.nome }}</span> · }
-                        issue #{{ h.issue }}@if (h.mr) { · MR !{{ h.mr.iid }} mergeada }
-                        @if (h.executor) { · executa: {{ h.executor }} }
-                      </span>
+                  <label data-testid="hotfix-opcao" class="fx hf" [class.on]="selecionado(h)">
+                    <input type="radio" name="hotfix-pedido" [attr.data-testid]="'hotfix-escolher-' + h.issue" [checked]="selecionado(h)" (change)="hotfix.escolher(h.issue)" />
+                    <span class="min-w-0">
+                      <span class="pnome block">@if (h.projeto) { {{ h.projeto.nome }} · }issue #{{ h.issue }}</span>
+                      <b class="sub2 block [overflow-wrap:anywhere]">{{ h.motivo }}</b>
+                      <span class="sub2 block">@if (h.mr) { MR !{{ h.mr.iid }} mergeada }@if (h.executor) { · executa: {{ h.executor }} }</span>
                     </span>
-                    <span [attr.data-testid]="'hotfix-versao-' + h.issue" class="shrink-0 rounded-md border border-line px-2 py-0.5 font-mono text-xs text-fg">patch → v{{ versaoDo(h) }}</span>
+                    <span [attr.data-testid]="'hotfix-versao-' + h.issue" class="vers">patch → v{{ versaoDo(h) }}</span>
                   </label>
                 }
               </fieldset>
@@ -190,22 +150,16 @@ const MOTIVO_DO_HOTFIX = 'Hotfix é aberto pela tela de Entregas, quando a MR ch
             <p class="mt-3 text-xs text-fg-dim">O hotfix abre mesmo com limpeza pendente ou Fluxo parado no Projeto; a main vermelha continua bloqueando (a API confere).</p>
           </section>
         } @else {
-        <section class="rounded-xl border border-line bg-surface-1 p-5" aria-labelledby="t-fatias">
-          <div class="mb-4 flex items-center gap-3">
-            <span aria-hidden="true" class="inline-flex size-7 shrink-0 items-center justify-center rounded-md border text-2xs font-semibold" [class]="abertura.fatiasSelecionadas().length > 0 ? 'border-ok-line bg-ok-soft text-ok-fg' : 'border-line-strong bg-surface-2 text-fg-2'">@if (abertura.fatiasSelecionadas().length > 0) { <ng-icon name="lucideCheck" size="14" /> } @else { 2 }</span>
-            <h2 id="t-fatias" class="text-lg font-semibold text-fg">Fatias da Entrega <span class="ml-1 rounded-md border border-line px-1.5 text-2xs font-normal text-fg-muted" data-testid="qtd-fatias">{{ abertura.fatiasSelecionadas().length }}</span></h2>
-            <span class="ml-auto inline-flex items-center gap-1.5 text-2xs font-semibold" [class]="abertura.fatiasSelecionadas().length > 0 ? 'text-ok-fg' : 'text-fg-muted'">{{ abertura.fatiasSelecionadas().length > 0 ? 'Completo' : 'Pendente' }}</span>
+        <section class="panel" aria-labelledby="t-fatias">
+          <div class="ph">
+            <h2 id="t-fatias"><span aria-hidden="true" class="num" [class.ok]="abertura.fatiasSelecionadas().length > 0">@if (abertura.fatiasSelecionadas().length > 0) { <ng-icon class="i" name="lucideCheck" size="14" /> } @else { 2 }</span>Fatias da Entrega <span class="n" data-testid="qtd-fatias">{{ abertura.fatiasSelecionadas().length }}</span></h2>
+            <span class="stat" [class]="abertura.fatiasSelecionadas().length > 0 ? 'ok' : 'none'"><ng-icon class="i" [name]="abertura.fatiasSelecionadas().length > 0 ? 'lucideCircleCheck' : 'lucideCircleDashed'" size="16" aria-hidden="true" />{{ abertura.fatiasSelecionadas().length > 0 ? 'Completo' : 'Pendente' }}</span>
           </div>
           <est-abertura-fatias [fatias]="abertura.fatiasSelecionadas()" [projetos]="abertura.abertura()!.projetos" [travadas]="abertura.travadas()" (remover)="abertura.remover($event)" />
           @if (abertura.disponiveis().length) {
-            <div class="mt-3 flex flex-wrap items-center gap-2">
-              <label hlmLabel for="acrescentar">Acrescentar outra Fatia Pronta</label>
-              <select
-                id="acrescentar"
-                data-testid="acrescentar"
-                class="h-9 rounded-md border border-line-strong bg-surface-2 px-3 text-sm text-fg focus-visible:border-brand-hover focus-visible:shadow-focus focus-visible:outline-none"
-                (change)="acrescentar($any($event.target))"
-              >
+            <div class="acrescentar">
+              <label for="acrescentar">Acrescentar outra Fatia Pronta</label>
+              <select id="acrescentar" data-testid="acrescentar" class="sel" (change)="acrescentar($any($event.target))">
                 <option value="">Escolher…</option>
                 @for (f of abertura.disponiveis(); track f.codigo) {
                   <option [value]="f.codigo">{{ f.codigo }} · {{ f.titulo }}</option>
@@ -213,74 +167,55 @@ const MOTIVO_DO_HOTFIX = 'Hotfix é aberto pela tela de Entregas, quando a MR ch
               </select>
             </div>
           }
-          <p class="mt-3 text-sm"><a routerLink="/fatias" class="text-brand-fg underline-offset-4 hover:underline">Escolher outras no Painel de Fatias</a></p>
+          <p class="txt" style="margin-top:10px"><a class="lk" routerLink="/fatias">Escolher outras no Painel de Fatias</a></p>
         </section>
 
-        <section class="rounded-xl border border-line bg-surface-1 p-5" aria-labelledby="t-fluxos">
-          <div class="mb-4 flex items-center gap-3">
-            <span aria-hidden="true" class="inline-flex size-7 shrink-0 items-center justify-center rounded-md border text-2xs font-semibold" [class]="abertura.fluxos().length > 0 ? 'border-ok-line bg-ok-soft text-ok-fg' : 'border-line-strong bg-surface-2 text-fg-2'">@if (abertura.fluxos().length > 0) { <ng-icon name="lucideCheck" size="14" /> } @else { 3 }</span>
-            <h2 id="t-fluxos" class="text-lg font-semibold text-fg">Fluxos e tipo da mudança</h2>
-            <span class="ml-auto inline-flex items-center gap-1.5 text-2xs font-semibold" [class]="abertura.fluxos().length > 0 ? 'text-ok-fg' : 'text-fg-muted'">{{ abertura.fluxos().length > 0 ? 'Completo' : 'Pendente' }}</span>
+        <section class="panel" aria-labelledby="t-fluxos">
+          <div class="ph">
+            <h2 id="t-fluxos"><span aria-hidden="true" class="num" [class.ok]="abertura.fluxos().length > 0">@if (abertura.fluxos().length > 0) { <ng-icon class="i" name="lucideCheck" size="14" /> } @else { 3 }</span>Fluxos e tipo da mudança</h2>
+            <span class="stat" [class]="abertura.fluxos().length > 0 ? 'ok' : 'none'"><ng-icon class="i" [name]="abertura.fluxos().length > 0 ? 'lucideCircleCheck' : 'lucideCircleDashed'" size="16" aria-hidden="true" />{{ abertura.fluxos().length > 0 ? 'Completo' : 'Pendente' }}</span>
           </div>
           <est-abertura-fluxos [fluxos]="abertura.fluxos()" (alternarMajor)="abertura.alternarMajor($event)" />
-          @if (abertura.fluxos().length > 1) {
-            <p data-testid="ordem-dos-fluxos" class="mt-3 flex flex-wrap items-center gap-2 text-sm text-fg-muted">
-              Ordem
-              @for (f of abertura.fluxos(); track f.projeto.id; let ultimo = $last) {
-                <span class="font-mono text-fg">{{ f.projeto.nome }}</span>
-                @if (!ultimo) { <ng-icon name="lucideArrowRight" size="14" aria-hidden="true" /> }
-              }
-            </p>
-          }
         </section>
 
-        <section class="rounded-xl border border-line bg-surface-1 p-5" aria-labelledby="t-resumo" data-testid="resumo">
-          <h2 id="t-resumo" class="mb-3 text-lg font-semibold text-fg">Resumo</h2>
-          <dl class="divide-y divide-line text-sm">
-            <div class="flex min-h-12 items-center gap-4 py-2"><dt class="w-28 shrink-0 text-fg-muted">Aplicação</dt><dd class="text-fg">{{ nomeDaAplicacao() }}</dd></div>
-            <div class="flex min-h-12 items-center gap-4 py-2">
-              <dt class="w-28 shrink-0 text-fg-muted">Entrega</dt>
-              <dd class="text-fg">
-                @if (abertura.nome().trim(); as nome) { {{ nome }} } @else { <span class="inline-flex items-center gap-1.5 text-fg-muted"><ng-icon name="lucideCircleDashed" size="14" aria-hidden="true" />sem nome</span> }
-              </dd>
-            </div>
-            <div class="flex min-h-12 items-center gap-4 py-2"><dt class="w-28 shrink-0 text-fg-muted">Tipo</dt><dd class="text-fg">Normal</dd></div>
-            <div class="flex min-h-12 items-center gap-4 py-2">
-              <dt class="w-28 shrink-0 text-fg-muted">Fatias</dt>
-              <dd class="font-mono text-fg">
-                @for (f of abertura.fatiasSelecionadas(); track f.codigo; let ultima = $last) { {{ f.codigo }}{{ ultima ? '' : ', ' }} } @empty { <span class="font-sans text-fg-muted">nenhuma</span> }
-              </dd>
-            </div>
-            <div class="flex min-h-12 flex-wrap items-center gap-4 py-2">
-              <dt class="w-28 shrink-0 text-fg-muted">Fluxos</dt>
-              <dd class="flex flex-wrap items-center gap-2 text-fg">
-                @for (f of abertura.fluxos(); track f.projeto.id; let ultimo = $last) {
-                  <span class="rounded-md border border-line px-2 py-0.5 font-mono text-xs">{{ f.projeto.nome }} · {{ f.major ? 'major' : 'minor' }} → v{{ f.versaoPrevista }}</span>
-                  @if (!ultimo) { <ng-icon name="lucideArrowRight" size="14" class="text-fg-muted" aria-hidden="true" /> }
-                } @empty { <span class="text-fg-muted">nenhum</span> }
-              </dd>
-            </div>
-            <div class="flex min-h-12 flex-wrap items-center gap-4 py-2">
-              <dt class="w-28 shrink-0 text-fg-muted">Etapas</dt>
-              <dd class="flex flex-wrap items-center gap-1 text-xs text-fg-2">
-                @for (e of etapas; track e) { <span class="rounded-md border border-line bg-surface-2 px-2 py-0.5">{{ e }}</span> }
-              </dd>
-            </div>
+        <section id="resumo" class="panel" aria-labelledby="t-resumo" data-testid="resumo">
+          <div class="ph"><h2 id="t-resumo"><span class="ib"><ng-icon class="i" name="lucideFileText" size="16" aria-hidden="true" /></span>Resumo</h2></div>
+          <dl class="resumo">
+            <div class="linha"><dt class="rot"><ng-icon class="i" name="lucideLayoutGrid" size="16" aria-hidden="true" />Aplicação</dt><dd class="val">{{ nomeDaAplicacao() }}</dd></div>
+            <div class="linha"><dt class="rot"><ng-icon class="i" name="lucideLayers" size="16" aria-hidden="true" />Entrega</dt><dd class="val">
+              @if (abertura.nome().trim(); as nome) { {{ nome }} } @else { <span class="stat none"><ng-icon class="i" name="lucideCircleDashed" size="16" aria-hidden="true" />sem nome</span> }
+            </dd></div>
+            <div class="linha"><dt class="rot"><ng-icon class="i" name="lucideTag" size="16" aria-hidden="true" />Tipo</dt><dd class="val"><span class="pill">Normal</span></dd></div>
+            <div class="linha"><dt class="rot"><ng-icon class="i" name="lucideList" size="16" aria-hidden="true" />Fatias</dt><dd class="val mono">
+              @for (f of abertura.fatiasSelecionadas(); track f.codigo; let ultima = $last) { {{ f.codigo }}{{ ultima ? '' : ', ' }} } @empty { <span class="stat none">nenhuma</span> }
+            </dd></div>
+            <div class="linha"><dt class="rot"><ng-icon class="i" name="lucidePackage" size="16" aria-hidden="true" />Fluxos</dt><dd class="val">
+              @for (f of abertura.fluxos(); track f.projeto.id; let ultimo = $last) {
+                <span class="pill mono">{{ f.projeto.nome }} · {{ f.major ? 'major' : 'minor' }} → v{{ f.versaoPrevista }}</span>
+                @if (!ultimo) { <ng-icon class="i" name="lucideArrowRight" size="14" aria-hidden="true" /> }
+              } @empty { <span class="stat none">nenhum</span> }
+            </dd></div>
+            <div class="linha"><dt class="rot"><ng-icon class="i" name="lucideGitBranch" size="16" aria-hidden="true" />Etapas</dt><dd class="val"><span class="trilha">
+                  @for (e of etapas; track e; let ultima = $last) {
+                    <span>{{ e }}</span>
+                    @if (!ultima) { <ng-icon class="i" name="lucideChevronRight" size="12" aria-hidden="true" /> }
+                  }
+                </span></dd></div>
           </dl>
           <est-abertura-conferencia [vaoJunto]="abertura.vaoJunto()" [limpezas]="abertura.limpezas()" [gitlabBase]="abertura.gitlabBase()" />
         </section>
         }
 
-        <div class="flex items-center justify-end gap-3 border-t border-line pt-4">
-          <a hlmBtn variant="ghost" routerLink="/fatias">Cancelar</a>
+        <div class="barra-acao">
+          <a class="btn g" routerLink="/fatias">Cancelar</a>
           <button
-            hlmBtn
             type="button"
+            class="btn p"
             data-testid="abrir"
             [disabled]="tipo() === 'hotfix' ? !hotfix.escolhido() || hotfix.enviando() : abertura.faltas().length > 0 || abertura.enviando() || abertura.carregando()"
             [attr.title]="titulo()"
             (click)="abrir()"
-          >Abrir Entrega</button>
+          ><ng-icon class="i" name="lucideLayers" size="16" aria-hidden="true" />Abrir Entrega</button>
         </div>
       }
     </section>

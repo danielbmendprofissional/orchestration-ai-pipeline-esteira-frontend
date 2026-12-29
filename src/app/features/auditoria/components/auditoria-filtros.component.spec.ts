@@ -22,7 +22,7 @@ describe('[X1] AuditoriaFiltrosComponent', () => {
   it('chips de categoria com contagem (Todos = soma) e ícone; a ativa fica aria-pressed', () => {
     const { el } = montar({ periodoDias: 30, categoria: 'entrega' });
     const chips = Array.from(el.querySelectorAll<HTMLButtonElement>('[data-testid="categoria"]'));
-    expect(chips).toHaveLength(9);
+    expect(chips).toHaveLength(10);
     expect(chips[0].textContent).toContain('Todos');
     expect(chips[0].textContent).toContain('5');
     expect(chips.find((c) => c.textContent!.includes('Exceções'))!.textContent).toContain('3');

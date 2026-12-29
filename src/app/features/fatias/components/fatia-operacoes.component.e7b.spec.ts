@@ -1,6 +1,5 @@
-import { TestBed } from '@angular/core/testing';
 import type { FatiaDoPainel, LiberacaoDaLinha } from '../fatias.tipos';
-import { FatiasTabelaComponent } from './fatias-tabela.component';
+import { montarOperacoes } from './fatia-operacoes.harness.spec-helper';
 
 const lib = (parcial: Partial<LiberacaoDaLinha> = {}): LiberacaoDaLinha => ({ estado: 'aguardando', idadeDias: 3, liberadaDepois: false, entregaId: 'e1', ...parcial });
 const linha = (codigo: string, liberacao: LiberacaoDaLinha, pode = true, estado = 'aguardando-liberacao', titulo = 'Título'): FatiaDoPainel => ({
@@ -8,21 +7,11 @@ const linha = (codigo: string, liberacao: LiberacaoDaLinha, pode = true, estado 
   risco: 'medio', status: 'aprovada', statusReconhecido: true, repositorios: ['api'], specDisponivel: true, liberacao, permissoes: { podeLiberar: pode, podeExcluir: pode },
 });
 
-describe('[E7b] FatiasTabelaComponent: linhas do menu Aguardando liberação', () => {
-  function montar(itens: FatiaDoPainel[], extra: Record<string, unknown> = {}) {
-    const fixture = TestBed.createComponent(FatiasTabelaComponent);
-    fixture.componentRef.setInput('itens', itens);
-    for (const [k, v] of Object.entries(extra)) fixture.componentRef.setInput(k, v);
-    const eventos: string[] = [];
-    for (const nome of ['liberar', 'excluir', 'reexecutarLiberacao', 'reaplicar', 'desligar', 'abrir'] as const) {
-      fixture.componentInstance[nome].subscribe((f) => eventos.push(`${nome}:${f.codigo}`));
-    }
-    fixture.detectChanges();
-    return { raiz: fixture.nativeElement as HTMLElement, eventos, fixture };
-  }
+describe('[E7b] FatiaOperacoesComponent: Fatias do menu Aguardando liberação', () => {
+  const montar = (itens: FatiaDoPainel[], extra: Record<string, unknown> = {}) => montarOperacoes(itens, extra);
   const botao = (raiz: HTMLElement, id: string) => raiz.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`);
 
-  it('aguardando com permissão: idade "há N dias", Liberar e Excluir com nome acessível; clique não abre a gaveta de detalhes', () => {
+  it('aguardando com permissão: idade "há N dias", Liberar e Excluir com nome acessível; o clique pede a ação', () => {
     const { raiz, eventos } = montar([linha('Q1', lib({ idadeDias: 12 }))]);
     expect(raiz.querySelector('[data-testid="fatia-idade"]')!.textContent).toContain('há 12 dias');
     expect(botao(raiz, 'liberar-depois')!.getAttribute('aria-label')).toBe('Liberar Q1');
@@ -90,11 +79,5 @@ describe('[E7b] FatiasTabelaComponent: linhas do menu Aguardando liberação', (
     expect(raiz.textContent).toContain('T <u>x</u>');
   });
 
-  it('sem linha de liberação (flag desligada) a tabela não ganha coluna nova', () => {
-    const f = linha('P1', lib());
-    delete f.liberacao;
-    delete f.permissoes;
-    f.estado = 'em-execucao';
-    expect(montar([f]).raiz.querySelector('[data-testid="coluna-liberacao"]')).toBeNull();
-  });
+
 });

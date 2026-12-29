@@ -16,41 +16,34 @@ import type { ItemMenu } from './menu';
   imports: [RouterLink, NgIcon, LogoComponent],
   providers: [provideIcons(ICONES_DO_SHELL)],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block' },
+  host: { class: 'contents' },
   template: `
-    <nav
-      aria-label="Principal"
-      class="bg-rail border-line sticky top-0 z-10 flex items-center gap-1 border-b px-3 py-2 md:h-dvh md:flex-col md:items-stretch md:border-r md:border-b-0 md:px-2.5 md:py-4 rail:px-3"
-    >
-      <a
-        routerLink="/"
-        class="mr-auto flex items-center gap-2.5 rounded-md p-0.5 md:mr-0 md:mb-5 md:justify-center rail:justify-start rail:px-2"
-      >
+    <nav aria-label="Principal" class="menu max-md:z-10">
+      <a routerLink="/" class="brand rail:justify-start md:justify-center">
         <est-logo />
-        <span class="text-fg sr-only text-lg font-bold tracking-tight rail:not-sr-only">Esteira</span>
+        <span class="sr-only rail:not-sr-only">Esteira</span>
       </a>
-      <ul class="flex min-w-0 gap-1 overflow-x-auto md:flex-col md:overflow-visible">
+      <ul class="flex min-w-0 gap-1 overflow-x-auto md:w-full md:flex-col md:gap-0 md:overflow-visible">
         @for (item of itens(); track item.caminho) {
           <li>
             <a
               [routerLink]="item.caminho"
-              [class.bg-surface-2]="ativo() === item.caminho"
-              [class.text-white]="ativo() === item.caminho"
-              [class.shadow-edge]="ativo() === item.caminho"
+              [class.on]="ativo() === item.caminho"
               [attr.aria-current]="ativo() === item.caminho ? 'page' : null"
               [title]="item.rotulo"
-              class="text-fg-muted hover:bg-surface-2 hover:text-fg flex h-10 w-11 items-center justify-center gap-2.5 rounded-md rail:w-auto rail:justify-start rail:px-2.5"
+              class="ni max-rail:mx-auto"
             >
               <ng-icon [name]="item.icone" size="16" aria-hidden="true" />
               <span class="sr-only rail:not-sr-only">{{ item.rotulo }}</span>
               @if (contadores()[item.caminho]; as total) {
-                <span data-testid="contador-menu" aria-hidden="true" class="bg-brand rounded-full px-1.5 text-xs font-semibold text-white rail:ml-auto">{{ total }}</span>
+                <span data-testid="contador-menu" aria-hidden="true" class="cnt">{{ total }}</span>
                 <span class="sr-only">{{ total }} {{ total === 1 ? 'decisão' : 'decisões' }}</span>
               }
             </a>
           </li>
         }
       </ul>
+      <ng-content />
     </nav>
   `,
 })

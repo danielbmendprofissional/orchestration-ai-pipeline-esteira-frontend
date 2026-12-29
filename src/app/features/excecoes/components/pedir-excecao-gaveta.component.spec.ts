@@ -66,13 +66,13 @@ describe('[E2b] PedirExcecaoGavetaComponent', () => {
     expect(t).toContain('Até ser aprovada por outra pessoa, o achado continua bloqueando.');
   });
 
-  it('"Vale em" tem QA, HML e PRD (sem review), todos marcados para falso positivo', async () => {
+  it('"Vale em" tem QA, HML e PRD (Review desabilitado), todos marcados para falso positivo', async () => {
     await montar();
 
     const caixas = Array.from(painel().querySelectorAll<HTMLInputElement>('[data-testid="ambiente"]'));
     expect(caixas.map((c) => c.value)).toEqual(['qa', 'hml', 'producao']);
     expect(caixas.map((c) => c.checked)).toEqual([true, true, true]);
-    expect(painel().textContent).not.toContain('Review');
+    expect(painel().querySelector<HTMLInputElement>('input[type="checkbox"]:disabled')!.closest('label')!.textContent).toContain('Review');
   });
 
   it('a validade começa em 90 dias (falso positivo) e avisa quando vence', async () => {

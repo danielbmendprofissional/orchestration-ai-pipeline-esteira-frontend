@@ -15,6 +15,9 @@
 @import '@fontsource-variable/mona-sans';
 @import '@fontsource-variable/geist-mono';
 
+@import './proto/base.css';
+@import './proto/shell.css';
+
 @theme {
   /* superfícies, do fundo para cima */
   --color-surface-0: #08080a;

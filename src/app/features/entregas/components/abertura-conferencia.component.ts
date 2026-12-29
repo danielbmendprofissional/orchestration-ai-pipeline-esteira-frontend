@@ -15,34 +15,34 @@ export type { LimpezaDoProjeto };
   providers: [provideIcons({ lucideChevronRight, lucideClock, lucideLock, lucideTriangleAlert })],
   template: `
     @if (vaoJunto().length) {
-      <details class="group mt-3 overflow-hidden rounded-xl border border-line bg-surface-1" data-testid="conferencia-vao-junto">
-        <summary class="flex cursor-pointer list-none items-center gap-2.5 px-4 py-3 text-sm text-fg-2 focus-visible:shadow-focus focus-visible:outline-none [&::-webkit-details-marker]:hidden">
-          <ng-icon name="lucideTriangleAlert" size="16" class="text-run-fg" aria-hidden="true" />
-          Vão junto, com o flag desligado <span class="rounded-md border border-line px-1.5 text-2xs">{{ vaoJunto().length }}</span>
-          <ng-icon name="lucideChevronRight" size="16" class="ml-auto text-fg-muted transition-transform group-open:rotate-90" aria-hidden="true" />
+      <details class="conf" data-testid="conferencia-vao-junto">
+        <summary>
+          <ng-icon name="lucideTriangleAlert" size="16" class="i" aria-hidden="true" />
+          Vão junto, com o flag desligado <span class="n">{{ vaoJunto().length }}</span>
+          <ng-icon name="lucideChevronRight" size="16" class="i chev" aria-hidden="true" />
         </summary>
-        <ul class="border-t border-line py-1.5">
+        <ul class="corpo">
           @for (f of vaoJunto(); track f.codigo) {
-            <li class="flex flex-wrap items-center gap-x-2.5 gap-y-1 px-4 py-2 text-sm text-fg-2" [attr.data-testid]="'vai-junto-' + f.codigo">
-              <span class="min-w-16 font-mono text-xs">{{ f.codigo }}</span>
+            <li class="it flex-wrap" [attr.data-testid]="'vai-junto-' + f.codigo">
+              <span class="mono">{{ f.codigo }}</span>
               <span>{{ f.titulo }}</span>
-              <span class="ml-auto text-xs text-fg-muted">Pronta para Entrega · vai em {{ f.projeto }} porque a main é cumulativa{{ f.flag ? '' : ' (sem flag: liga sozinha)' }}</span>
+              <span class="d">Pronta para Entrega · vai em {{ f.projeto }} porque a main é cumulativa{{ f.flag ? '' : ' (sem flag: liga sozinha)' }}</span>
             </li>
           }
         </ul>
       </details>
     }
     @if (limpezas().length) {
-      <details class="group mt-3 overflow-hidden rounded-xl border border-line bg-surface-1" data-testid="conferencia-limpezas">
-        <summary class="flex cursor-pointer list-none items-center gap-2.5 px-4 py-3 text-sm text-fg-2 focus-visible:shadow-focus focus-visible:outline-none [&::-webkit-details-marker]:hidden">
-          <ng-icon name="lucideLock" size="16" class="text-run-fg" aria-hidden="true" />
-          Limpezas pendentes do Projeto <span class="rounded-md border border-line px-1.5 text-2xs">{{ limpezas().length }}</span>
-          <ng-icon name="lucideChevronRight" size="16" class="ml-auto text-fg-muted transition-transform group-open:rotate-90" aria-hidden="true" />
+      <details class="conf" data-testid="conferencia-limpezas">
+        <summary>
+          <ng-icon name="lucideLock" size="16" class="i" aria-hidden="true" />
+          Limpezas pendentes do Projeto <span class="n">{{ limpezas().length }}</span>
+          <ng-icon name="lucideChevronRight" size="16" class="i chev" aria-hidden="true" />
         </summary>
-        <ul class="border-t border-line py-1.5">
+        <ul class="corpo">
           @for (l of limpezas(); track l.codigo + '|' + l.projeto) {
-            <li class="flex flex-wrap items-center gap-x-2.5 gap-y-1 px-4 py-2 text-sm text-fg-2" [attr.data-testid]="'limpeza-' + l.codigo + '-' + l.projeto">
-              <span class="min-w-16 font-mono text-xs">{{ l.codigo }}</span>
+            <li class="it flex-wrap" [attr.data-testid]="'limpeza-' + l.codigo + '-' + l.projeto">
+              <span class="mono">{{ l.codigo }}</span>
               <span>Limpeza da Fatia {{ l.fatia }} em {{ l.projeto }}</span>
               @if (l.issue; as issue) {
                 @if (linkDaIssue(issue.link, gitlabBase()); as href) {
@@ -59,7 +59,7 @@ export type { LimpezaDoProjeto };
                   <ng-icon name="lucideClock" size="12" aria-hidden="true" />Vencida
                 </span>
               }
-              <span class="ml-auto text-xs text-fg-muted">{{ l.bloqueia ? 'bloqueia nova Entrega do Projeto' : 'não bloqueia' }}</span>
+              <span class="d">{{ l.bloqueia ? 'bloqueia nova Entrega do Projeto' : 'não bloqueia' }}</span>
             </li>
           }
         </ul>

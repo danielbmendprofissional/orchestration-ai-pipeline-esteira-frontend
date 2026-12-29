@@ -1,0 +1,86 @@
+/* Exceções, do <style> do protótipo. Carregado pela página e pelas gavetas (ViewEncapsulation.None); por isso tudo é
+   escopado: a gaveta de pedido também abre na tela da Entrega. */
+@layer components {
+est-excecoes-page{display:block}
+est-excecoes-page .topo{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 18px}
+est-excecoes-page .topo h1{margin-right:auto}
+est-excecoes-page .filtrobar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+est-excecoes-page .campo{display:flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid var(--ln2);border-radius:9px;background:var(--s1);color:var(--mu);flex:0 1 260px;min-width:0}
+est-excecoes-page .campo:focus-within{border-color:var(--blue2);box-shadow:0 0 0 3px var(--blue-bg)}
+est-excecoes-page .campo input{border:0;background:none;color:var(--tx);font:inherit;outline:none;width:100%}
+:is(est-excecoes-page,.gaveta) :is(.inp,.sel){padding:8px 11px;border:1px solid var(--ln2);border-radius:9px;background:var(--s1);color:var(--tx);font:inherit;outline:none;max-width:100%}
+:is(est-excecoes-page,.gaveta) :is(.inp,.sel):focus{border-color:var(--blue2);box-shadow:0 0 0 3px var(--blue-bg)}
+
+est-excecoes-page .lista{border:1px solid var(--ln);border-radius:12px;background:var(--s1);box-shadow:inset 0 1px 0 var(--hl);overflow:hidden}
+est-excecoes-page :is(.cab,.exc-l){display:grid;grid-template-columns:20px minmax(240px,1.6fr) minmax(120px,.8fr) 84px 170px 150px 28px 20px;gap:16px;align-items:center;padding:0 20px}
+est-excecoes-page .cab{height:38px;color:var(--di);font-size:12px;border-bottom:1px solid var(--ln);background:var(--s2)}
+est-excecoes-page .exc-l{width:100%;min-height:62px;padding-top:10px;padding-bottom:10px;border:0;border-bottom:1px solid var(--ln);background:none;text-align:left;color:inherit;font-size:13px}
+est-excecoes-page li:last-child>.exc-l{border-bottom:0}
+est-excecoes-page .exc-l:hover{background:var(--s2)}
+est-excecoes-page .exc-l:focus-visible{outline:2px solid var(--blue-tx);outline-offset:-2px}
+est-excecoes-page .exc-l.encerrada{color:var(--mu)}
+est-excecoes-page .exc-l.novo{background:var(--blue-bg)}
+est-excecoes-page .exc-l>*{min-width:0;overflow-wrap:anywhere}
+est-excecoes-page .exc-l>.pill{justify-self:start}
+est-excecoes-page .tit{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(est-excecoes-page,.gaveta) .sub2{display:block;color:var(--di);font-size:12.5px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(est-excecoes-page,.gaveta) .ech{display:inline-block;font-size:11px;font-weight:600;padding:1px 6px;border-radius:5px;border:1px solid var(--ln2);color:var(--tx2);margin-right:3px}
+:is(est-excecoes-page,.gaveta) .ech.off{border-style:dashed;color:var(--di);text-decoration:line-through}
+:is(est-excecoes-page,.gaveta) .val{font-size:12.5px;color:var(--tx2)}
+:is(est-excecoes-page,.gaveta) .val.run{color:var(--run-tx)}
+:is(est-excecoes-page,.gaveta) .val.bad{color:var(--bad-tx)}
+:is(est-excecoes-page,.gaveta) .val.mu{color:var(--di)}
+est-excecoes-page .pagl{display:flex;justify-content:space-between;align-items:center;margin-top:12px;color:var(--mu);font-size:13px}
+est-excecoes-page .nums{display:flex;gap:4px}
+est-excecoes-page .nums button{min-width:32px;height:32px;border-radius:8px;border:1px solid var(--ln2);background:var(--s1);color:var(--tx2)}
+est-excecoes-page .nums button.on{border-color:var(--blue2);background:var(--blue-bg);color:var(--tx)}
+est-excecoes-page .nums button:disabled{opacity:.4;cursor:not-allowed}
+
+/* gaveta: a folha do spartan é o painel fixo (foco preso, Esc); o miolo é a .gaveta do protótipo */
+body:has(.gaveta.exc-gav) .cdk-overlay-backdrop{background:color-mix(in srgb,black 73%,transparent)!important;backdrop-filter:none!important}
+.gaveta.exc-gav{position:static;width:100%;height:100%;border-left:0;box-shadow:none;color:var(--tx);font-size:14px}
+.gaveta .dh h2{font-size:19px!important;font-weight:700!important;overflow-wrap:anywhere;color:var(--tx)}
+.gaveta .dh>div{min-width:0}
+.gaveta .kv{margin-bottom:6px}
+.gaveta .kv dd{min-width:0;overflow-wrap:anywhere}
+.gaveta .ondes{border:1px solid var(--ln);border-radius:10px;overflow:hidden}
+.gaveta .onde{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--ln);color:inherit;text-decoration:none;font-size:13px}
+.gaveta li:last-child>.onde{border-bottom:0}
+.gaveta .onde:hover{background:var(--s2)}
+.gaveta .acoes.dir{justify-content:flex-end;flex-wrap:wrap}
+.gaveta .acoes .esq{margin-right:auto}
+.gaveta .motivo-box{border-left:2px solid var(--ln2);padding:2px 0 2px 14px;color:var(--tx2);font-size:13.5px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.gaveta .auto{display:flex;gap:10px;margin-top:12px;border-left:2px solid var(--run);padding:2px 0 2px 14px;font-size:13px;color:var(--tx2);overflow-wrap:anywhere}
+.gaveta .decisao{margin-top:20px}
+.gaveta fieldset{border:0;padding:0;margin:0;min-width:0}
+.gaveta .fld{display:flex;flex-direction:column;gap:6px;font-size:13px;margin-bottom:16px}
+.gaveta .fld>:is(span,legend){color:var(--tx2);font-weight:600}
+.gaveta .fld>legend{margin-bottom:6px}
+.gaveta .fld small{color:var(--di);font-size:12px}
+.gaveta .fld small.erro{color:var(--bad-tx)}
+.gaveta .inp.erro{border-color:var(--bad-ln);box-shadow:0 0 0 3px var(--bad-bg)}
+.gaveta textarea.inp{resize:vertical;min-height:84px;width:100%}
+.gaveta .tipos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gaveta .opc{display:flex;gap:10px;border:1px solid var(--ln2);border-radius:10px;padding:12px 14px;cursor:pointer;font-size:13px}
+.gaveta .opc:has(input:checked){border-color:var(--blue2);background:var(--blue-bg)}
+.gaveta .opc:has(input:focus-visible){outline:2px solid var(--blue-tx);outline-offset:2px}
+.gaveta .opc input{accent-color:var(--blue2);margin-top:2px;align-self:flex-start}
+.gaveta .opc small{display:block;color:var(--mu);font-size:12px;margin-top:2px}
+.gaveta .ambs-g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.gaveta .ambs-g label{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--ln2);border-radius:9px;padding:9px 11px;font-size:12.5px;font-weight:600;color:var(--tx2);cursor:pointer}
+.gaveta .ambs-g label:has(input:disabled){opacity:.5;cursor:not-allowed}
+.gaveta .ambs-g input{width:16px;height:16px;accent-color:var(--blue2)}
+.gaveta .prazo{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.gaveta .prazo .inp{width:170px;color-scheme:dark}
+.gaveta .prazo .f{padding:5px 10px;font-size:12px}
+.gaveta .obs{color:var(--mu);font-size:12.5px;margin-top:14px}
+.gaveta .obs .i{width:14px;height:14px;margin-right:6px;vertical-align:-2px}
+
+@media (max-width:1100px){
+est-excecoes-page .cab{display:none}
+est-excecoes-page .exc-l{grid-template-columns:20px 1fr;row-gap:6px}
+est-excecoes-page .exc-l>:nth-child(n+3){grid-column:2}
+est-excecoes-page .exc-l>:last-child{display:none!important}
+}
+@media (max-width:520px){.gaveta .tipos{grid-template-columns:1fr}.gaveta .ambs-g{grid-template-columns:repeat(2,1fr)}}
+}

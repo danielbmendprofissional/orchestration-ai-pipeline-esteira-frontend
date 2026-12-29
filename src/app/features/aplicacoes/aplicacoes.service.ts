@@ -61,6 +61,7 @@ const ERROS_COM_MENSAGEM_DA_API = new Set(['destino.configuracao-com-segredo', '
 
 /** Erros de negócio que não cabem num campo: a mensagem aparece junto da área que disparou a ação. */
 const ERROS_GERAIS: Record<string, string> = {
+  'projeto.stack-invalida': 'Stack inválida. Use .NET, Angular ou outro.',
   'projeto.dependencia-invalida':
     'Essa dependência não é válida: o projeto precisa ser da mesma aplicação, diferente dele mesmo e sem fechar ciclo.',
   'webhook.nao-reexecutavel': 'O registro do webhook só pode ser reexecutado quando falhou. Atualize a página para ver o estado atual.',
@@ -115,6 +116,8 @@ export type ResultadoGrupo =
 export interface FormDestino {
   nome: string;
   configuracao: Record<string, string>;
+  /** Ausente: mantém a ordem atual (ou a próxima, no destino novo). */
+  ordem?: number;
 }
 
 /** Domínio de Aplicações (ADR-0005): orquestra a API e guarda o estado em signals. As permissões vêm da API. */
@@ -422,6 +425,10 @@ export class AplicacoesService {
     return { ok: true };
   }
 
+  async alterarProjeto(projetoId: string, stack: string, ativo: boolean): Promise<ResultadoComando> {
+    return this.comandoDeProjeto(() => this.api.alterarProjeto(projetoId, stack, ativo));
+  }
+
   async substituirDependencias(projetoId: string, dependeDe: string[]): Promise<ResultadoComando> {
     return this.comandoDeProjeto(() => this.api.substituirDependencias(projetoId, dependeDe));
   }
@@ -440,7 +447,7 @@ export class AplicacoesService {
   /** `destinoId` ausente cria; presente altera. A ordem de um novo destino é a seguinte à maior do ambiente. */
   async salvarDestino(projetoId: string, ambiente: string, destinoId: string | null, form: FormDestino): Promise<ResultadoComando> {
     const existentes = this.destinosDe(projetoId, ambiente);
-    const ordem = destinoId ? (existentes.find((d) => d.id === destinoId)?.ordem ?? 1) : Math.max(0, ...existentes.map((d) => Number(d.ordem ?? 0))) + 1;
+    const ordem = form.ordem ?? (destinoId ? (existentes.find((d) => d.id === destinoId)?.ordem ?? 1) : Math.max(0, ...existentes.map((d) => Number(d.ordem ?? 0))) + 1);
     const pedido = { nome: form.nome.trim(), configuracao: form.configuracao, ordem: Number(ordem) };
     try {
       const salvo = destinoId

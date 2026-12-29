@@ -94,6 +94,10 @@ export class AplicacoesApiService {
     return firstValueFrom(this.http.post<ProjetoResumo>(`${BASE}/${id}/projetos`, pedido));
   }
 
+  alterarProjeto(projetoId: string, stack: string, ativo: boolean): Promise<ProjetoResumo> {
+    return firstValueFrom(this.http.put<ProjetoResumo>(`${PROJETOS}/${projetoId}`, { stack, ativo }));
+  }
+
   substituirDependencias(projetoId: string, dependeDe: string[]): Promise<ProjetoResumo> {
     return firstValueFrom(this.http.put<ProjetoResumo>(`${PROJETOS}/${projetoId}/dependencias`, { dependeDe }));
   }

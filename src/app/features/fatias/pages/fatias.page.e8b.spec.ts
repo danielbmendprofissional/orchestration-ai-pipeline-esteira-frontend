@@ -49,15 +49,21 @@ describe('[E8b] FatiasPage: aba Limpeza pendente', () => {
     }
     fixture.detectChanges();
   };
-  const abas = () => Array.from(document.querySelectorAll('[role="tab"]')).map((a) => a.textContent!.trim());
+  const abas = () => Array.from(document.querySelectorAll<HTMLElement>('[role="tab"]')).map((a) => {
+    const n = a.querySelector('.n')?.textContent;
+    const rotulo = a.textContent!.replace(n ?? '', '').trim();
+    return n && /^(Aguardando|Limpeza)/.test(rotulo) ? `${rotulo} (${n})` : rotulo;
+  });
   const codigos = () => Array.from(document.querySelectorAll('[data-testid="fatia-linha"]')).map((l) => l.getAttribute('data-codigo'));
   const irParaLimpeza = async () => { document.querySelector<HTMLElement>('#aba-limpeza')!.click(); await estavel(); };
 
   it('critérios 1 e 12: a aba aparece com contador, lista idade, motivo, quem e a issue', async () => {
     await montar();
-    expect(abas()).toEqual(['Em andamento', 'Prontas para Entrega', 'Aguardando liberação (0)', 'Liberadas', 'Limpeza pendente (2)', 'Todas']);
+    expect(abas()).toEqual(['Em andamento', 'Prontas para Entrega', 'Aguardando liberação (0)', 'Limpeza pendente (2)', 'Liberadas', 'Todas']);
     await irParaLimpeza();
     expect(codigos()).toEqual(['L1', 'L2']);
+    document.querySelector<HTMLElement>('[data-testid="fatia-linha"]')!.click();
+    await estavel();
     const texto = document.body.textContent!;
     expect(texto).toContain('há 45 dias');
     expect(texto).toContain('Ana');
@@ -68,7 +74,7 @@ describe('[E8b] FatiasPage: aba Limpeza pendente', () => {
   it('critério 3: o filtro Vencidas restringe a aba e destaca a Fatia', async () => {
     await montar();
     await irParaLimpeza();
-    expect(document.querySelectorAll('[data-testid="fatia-vencida"]')).toHaveLength(1);
+    expect(document.querySelectorAll('[data-testid="fatia-alerta"]')).toHaveLength(1);
     document.querySelector<HTMLElement>('[data-testid="filtro-vencidas"]')!.click();
     await estavel();
     expect(codigos()).toEqual(['L1']);

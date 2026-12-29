@@ -3,12 +3,7 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideFileText, lucideGitPullRequest, lucideHourglass, lucideLoaderCircle, lucidePackageCheck, lucideTrash2, lucideTriangleAlert } from '@ng-icons/lucide';
 import { rotuloDoEstado, type TomDoBadge } from '../fatias.apresentacao';
 
-const TONS: Record<TomDoBadge, string> = {
-  neutro: 'border-line-strong bg-surface-2 text-fg-2',
-  azul: 'border-brand/40 bg-brand-soft text-brand-fg',
-  ambar: 'border-run-line bg-run-soft text-run-fg',
-  vermelho: 'border-bad-line bg-bad-soft text-bad-fg',
-};
+const TONS: Record<TomDoBadge, string> = { neutro: 'neutro', azul: 'blue', ambar: 'run', vermelho: 'bad' };
 
 /** Badge de estado da Fatia (DESIGN.md): pílula com ícone e texto, sem barra. A cor só reforça o que o texto já diz. */
 @Component({
@@ -17,14 +12,9 @@ const TONS: Record<TomDoBadge, string> = {
   imports: [NgIcon],
   providers: [provideIcons({ lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideFileText, lucideGitPullRequest, lucideHourglass, lucideLoaderCircle, lucidePackageCheck, lucideTrash2, lucideTriangleAlert })],
   template: `
-    <span
-      data-testid="estado-badge"
-      class="inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-2xs font-semibold shadow-edge"
-      [class]="tom()"
-      [attr.data-tom]="rotulo().tom"
-    >
-      <ng-icon [name]="rotulo().icone" size="14" aria-hidden="true" />
-      <span>{{ rotulo().texto }}</span>
+    <span data-testid="estado-badge" class="pill" [class]="tom()" [class.riscado]="rotulo().texto === 'Excluída'" [attr.data-tom]="rotulo().tom">
+      <ng-icon [name]="rotulo().icone" aria-hidden="true" />
+      <span class="tx">{{ rotulo().texto }}</span>
     </span>
   `,
 })

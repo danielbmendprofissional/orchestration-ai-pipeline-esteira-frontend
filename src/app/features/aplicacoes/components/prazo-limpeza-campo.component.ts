@@ -1,7 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, effect, input, signal } from '@angular/core';
-import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { HlmInputImports } from '@spartan-ng/helm/input';
-import { HlmLabelImports } from '@spartan-ng/helm/label';
 import type { ResultadoComando } from '../aplicacoes.service';
 
 const MENSAGEM_FAIXA = 'Informe um número inteiro de dias, de 7 a 365.';
@@ -13,14 +10,13 @@ const MENSAGEM_FAIXA = 'Informe um número inteiro de dias, de 7 a 365.';
 @Component({
   selector: 'est-prazo-limpeza-campo',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [HlmButtonImports, HlmInputImports, HlmLabelImports],
   template: `
-    <div class="mt-6 max-w-md" data-testid="prazo-limpeza-campo">
+    <div class="mb-6 max-w-md" data-testid="prazo-limpeza-campo">
       @if (podeEditar()) {
         <form class="flex flex-col gap-1.5" novalidate (submit)="salvar($event)">
-          <label hlmLabel for="prazo-input" class="text-sm font-medium text-fg">Prazo da limpeza (dias)</label>
+          <label for="prazo-input" class="text-sm font-medium text-fg">Prazo da limpeza (dias)</label>
           <input
-            hlmInput
+            class="inp"
             id="prazo-input"
             data-testid="prazo-input"
             type="text"
@@ -38,7 +34,7 @@ const MENSAGEM_FAIXA = 'Informe um número inteiro de dias, de 7 a 365.';
             <p id="prazo-erro" data-testid="prazo-erro" class="text-sm text-destructive" role="alert">{{ m }}</p>
           }
           <div>
-            <button hlmBtn type="submit" data-testid="prazo-salvar" [disabled]="enviando()">Salvar prazo</button>
+            <button class="btn p" type="submit" data-testid="prazo-salvar" [disabled]="enviando()">Salvar prazo</button>
           </div>
         </form>
       } @else {

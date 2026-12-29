@@ -1,0 +1,124 @@
+/* Estilos da página, do <style> do protótipo correspondente (prototipo-aplicacoes.html). */
+@layer components {
+[hidden]{display:none!important}
+.topo{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 18px}
+.topo h1{margin-right:auto}
+.filtrobar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.campo{display:flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid var(--ln2);border-radius:9px;background:var(--s1);color:var(--mu);min-width:260px}
+.campo:focus-within{border-color:var(--blue2);box-shadow:0 0 0 3px #0A4EE433}
+.campo input{border:0;background:none;color:var(--tx);font:inherit;outline:none;width:100%}
+.inp,.sel{padding:8px 11px;border:1px solid var(--ln2);border-radius:9px;background:var(--s1);color:var(--tx);font:inherit;outline:none}
+.inp:focus,.sel:focus{border-color:var(--blue2);box-shadow:0 0 0 3px #0A4EE433}
+.inp.erro,.sel.erro{border-color:var(--bad-ln);box-shadow:0 0 0 3px #F8514922}
+.inp[readonly]{color:var(--tx2);background:var(--s2)}
+.inp.mono{font-family:var(--mono);font-size:13px}
+.sel.sm,.inp.sm{padding:5px 9px;font-size:13px}
+.fld{display:flex;flex-direction:column;gap:6px;font-size:13px;margin-bottom:16px}
+.fld>span{color:var(--tx2);font-weight:600}
+.fld small{color:var(--di);font-size:12px}.fld small.erro{color:var(--bad-tx)}.fld small.ok{color:var(--ok-tx)}
+.lado{display:grid;grid-template-columns:1fr 110px;gap:12px}
+.dic{cursor:help;text-decoration:underline dotted;text-underline-offset:3px}
+.obs{display:block;color:var(--mu);font-size:12.5px;margin-top:14px}
+.obs .i{width:14px;height:14px;margin-right:6px;vertical-align:-2px}
+table.mat td:first-child{white-space:nowrap}
+
+/* lista */
+.lista{border:1px solid var(--ln);border-radius:12px;background:var(--s1);box-shadow:inset 0 1px 0 var(--hl);overflow:hidden}
+.cab,.apl{display:grid;grid-template-columns:minmax(220px,1.4fr) minmax(140px,1fr) 90px 130px minmax(160px,1fr) 20px;gap:16px;align-items:center;padding:0 20px}
+.cab{height:38px;color:var(--di);font-size:12px;border-bottom:1px solid var(--ln);background:var(--s2)}
+.apl{min-height:60px;padding-top:10px;padding-bottom:10px;border-bottom:1px solid var(--ln);color:inherit;text-decoration:none}
+.apl:last-child{border-bottom:0}.apl:hover{background:var(--s2)}
+.apl.inativa{color:var(--mu)}
+.nome{display:flex;align-items:center;gap:8px;font-weight:600}
+.papeis{display:flex;gap:4px;flex-wrap:wrap}
+.sub2{color:var(--di);font-size:12.5px;margin-top:2px}
+.pagl{display:flex;justify-content:space-between;align-items:center;margin-top:12px;color:var(--mu);font-size:13px}
+.nums{display:flex;gap:4px}
+.nums button{min-width:32px;height:32px;border-radius:8px;border:1px solid var(--ln2);background:var(--s1);color:var(--tx2)}
+.nums button.on{border-color:var(--blue2);background:var(--blue-bg);color:#fff}
+.nums button:disabled{opacity:.4;cursor:not-allowed}
+
+/* detalhe */
+.so-leitura{display:flex;align-items:center;gap:8px;color:var(--mu);font-size:12.5px;margin-bottom:14px}
+.so-leitura .i{width:14px;height:14px}
+.ech{display:inline-block;font-size:11px;font-weight:600;padding:1px 6px;border-radius:5px;border:1px solid var(--ln2);color:var(--tx2);margin-right:3px}
+.ech.off{border-style:dashed;color:var(--di);text-decoration:line-through}
+tr.inativo td{color:var(--mu)}
+.tg{appearance:none;width:30px;height:18px;border-radius:9px;background:var(--s3);border:1px solid var(--ln2);position:relative;cursor:pointer;flex:none;margin:0}
+.tg::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--mu);transition:left .15s}
+.tg:checked{background:var(--blue);border-color:var(--blue2)}
+.tg:checked::after{left:14px;background:#fff}
+.tg:disabled{opacity:.5;cursor:not-allowed}
+.tg:focus-visible{outline:2px solid var(--blue-tx);outline-offset:2px}
+
+/* matriz projetos × ambientes */
+table.mat td{vertical-align:top;white-space:normal}
+table.mat th.amb,table.mat td.amb{min-width:150px}
+.dests{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.dn{background:none;border:0;padding:0;font-family:var(--mono);font-size:12.5px;color:var(--tx2);text-align:left}
+.dn:hover{color:#fff;text-decoration:underline}
+.mais-d{display:inline-flex;align-items:center;gap:4px;background:none;border:0;padding:2px 0 0;color:var(--di);font-size:12px}
+.mais-d:hover{color:var(--blue-tx)}.mais-d .i{width:13px;height:13px}
+.desab{color:var(--ln2)}
+.semd{display:inline-flex;align-items:center;gap:5px;color:var(--run-tx);font-size:12.5px}.semd .i{width:13px;height:13px}
+
+/* política em tabela */
+table.pol td,table.pol th{text-align:center}
+table.pol td:first-child,table.pol th:first-child{text-align:left}
+table.pol th small{display:block;font-weight:400;color:var(--di);font-size:11.5px;margin-top:2px}
+table.pol th small.endu{color:var(--tx2);font-weight:600}
+table.pol .inp{width:96px;padding:5px 8px;font-family:var(--mono);font-size:12.5px;text-align:right}
+table.pol .inp::placeholder{font-family:var(--sans);font-size:12px}
+table.pol .inp::-webkit-inner-spin-button{display:none}
+table.pol .inp:disabled{opacity:.45}
+.travado{display:inline-flex;align-items:center;gap:6px;color:var(--mu);font-family:var(--mono);font-size:12.5px}
+.travado .i{width:13px;height:13px}
+.seg{display:inline-flex;border:1px solid var(--ln2);border-radius:8px;padding:2px;background:var(--s1)}
+.seg button{border:0;background:none;color:var(--mu);padding:4px 9px;border-radius:6px;font-size:12px;font-weight:600}
+.seg button.on{background:var(--s3);color:#fff;box-shadow:inset 0 1px 0 var(--hl)}
+.seg button:disabled{cursor:not-allowed}
+.sevn{display:inline-flex;align-items:center;gap:8px}
+
+.mor-g{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mu);margin-bottom:12px}
+table.pap td.c,table.pap th.c{text-align:center}
+table.pap th.c{cursor:help}
+table.pap input{width:16px;height:16px;accent-color:var(--blue2)}
+.pessoa{display:flex;align-items:center;gap:10px}.pessoa small{display:block;color:var(--di);font-size:12px}
+tr.nova td{background:#0A4EE40D}
+.erro-tx{color:var(--bad-tx);font-size:12px;margin-top:4px;white-space:normal}
+.links{display:flex;gap:22px;flex-wrap:wrap}
+
+/* gaveta */
+.acoes.dir{justify-content:flex-end;flex-wrap:wrap}.acoes .esq{margin-right:auto}
+.gaveta .kv{margin-bottom:18px}
+.ambs-g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ambs-g label,.ambs-g .fixo{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--ln2);border-radius:9px;padding:9px 11px;font-size:12.5px;font-weight:600;color:var(--tx2)}
+.ambs-g .i{width:13px;height:13px;color:var(--di)}
+.cfg{display:grid;gap:8px}
+.cfg-l,.cfg-h{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 30px;gap:8px;align-items:start}
+.cfg-l .inp{font-family:var(--mono);font-size:12.5px;width:100%;padding:7px 9px}
+.cfg-h{font-size:12px;color:var(--di)}
+.add-d{border:1px dashed var(--ln2);background:none;color:var(--mu);border-radius:8px;padding:7px;font-size:12px;display:flex;gap:6px;justify-content:center;align-items:center;width:100%;margin-top:8px}
+.add-d:hover{color:var(--tx);border-color:#4A4A52}
+.segredo{display:flex;gap:10px;border:1px solid var(--bad-ln);background:var(--bad-bg);border-radius:10px;padding:12px 14px;font-size:13px;color:var(--tx2);margin-top:12px}
+.segredo .i{color:var(--bad-tx);margin-top:2px}
+.ck{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--ln);font-size:13px}
+.ck:last-child{border-bottom:0}
+.ck input{width:16px;height:16px;accent-color:var(--blue2)}
+.ck.ja{opacity:.5}
+.ck .sel{margin-left:auto}
+.dica-g{color:var(--di);font-size:12px}
+
+@media (max-width:1100px){.cab{display:none}.apl{grid-template-columns:1fr}}
+@media (max-width:520px){.ambs-g{grid-template-columns:repeat(2,1fr)}.lado{grid-template-columns:1fr}}
+
+/* ícones são ng-icon; o véu é o backdrop do hlm-sheet */
+ng-icon.i{display:inline-flex}
+.so-leitura ng-icon.i,.obs ng-icon.i{width:14px;height:14px}.mais-d ng-icon.i,.semd ng-icon.i,.travado ng-icon.i,.ambs-g ng-icon.i{width:13px;height:13px}
+.cdk-overlay-container:has(.gaveta) .cdk-overlay-backdrop{background:#000B!important;backdrop-filter:none!important}
+.cab button{border:0;background:none;padding:0;color:inherit;font:inherit;text-align:left}.cab button:hover{color:var(--tx)}
+.dn:hover,.seg button.on,table.clic tr:focus-visible{color:var(--tx)}
+table.clic tr:focus-visible,.apl:focus-visible{outline:2px solid var(--blue-tx);outline-offset:-2px}
+.btn.g.esq{margin-right:auto}
+.filtrobar .campo{min-width:300px}
+}

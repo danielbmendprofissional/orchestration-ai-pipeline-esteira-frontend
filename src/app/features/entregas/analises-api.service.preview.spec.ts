@@ -1,12 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { AnalisesApiService as Real } from './analises-api.service';
 import { AnalisesApiService, ENTREGA_BLOQUEADA_DO_PREVIEW, FLUXO_BLOQUEADO_DO_PREVIEW } from './analises-api.service.preview';
-import { EntregasApiService, ENTREGAS_DO_PREVIEW } from './entregas-api.service.preview';
+import { EntregasApiService, ENTREGAS_DO_PREVIEW, reiniciarEntregasDoPreview } from './entregas-api.service.preview';
 
 describe('[E2] AnalisesApiService (preview)', () => {
   const api = new AnalisesApiService();
   const e = ENTREGA_BLOQUEADA_DO_PREVIEW;
   const f = FLUXO_BLOQUEADO_DO_PREVIEW;
+
+  // Os dados do preview são um só na execução: outro spec pode ter decidido a Etapa antes deste.
+  beforeEach(() => reiniciarEntregasDoPreview());
 
   it('tem a mesma superfície pública do serviço real', () => {
     const publicos = (c: object) => Object.getOwnPropertyNames(c).filter((n) => n !== 'constructor').sort();

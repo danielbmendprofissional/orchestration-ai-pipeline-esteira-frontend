@@ -1,0 +1,63 @@
+/* <style> de ../docs/design/prototipos/prototipo-entrega.html, mais o que a tela real tem além dele. */
+@layer components {
+est-entrega-page{display:block}
+est-entrega-page [hidden]{display:none!important}
+est-entrega-page :is(est-fluxo-faixa,est-fluxo-avisos,est-fluxo-acoes){display:contents}
+est-entrega-page .map{grid-template-columns:136px repeat(5,minmax(112px,1fr));grid-template-rows:none;grid-auto-rows:156px;min-width:800px}
+est-entrega-page .map .st.span{grid-row:1/span var(--n,1)}
+.track.api{background:linear-gradient(90deg,var(--blue2) 0 var(--p,0%),transparent var(--p,0%)),repeating-linear-gradient(90deg,var(--ln2) 0 7px,transparent 7px 13px)}
+.track.front{background:linear-gradient(90deg,var(--front) 0 var(--p,0%),transparent var(--p,0%)),repeating-linear-gradient(90deg,var(--ln2) 0 7px,transparent 7px 13px)}
+.st{cursor:pointer;font:inherit;color:inherit}
+div.st{cursor:default}
+est-entrega-page .lname h2{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;overflow-wrap:anywhere}
+est-entrega-page .lname small{font-size:12px}
+.st .det{font-size:11px;color:var(--mu);overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+.cod{font-family:var(--mono);font-size:12.5px;color:var(--tx2);margin-right:8px;overflow-wrap:anywhere}
+.proj{display:inline-flex;gap:6px;flex-wrap:wrap}
+.faixas{display:grid;gap:10px;margin-bottom:18px}.faixas:empty{display:none}.faixas .faixa{margin:0}
+.fs{display:grid;gap:6px;padding:12px 14px;border-bottom:1px solid var(--ln);font-size:13px}
+.fs:last-child{border-bottom:0}
+.fs .l1{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fs .l1 input{width:16px;height:16px;accent-color:var(--blue2)}
+.fs .l1 label{display:flex;align-items:center;gap:10px;cursor:pointer}
+.fs .links{display:flex;gap:6px 16px;flex-wrap:wrap;padding-left:26px;align-items:center}
+.fs .dir2{margin-left:auto;color:var(--mu);font-size:12.5px;display:inline-flex;align-items:center;gap:6px}
+.ordem{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--tx2);font-size:13px}
+.campo2{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--ln2);background:var(--s2);color:var(--tx);font:inherit}
+textarea.campo2{min-height:64px}
+.rotc{display:block;font-size:12px;color:var(--mu);margin:10px 0 4px}
+.vers{font-family:var(--mono);font-size:13px}
+est-entrega-page .barra-acao{margin:0 0 12px}
+est-entrega-page .barra-acao .grupo{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+est-entrega-page .panel{display:block}
+est-entrega-page .ph h3{font-size:15px;font-weight:600;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+est-entrega-page .ph h3 .ib{width:28px;height:28px}
+est-entrega-page .kv dd{overflow-wrap:anywhere}
+}
+/* fora da camada: vence os utilitários do helm das abas */
+est-entrega-page hlm-tabs-list.tabs{display:flex;justify-content:flex-start;width:100%;height:auto;padding:0;border-radius:0;background:none;border-bottom:1px solid var(--ln);margin-bottom:18px}
+est-entrega-page hlm-tabs-list .tab{flex:none;height:auto;padding:9px 14px;border:0;border-bottom:2px solid transparent;border-radius:0;font-size:14px}
+est-entrega-page hlm-tabs-list .tab::after{display:none}
+est-entrega-page hlm-tabs-list .tab[aria-selected="true"]{color:var(--tx);border-bottom-color:var(--blue2)}
+@layer components {
+est-entrega-page .map.passos{grid-template-columns:repeat(3,minmax(140px,200px));grid-auto-rows:140px;min-width:0;width:fit-content;list-style:none;padding:0}
+}
+@layer components {
+.faixa strong{display:block;font-weight:700}
+}
+/* contraste (axe): a etapa pulada/cancelada fica tracejada e apagada no tom, sem opacidade */
+@layer components {
+est-entrega-page .st.void>:not(.badge){opacity:1}
+est-entrega-page .st.void .t{color:var(--mu)}
+est-entrega-page .link-aud{display:flex;width:fit-content}
+}
+@layer components {
+est-entrega-page est-notas-de-entrega{display:block;margin-bottom:12px}
+}
+
+/* até 760 px o mapa vira lista vertical: nada rola de lado */
+@media (max-width:760px){
+est-entrega-page .map{grid-template-columns:minmax(0,1fr);grid-auto-rows:auto;min-width:0}
+est-entrega-page .map>*,est-entrega-page .map est-fluxo-faixa>*{grid-column:1!important;grid-row:auto!important}
+est-entrega-page .map .track{display:none}
+}

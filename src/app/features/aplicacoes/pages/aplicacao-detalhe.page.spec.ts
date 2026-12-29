@@ -70,12 +70,12 @@ describe('[A1] AplicacaoDetalhePage', () => {
     expect(raiz.textContent).toContain('Ativa');
   });
 
-  it('monta as 5 abas, com a Cadastro selecionada', async () => {
+  it('monta as 4 abas, com Projetos selecionada', async () => {
     await montar(true);
 
-    const abas = Array.from(raiz.querySelectorAll('[role=tab]')).map((t) => t.textContent?.trim());
-    expect(abas).toEqual(['Cadastro', 'Projetos', 'Ambientes e destinos', 'Política de segurança', 'Pessoas e papéis']);
-    expect(raiz.querySelector('[role=tab][aria-selected=true]')?.textContent).toContain('Cadastro');
+    const abas = Array.from(raiz.querySelectorAll('[role=tab]')).map((t) => t.textContent?.replace(/\d+/g, '').trim());
+    expect(abas).toEqual(['Projetos', 'Ambientes e destinos', 'Política de segurança', 'Pessoas e papéis']);
+    expect(raiz.querySelector('[role=tab][aria-selected=true]')?.textContent).toContain('Projetos');
   });
 
   it('nenhuma aba é mais "em construção": cada uma mostra o próprio conteúdo', async () => {
@@ -89,7 +89,7 @@ describe('[A1] AplicacaoDetalhePage', () => {
     }
   });
 
-  it('com permissão, a aba Cadastro oferece editar; sem permissão a ação nem aparece (critério 18)', async () => {
+  it('com permissão, o cabeçalho oferece editar; sem permissão a ação nem aparece (critério 18)', async () => {
     await montar(true);
     expect(botao('Editar aplicação', raiz)).toBeDefined();
 

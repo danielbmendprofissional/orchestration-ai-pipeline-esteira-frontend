@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { SEM_PAPEL, comSessao, comTokenVencido, semSessao } from './sessao-falsa';
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
-const menuDoUsuario = (page: Page) => page.getByRole('banner').getByRole('button', { name: 'Dev Esteira' });
+const menuDoUsuario = (page: Page) => page.getByTestId('conta').getByRole('button', { name: 'Dev Esteira' });
 
 test.describe('sessão e shell', () => {
   test('boot logado mostra o shell com o ambiente e o nome do usuário', { tag: '@F0.5' }, async ({ page }) => {
@@ -11,12 +11,8 @@ test.describe('sessão e shell', () => {
     await page.goto('/');
 
     await expect(page.getByRole('heading', { level: 1, name: 'Início' })).toBeVisible();
-    await expect(page.getByRole('banner')).toContainText('DEV');
-    await expect(page.getByRole('banner')).toContainText('Dev Esteira');
-    await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Início' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
+    await expect(page.getByTestId('conta')).toContainText('DEV');
+    await expect(page.getByTestId('conta')).toContainText('Dev Esteira');
   });
 
   test('boot sem sessão vai ao login com o caminho atual', { tag: '@F0.5' }, async ({ page }) => {
@@ -65,7 +61,7 @@ test.describe('sessão e shell', () => {
 
     await expect(page.getByRole('heading', { level: 1, name: 'Sem acesso' })).toBeVisible();
     // marca + itens sem exigência: as telas de Aplicação (menu, Fatias, Entregas, Exceções, Auditoria) são só de quem tem papel, que vem da API (`podeVer`), não do `me`.
-    await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link')).toHaveText(['Esteira', 'Início']);
+    await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link')).toHaveText(['Esteira']);
   });
 
   test('rota desconhecida mostra "não encontrado" dentro do shell', { tag: '@F0.5' }, async ({ page }) => {
@@ -164,7 +160,7 @@ test.describe('acessibilidade e teclado', () => {
     await page.keyboard.press('Tab');
     await expect(page.getByRole('link', { name: 'Esteira' })).toBeFocused();
     await page.keyboard.press('Tab');
-    await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Início' })).toBeFocused();
+    await expect(menuDoUsuario(page)).toBeFocused();
 
     // 3. o menu do usuário abre e fecha pelo teclado e devolve o foco ao botão
     await menuDoUsuario(page).focus();

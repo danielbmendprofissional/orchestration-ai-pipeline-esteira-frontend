@@ -46,7 +46,7 @@ test.describe('[E3b] Folha de decisão', () => {
 
     await page.goto(`/aguardando#item=${encodeURIComponent(ID).replace(/%3A/g, ':')}`);
     const folha = page.getByRole('dialog');
-    await expect(folha).toBeVisible();
+    await expect(page.getByTestId('folha-aprovar')).toBeVisible();
     await expect(folha).toContainText('Gates verdes');
     expect(posts).toEqual([]);
     await semViolacoes(page);
@@ -66,7 +66,7 @@ test.describe('[E3b] Folha de decisão', () => {
     const gatilho = page.getByRole('link', { name: 'Aprovar QA' });
     await gatilho.click();
     await expect(page).toHaveURL(/\/aguardando$/);
-    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page.getByTestId('folha-aprovar')).toBeVisible();
     const reprovar = page.getByTestId('folha-reprovar');
     const aprovar = page.getByTestId('folha-aprovar');
     expect((await reprovar.boundingBox())!.x).toBeLessThan((await aprovar.boundingBox())!.x);

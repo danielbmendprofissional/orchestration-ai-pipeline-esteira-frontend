@@ -8,9 +8,9 @@ const ETAPAS: Record<string, string> = { abertura: 'Abertura', qa: 'QA', hml: 'H
   selector: 'est-painel-tempo-etapas',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section data-testid="tempo-etapas" aria-labelledby="t-etapas" class="rounded-xl border border-line bg-surface-1 p-4">
+    <section data-testid="tempo-etapas" aria-labelledby="t-etapas" class="panel">
       <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="t-etapas" class="text-sm font-semibold text-fg">Tempo médio em cada Etapa</h2>
+        <div class="ph"><h2 id="t-etapas">Tempo médio em cada Etapa</h2></div>
         <span class="text-xs text-fg-muted">até concluir · horas · últimas 8 semanas</span>
       </div>
       <ul class="flex flex-col gap-2">

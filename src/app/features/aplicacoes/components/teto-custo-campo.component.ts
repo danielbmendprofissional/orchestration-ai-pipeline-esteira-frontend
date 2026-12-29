@@ -1,8 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { BrnDialogState } from '@spartan-ng/brain/dialog';
-import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { HlmInputImports } from '@spartan-ng/helm/input';
-import { HlmLabelImports } from '@spartan-ng/helm/label';
+import { BrnSheetImports } from '@spartan-ng/brain/sheet';
 import { HlmSheetImports } from '@spartan-ng/helm/sheet';
 import type { ResultadoComando } from '../aplicacoes.service';
 import type { TetoCusto } from '../aplicacoes.tipos';
@@ -15,33 +13,31 @@ import type { TetoCusto } from '../aplicacoes.tipos';
 @Component({
   selector: 'est-teto-custo-campo',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [HlmSheetImports, HlmButtonImports, HlmInputImports, HlmLabelImports],
+  imports: [HlmSheetImports, BrnSheetImports],
   template: `
-    <div class="mt-6 max-w-md" data-testid="teto-custo-campo">
+    <div class="mb-6 max-w-md" data-testid="teto-custo-campo">
       <h2 class="text-sm font-medium text-fg">Teto de custo dos agentes (US$ por execução)</h2>
       <p class="mt-1 text-sm text-fg-muted">
         <span data-testid="teto-valor">US$ {{ valorFormatado() }}</span>
         @if (!definido()) { <span> · padrão da Esteira</span> }
       </p>
       @if (podeEditar()) {
-        <button hlmBtn variant="outline" class="mt-3" type="button" data-testid="teto-alterar" (click)="abrir()">Alterar teto</button>
+        <button class="btn g" type="button" data-testid="teto-alterar" (click)="abrir()">Alterar teto</button>
       }
     </div>
 
     <hlm-sheet side="right" [state]="aberta() ? 'open' : 'closed'" (stateChanged)="aoMudarEstado($event)">
-      <hlm-sheet-content *hlmSheetPortal>
-        <hlm-sheet-header>
-          <h2 hlmSheetTitle>Teto de custo dos agentes</h2>
-          <p hlmSheetDescription>
+      <div class="gaveta" *hlmSheetPortal>
+        <div class="dh"><div><h2 brnSheetTitle>Teto de custo dos agentes</h2></div></div>
+        <p class="txt mb-4" brnSheetDescription>
             Vale só para os agentes do CI (code-review, security e qa), em dólares por execução. O teto não limita o uso pessoal
             (/fatia, /implement-task, plano do Claude Code).
           </p>
-        </hlm-sheet-header>
 
-        <form class="flex flex-col gap-1.5 px-4" novalidate (submit)="salvar($event)">
-          <label hlmLabel for="teto-input">Teto (US$ por execução)</label>
+        <form class="flex flex-col gap-1.5" novalidate (submit)="salvar($event)">
+          <label for="teto-input">Teto (US$ por execução)</label>
           <input
-            hlmInput
+            class="inp"
             id="teto-input"
             data-testid="teto-input"
             type="text"
@@ -58,14 +54,14 @@ import type { TetoCusto } from '../aplicacoes.tipos';
           }
         </form>
 
-        <hlm-sheet-footer>
-          <button hlmBtn type="button" data-testid="teto-salvar" [disabled]="enviando()" (click)="salvar($event)">Salvar</button>
-          <button hlmBtn variant="outline" type="button" data-testid="teto-padrao" [disabled]="enviando()" (click)="usarPadrao()">
+        <div class="acoes dir">
+          <button class="btn p" type="button" data-testid="teto-salvar" [disabled]="enviando()" (click)="salvar($event)">Salvar</button>
+          <button class="btn g" type="button" data-testid="teto-padrao" [disabled]="enviando()" (click)="usarPadrao()">
             Usar padrão da Esteira
           </button>
-          <button hlmBtn variant="outline" type="button" (click)="aberta.set(false)">Cancelar</button>
-        </hlm-sheet-footer>
-      </hlm-sheet-content>
+          <button class="btn g" type="button" (click)="aberta.set(false)">Cancelar</button>
+        </div>
+      </div>
     </hlm-sheet>
   `,
 })

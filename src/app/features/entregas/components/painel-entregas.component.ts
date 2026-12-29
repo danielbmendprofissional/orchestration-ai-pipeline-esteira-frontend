@@ -36,13 +36,13 @@ import type { EstadoDoPainel, PainelDeEntregas } from '../painel-entregas.tipos'
           @if (dados(); as d) {
             <div data-testid="painel-ok" class="flex flex-col gap-4">
               <est-painel-cartoes [indicadores]="d.indicadores" />
-              <div class="grid gap-4 lg:grid-cols-2">
-                <section data-testid="grafico-publicacoes" aria-labelledby="g-pub" class="rounded-xl border border-line bg-surface-1 p-4">
-                  <h2 id="g-pub" class="mb-3 text-sm font-semibold text-fg">Publicações em produção por semana</h2>
+              <div class="grade2">
+                <section data-testid="grafico-publicacoes" aria-labelledby="g-pub" class="panel">
+                  <div class="ph"><h2 id="g-pub">Publicações em produção por semana</h2></div>
                   <est-grafico-colunas titulo="Publicações em produção por semana" [series]="seriePublicacoes" [pontos]="publicacoes(d)" mensagemVazia="Sem publicações nas últimas 8 semanas" />
                 </section>
-                <section data-testid="grafico-gate" aria-labelledby="g-gate" class="rounded-xl border border-line bg-surface-1 p-4">
-                  <h2 id="g-gate" class="mb-3 text-sm font-semibold text-fg">Resultado do gate por semana</h2>
+                <section data-testid="grafico-gate" aria-labelledby="g-gate" class="panel">
+                  <div class="ph"><h2 id="g-gate">Resultado do gate por semana</h2></div>
                   <est-grafico-colunas titulo="Resultado do gate por semana" [series]="serieGate" [pontos]="gate(d)" mensagemVazia="Sem decisões do gate nas últimas 8 semanas" />
                   @if (temGate(d)) {
                   <p class="mt-2 flex gap-4 text-xs text-fg-muted" aria-hidden="true">
@@ -52,7 +52,7 @@ import type { EstadoDoPainel, PainelDeEntregas } from '../painel-entregas.tipos'
                   }
                 </section>
               </div>
-              <div class="grid gap-4 lg:grid-cols-2">
+              <div class="grade2">
                 <est-painel-tempo-etapas [tempos]="d.tempoPorEtapa" />
                 <est-painel-ambientes [projetos]="d.ambientes" />
               </div>

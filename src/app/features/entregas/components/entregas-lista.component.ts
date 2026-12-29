@@ -1,12 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideBan, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideClock, lucideLoaderCircle, lucideLock, lucidePackage, lucideSkipForward } from '@ng-icons/lucide';
-import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { lucideBan, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideClock, lucideLoaderCircle, lucideLayers, lucideLock, lucideUndo2, lucideSkipForward } from '@ng-icons/lucide';
 import { rotuloDaEntrega, rotuloDaVez, type TomDoEstado, focoDoMapa, nomeDaEtapa } from '../entregas.apresentacao';
 import { haQuanto, passosDoFluxo } from '../lista-entregas.apresentacao';
 import type { EntregaNaLista, GrupoDeEntrega } from '../lista-entregas.tipos';
-import { EstadoPillComponent } from './estado-pill.component';
 
 const VAZIO: Record<GrupoDeEntrega, string> = {
   abertas: 'Nenhuma Entrega aberta',
@@ -15,15 +13,8 @@ const VAZIO: Record<GrupoDeEntrega, string> = {
   todas: 'Nenhuma Entrega por aqui',
 };
 
-const COR_DO_PASSO: Record<TomDoEstado, string> = {
-  neutro: 'text-fg-dim',
-  azul: 'text-brand-fg',
-  ambar: 'text-run-fg',
-  verde: 'text-ok-fg',
-  vermelho: 'text-bad-fg',
-};
-
-const COLUNAS = 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_13rem_10rem_1rem]';
+const STAT: Record<TomDoEstado, string> = { neutro: 'none', azul: 'run', ambar: 'run', verde: 'ok', vermelho: 'bad' };
+const PASSO: Record<TomDoEstado, string> = { neutro: '', azul: 'run', ambar: 'run', verde: 'ok', vermelho: 'bad' };
 
 /** A Etapa em que a Entrega está: a Liberação quando é o que falta; senão a mesma escolha do mapa de etapas. */
 function etapaAtualDe(e: EntregaNaLista): string | null {
@@ -36,55 +27,40 @@ function etapaAtualDe(e: EntregaNaLista): string | null {
 @Component({
   selector: 'est-entregas-lista',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIcon, RouterLink, HlmButtonImports, EstadoPillComponent],
-  providers: [provideIcons({ lucideBan, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideClock, lucideLoaderCircle, lucideLock, lucidePackage, lucideSkipForward })],
+  imports: [NgIcon, RouterLink],
+  providers: [provideIcons({ lucideBan, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideClock, lucideLoaderCircle, lucideLayers, lucideLock, lucideUndo2, lucideSkipForward })],
   template: `
-    <div class="overflow-hidden rounded-xl border border-line bg-surface-1 shadow-edge">
+    <div class="lista">
       @if (carregando()) {
-        <p data-testid="carregando" role="status" class="px-5 py-8 text-center text-sm text-fg-muted">Carregando as Entregas…</p>
+        <p data-testid="carregando" role="status" class="lista-msg">Carregando as Entregas…</p>
       } @else if (falhou()) {
-        <div role="alert" class="m-4 flex flex-wrap items-center gap-3 rounded-lg border border-bad-line bg-bad-soft px-3.5 py-2.5 text-sm text-fg-2">
-          <span>Não foi possível carregar as Entregas.</span>
-          <button hlmBtn type="button" variant="outline" size="sm" data-testid="tentar-de-novo" (click)="tentarDeNovo.emit()">Tentar de novo</button>
+        <div role="alert" class="faixa bad" style="margin:18px">
+          <div><p>Não foi possível carregar as Entregas.</p><button type="button" class="btn g sm" data-testid="tentar-de-novo" (click)="tentarDeNovo.emit()">Tentar de novo</button></div>
         </div>
       } @else if (vazio()) {
-        <div data-testid="vazio" class="flex flex-col items-center gap-2 px-5 py-12 text-center text-sm text-fg-muted">
-          <ng-icon name="lucidePackage" size="28" aria-hidden="true" />
-          <p class="font-semibold text-fg">{{ textoVazio() }}</p>
-        </div>
+        <div data-testid="vazio" class="lista-msg"><ng-icon class="i lg" name="lucideLayers" size="20" aria-hidden="true" /><p class="nome" style="justify-content:center">{{ textoVazio() }}</p></div>
       } @else {
-        <div aria-hidden="true" class="hidden gap-x-4 border-b border-line bg-surface-2 px-5 py-2 text-2xs font-semibold text-fg-muted lg:grid" [class]="colunas">
-          <span>Entrega</span><span>Projetos e etapas</span><span>Estado</span><span>Vez</span><span></span>
-        </div>
+        <div aria-hidden="true" class="cab"><span>Entrega</span><span>Projetos e etapas</span><span>Estado</span><span>Vez</span><span></span></div>
         <ul>
           @for (l of linhas(); track l.id) {
-            <li class="border-b border-line last:border-b-0">
-              <a
-                data-testid="entrega"
-                class="grid grid-cols-1 items-center gap-x-4 gap-y-2 px-5 py-3 text-sm hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-fg"
-                [class]="colunas"
-                [routerLink]="['/entregas', l.id]"
-              >
-                <span class="flex min-w-0 flex-col gap-0.5">
-                  <span class="flex flex-wrap items-center gap-2">
-                    <span data-testid="nome" class="font-semibold text-fg [overflow-wrap:anywhere]">{{ l.nome }}</span>
-                    @if (l.hotfix) {
-                      <span data-testid="marca-hotfix" class="inline-flex items-center rounded-full border border-line-strong bg-surface-2 px-2 py-0.5 text-2xs font-semibold text-fg-2">hotfix</span>
-                    }
+            <li>
+              <a data-testid="entrega" class="ent" [routerLink]="['/entregas', l.id]" [title]="l.estado.texto + ' · ' + l.quando">
+                <span>
+                  <span class="nome">
+                    <span class="stat" [class]="statDe[l.estado.tom]" aria-hidden="true"><ng-icon class="i" [name]="l.estado.icone" size="16" [class.spin]="l.estado.gira" /></span>
+                    <span data-testid="nome" class="[overflow-wrap:anywhere]">{{ l.nome }}</span>
+                    @if (l.hotfix) { <span data-testid="marca-hotfix" class="pill">hotfix</span> }
                   </span>
-                  <span data-testid="aplicacao" class="text-xs text-fg-muted [overflow-wrap:anywhere]"><span class="sr-only">Aplicação: </span>{{ l.aplicacao }}</span>
+                  <span data-testid="aplicacao" class="sub2 block"><span class="sr-only">Aplicação: </span>{{ l.aplicacao }}</span>
                 </span>
-                <span class="flex min-w-0 flex-col gap-1.5">
+                <span class="faixas">
                   @for (f of l.fluxos; track f.projeto.id) {
-                    <span data-testid="fluxo" class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <span class="min-w-0 basis-52 font-mono text-xs text-fg-2 [overflow-wrap:anywhere]">
-                        <span data-testid="projeto">{{ f.projeto.nome }}</span>
-                        @if (f.versao) { <span data-testid="versao" class="ml-1.5 text-fg-dim">v{{ f.versao }}</span> }
-                      </span>
-                      <span class="flex items-center gap-1.5">
+                    <span data-testid="fluxo" class="fx">
+                      <span class="proj mono"><span data-testid="projeto">{{ f.projeto.nome }}</span>@if (f.versao) { <span data-testid="versao" class="text-fg-dim">&ngsp;v{{ f.versao }}</span> }</span>
+                      <span class="passos">
                         @for (p of f.passos; track p.etapa) {
-                          <span data-testid="etapa" class="inline-flex" [class]="cor[p.tom]" [title]="p.nome + ': ' + p.texto">
-                            <ng-icon [name]="p.icone" size="16" aria-hidden="true" [class.motion-safe:animate-spin]="p.gira" />
+                          <span data-testid="etapa" class="ps" [class]="passoDe[p.tom]" [title]="p.nome + ': ' + p.texto">
+                            <ng-icon class="i" [name]="p.icone" size="15" aria-hidden="true" [class.spin]="p.gira" />
                             <span class="sr-only">{{ p.nome }}: {{ p.texto }}</span>
                           </span>
                         }
@@ -92,21 +68,22 @@ function etapaAtualDe(e: EntregaNaLista): string | null {
                     </span>
                   }
                 </span>
-                <span class="flex flex-col items-start gap-1">
-                  <span data-testid="estado"><span class="sr-only">Estado: </span><est-estado-pill [rotulo]="l.estado" /></span>
-                  @if (l.etapaAtual; as etapa) { <span data-testid="etapa-atual" class="text-2xs text-fg-muted"><span class="sr-only">Etapa: </span>{{ etapa }}</span> }
+                <span class="etapa">
+                  <span data-testid="estado"><span class="sr-only">Estado: </span>{{ l.estado.texto }}</span>
+                  @if (l.etapaAtual; as etapa) { <span data-testid="etapa-atual" class="sub2 block font-normal"><span class="sr-only">Etapa: </span>{{ etapa }}</span> }
                 </span>
-                <span class="flex flex-col text-xs text-fg-muted">
+                <span class="vez">
                   <span data-testid="vez"><span class="sr-only">Vez: </span>{{ l.vez }}</span>
                   <span data-testid="quando">{{ l.quando }}</span>
                 </span>
-                <ng-icon class="hidden text-fg-dim lg:inline-flex" name="lucideChevronRight" size="16" aria-hidden="true" />
+                <ng-icon class="i" name="lucideChevronRight" size="16" aria-hidden="true" />
               </a>
             </li>
           }
         </ul>
       }
     </div>
+  
   `,
 })
 export class EntregasListaComponent {
@@ -118,8 +95,8 @@ export class EntregasListaComponent {
   readonly comFiltro = input(false);
   readonly tentarDeNovo = output<void>();
 
-  protected readonly colunas = COLUNAS;
-  protected readonly cor = COR_DO_PASSO;
+  protected readonly statDe = STAT;
+  protected readonly passoDe = PASSO;
   protected readonly textoVazio = computed(() => (this.comFiltro() ? 'Nenhuma Entrega com esses filtros' : VAZIO[this.grupo()]));
 
   protected readonly linhas = computed(() => {

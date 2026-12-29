@@ -239,9 +239,4 @@ test.describe('@E1a Painel de Fatias: Abrir Entrega', () => {
     await expect(page.getByRole('link', { name: 'Abrir Entrega' })).toHaveCount(0);
   });
 
-  test('Features:E1a ligada: o menu tem o item Abrir Entrega', { tag: '@E1a' }, async ({ page }) => {
-    await comAbertura(page, true);
-    await page.goto('/fatias');
-    await expect(page.getByRole('link', { name: 'Abrir Entrega' })).toBeVisible();
-  });
 });
