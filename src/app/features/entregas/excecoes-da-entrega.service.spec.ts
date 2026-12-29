@@ -4,7 +4,6 @@ import { FeatureFlagsService } from '../../core/config/feature-flags.service';
 import { ExcecoesApiService } from '../excecoes/excecoes-api.service';
 import { ExcecoesService } from '../excecoes/excecoes.service';
 import type { PedidoDeExcecao } from '../excecoes/excecoes.tipos';
-import { AnalisesApiService } from './analises-api.service';
 import { AnalisesService } from './analises.service';
 import type { Achado } from './analises.tipos';
 import { EntregasService } from './entregas.service';
@@ -13,7 +12,6 @@ import { ExcecoesDaEntregaService } from './excecoes-da-entrega.service';
 const achado = (over: Partial<Achado> = {}): Achado => ({
   severidade: 'critica', titulo: 'SQL injection', regraId: 'CWE-89', arquivo: null, linha: null, descricao: null, chaveDoTipo: 'zap:A', coberto: false, ...over,
 });
-const pagina = (itens: Achado[]) => ({ itens, total: itens.length, totalPaginas: 1, pagina: 1, tamanho: 100 });
 const CTX = { aplicacao: { id: 'a1', nome: 'Valuto' }, entregaId: 'e1', fluxoId: 'f1' };
 
 describe('[E2b] ExcecoesDaEntregaService', () => {
@@ -21,8 +19,8 @@ describe('[E2b] ExcecoesDaEntregaService', () => {
   const api = {
     permissoes: vi.fn(async () => ({ podePedirExcecao: true, podeAceitarExcecaoEmLote: true })),
     aceitarEmLote: vi.fn(async () => ({ criadas: 2, jaCobertas: 0, etapaLiberada: true })),
+    tiposDoLote: vi.fn(async () => [{ chaveDoTipo: 'zap:A', severidade: 'media', titulo: 'SQL injection', regraId: 'CWE-89' }]),
   };
-  const analisesApi = { achados: vi.fn(async (_e: string, _f: string, _a: string, _p: unknown, sev?: string) => pagina(sev === 'critica' ? [achado(), achado({ coberto: true, chaveDoTipo: 'zap:C' }), achado({ titulo: 'repetido' })] : [achado({ severidade: 'alta', chaveDoTipo: 'zap:B', titulo: 'Header', regraId: null })])) };
   const excecoes = { pedir: vi.fn<(p: PedidoDeExcecao) => Promise<object | null>>(async () => ({ id: 'x1' })), erroDoPedido: vi.fn(() => null as string | null) };
   const entregas = { recarregar: vi.fn(async () => undefined) };
   const analises = { recarregar: vi.fn(async () => undefined), analises: vi.fn(() => [{ id: 'an1', fonte: 'zap' }, { id: 'an2', fonte: 'trivy' }]) };
@@ -32,12 +30,11 @@ describe('[E2b] ExcecoesDaEntregaService', () => {
 
   beforeEach(() => {
     ligada = true;
-    for (const f of [api.permissoes, api.aceitarEmLote, analisesApi.achados, excecoes.pedir, entregas.recarregar, analises.recarregar]) f.mockClear();
+    for (const f of [api.permissoes, api.aceitarEmLote, api.tiposDoLote, excecoes.pedir, entregas.recarregar, analises.recarregar]) f.mockClear();
     TestBed.configureTestingModule({
       providers: [
         { provide: FeatureFlagsService, useValue: { isEnabled: (c: string) => ligada && c === 'E2b' } },
         { provide: ExcecoesApiService, useValue: api },
-        { provide: AnalisesApiService, useValue: analisesApi },
         { provide: ExcecoesService, useValue: { pedir: (p: PedidoDeExcecao) => excecoes.pedir(p), erroDoPedido: excecoes.erroDoPedido } },
         { provide: EntregasService, useValue: entregas },
         { provide: AnalisesService, useValue: analises },
@@ -97,15 +94,15 @@ describe('[E2b] ExcecoesDaEntregaService', () => {
     expect(entregas.recarregar).not.toHaveBeenCalled();
   });
 
-  it('abrirLote lista os tipos críticos e altos ainda não cobertos, sem repetir o tipo', async () => {
+  it('abrirLote mostra os tipos que a API diz que o lote cobre, inclusive os de severidade média', async () => {
     await servico().abrirLote('e1', 'f1', 'hml');
+    expect(api.tiposDoLote).toHaveBeenCalledWith('e1', 'f1', 'hml');
     expect(servico().loteAberto()).toBe(true);
-    expect(servico().loteTipos().map((t) => t.chaveDoTipo).sort()).toEqual(['zap:A', 'zap:B']);
-    expect(servico().loteTipos().find((t) => t.chaveDoTipo === 'zap:A')!.titulo).toBe('SQL injection');
+    expect(servico().loteTipos()).toEqual([{ chaveDoTipo: 'zap:A', severidade: 'media', titulo: 'SQL injection', regraId: 'CWE-89' }]);
   });
 
   it('abrirLote com falha ao listar marca o erro dos tipos', async () => {
-    analisesApi.achados.mockRejectedValueOnce(new Error('x'));
+    api.tiposDoLote.mockRejectedValueOnce(new Error('x'));
     await servico().abrirLote('e1', 'f1', 'hml');
     expect(servico().loteErroDosTipos()).toBe(true);
   });

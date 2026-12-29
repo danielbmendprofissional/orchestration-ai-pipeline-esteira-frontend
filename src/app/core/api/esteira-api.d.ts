@@ -4522,7 +4522,65 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    entregaId: string;
+                    fluxoId: string;
+                    etapa: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TipoDoLoteDto"][];
+                        "application/json": components["schemas"]["TipoDoLoteDto"][];
+                        "text/json": components["schemas"]["TipoDoLoteDto"][];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+            };
+        };
         put?: never;
         post: {
             parameters: {
@@ -7913,7 +7971,7 @@ export interface components {
             ativa?: boolean;
             /** Format: int32 */
             entregasAbertas?: number;
-            seusPapeis?: string[];
+            seusPapeis?: null | string[];
         };
         AprovarHotfixRequest: {
             motivo?: null | string;
@@ -8006,6 +8064,20 @@ export interface components {
             total: number;
             /** Format: int32 */
             decisoes: number;
+        };
+        ContagemDasAbasDto: {
+            /** Format: int32 */
+            andamento: number;
+            /** Format: int32 */
+            prontas: number;
+            /** Format: int32 */
+            emEntrega: number;
+            /** Format: int32 */
+            aguardando: number;
+            /** Format: int32 */
+            liberadas: number;
+            /** Format: int32 */
+            todas: number;
         };
         ContagemDto: {
             /** Format: int32 */
@@ -8310,7 +8382,6 @@ export interface components {
             comContract?: boolean;
         };
         FatiaDoPainelDto: {
-            aviso?: null | string;
             /** Format: uuid */
             aplicacaoId: string;
             aplicacao: string;
@@ -8337,6 +8408,7 @@ export interface components {
             permissoes?: null | components["schemas"]["PermissoesDaLiberacaoDto"];
             contract?: boolean;
             exclusao?: null | components["schemas"]["ExclusaoDaFatiaDto"];
+            aviso?: string;
         };
         FatiaExcluidaDto: {
             codigoFatia: string;
@@ -8684,22 +8756,7 @@ export interface components {
             tempoPorEtapa: components["schemas"]["TempoPorEtapaDto"][];
             ambientes: components["schemas"]["ProjetoDoPainelDto"][];
         };
-        ContagemDasAbasDto: {
-            /** Format: int32 */
-            andamento: number;
-            /** Format: int32 */
-            prontas: number;
-            /** Format: int32 */
-            emEntrega: number;
-            /** Format: int32 */
-            aguardando: number;
-            /** Format: int32 */
-            liberadas: number;
-            /** Format: int32 */
-            todas: number;
-        };
         PainelListaDto: {
-            contagem?: null | components["schemas"]["ContagemDasAbasDto"];
             itens: components["schemas"]["FatiaDoPainelDto"][];
             /** Format: int32 */
             pagina: number;
@@ -8712,6 +8769,7 @@ export interface components {
             /** Format: date-time */
             geradoEm: null | string;
             desatualizado: boolean;
+            contagem?: null | components["schemas"]["ContagemDasAbasDto"];
             /** Format: int32 */
             totalPaginas?: number;
         };
@@ -8985,6 +9043,12 @@ export interface components {
         };
         TipoDaMudancaRequest: {
             tipo?: null | string;
+        };
+        TipoDoLoteDto: {
+            chaveDoTipo: string;
+            severidade: string;
+            titulo: string;
+            regraId: null | string;
         };
         UsuarioLogadoDto: {
             usuario: string;

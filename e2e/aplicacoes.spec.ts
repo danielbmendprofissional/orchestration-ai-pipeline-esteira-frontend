@@ -143,6 +143,14 @@ test.describe('cadastro de Aplicação (A1)', () => {
     }
     await expect(page.getByRole('button', { name: 'Editar destino cluster-a' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Editar destino cluster-b' })).toBeVisible();
+
+    // caminho de projeto longo quebra no rótulo: a gaveta nunca ganha rolagem horizontal
+    await page.getByRole('button', { name: 'Editar destino cluster-a' }).click();
+    const gaveta = page.locator('.gaveta');
+    await gaveta.locator('.pill .mono').evaluate((e) => (e.textContent = 'orchestration-ai/ai-pipeline/apresentacao/apresentacao-frontend'));
+    expect(await gaveta.evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
+    await gaveta.screenshot({ path: 'test-results/gaveta-destino.png' });
+    await gaveta.getByRole('button', { name: 'Cancelar' }).click();
     await semViolacoes(page);
 
     await aba(page, 'Política de segurança').click();

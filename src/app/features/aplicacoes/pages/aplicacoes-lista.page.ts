@@ -69,7 +69,7 @@ const SITUACOES: { valor: Situacao; rotulo: string }[] = [
               <span>{{ a.quantidadeProjetos }}</span>
               <span data-testid="entregas-abertas" [style.color]="a.entregasAbertas ? null : 'var(--di)'">{{ a.entregasAbertas || 'nenhuma' }}</span>
               <span class="papeis" data-testid="seus-papeis">
-                @for (p of papeis(a.seusPapeis); track p) { <span class="pill" [class.blue]="p === 'MOR'">{{ p }}</span> } @empty { — }
+                @for (p of papeis(a.seusPapeis ?? undefined); track p) { <span class="pill" [class.blue]="p === 'MOR'">{{ p }}</span> } @empty { — }
               </span>
               <ng-icon class="i" name="lucideChevronRight" aria-hidden="true" />
             </a>

@@ -4,7 +4,6 @@ import { codigoDoErro } from '../../core/http/erro-api';
 import { ExcecoesApiService } from '../excecoes/excecoes-api.service';
 import { ExcecoesService } from '../excecoes/excecoes.service';
 import type { AchadoParaPedido, OrdemDeLote, PedidoDeExcecao } from '../excecoes/excecoes.tipos';
-import { AnalisesApiService } from './analises-api.service';
 import { AnalisesService } from './analises.service';
 import type { PedidoDoAchado } from './analises.tipos';
 import { EntregasService } from './entregas.service';
@@ -25,10 +24,6 @@ export interface TipoDoLote {
   titulo: string;
   regraId: string | null;
 }
-
-const SEVERIDADES_DO_LOTE = ['critica', 'alta'] as const;
-const TAMANHO = 50;
-const MAX_PAGINAS = 20;
 
 /**
  * Exceções na tela da Entrega (E2b), atrás de `Features:E2b` (ausente = desligado): permissões da Aplicação, o pedido
@@ -129,7 +124,7 @@ export class ExcecoesDaEntregaService {
   readonly loteEnviando = this.loteEnviando$.asReadonly();
   readonly loteErro = this.loteErro$.asReadonly();
 
-  /** Abre o diálogo e monta a lista de tipos (crítica e alta, ainda não cobertos) das Análises da Etapa. */
+  /** Abre o diálogo com os tipos que o lote cobriria; quem decide é a API, pela Política do Ambiente. */
   async abrirLote(entregaId: string, fluxoId: string, etapa: string): Promise<void> {
     const minha = ++this.consultaLote;
     this.alvoDoLote = { entregaId, fluxoId, etapa };
@@ -139,7 +134,7 @@ export class ExcecoesDaEntregaService {
     this.loteErroDosTipos$.set(false);
     this.loteCarregando$.set(true);
     try {
-      const tipos = await this.tiposBloqueantes(entregaId, fluxoId);
+      const tipos = await this.tiposBloqueantes(entregaId, fluxoId, etapa);
       if (minha !== this.consultaLote) return;
       this.loteTipos$.set(tipos);
     } catch {
@@ -179,25 +174,9 @@ export class ExcecoesDaEntregaService {
     }
   }
 
-  private async tiposBloqueantes(entregaId: string, fluxoId: string): Promise<TipoDoLote[]> {
-    const api = this.injector.get(AnalisesApiService);
-    const porTipo = new Map<string, TipoDoLote>();
-    for (const analise of this.injector.get(AnalisesService).analises()) {
-      for (const severidade of SEVERIDADES_DO_LOTE) {
-        let pagina = 1;
-        let total = 1;
-        while (pagina <= total && pagina <= MAX_PAGINAS) {
-          const lida = await api.achados(entregaId, fluxoId, analise.id, { pagina, tamanho: TAMANHO }, severidade);
-          for (const a of lida.itens) {
-            if (a.coberto || porTipo.has(a.chaveDoTipo)) continue;
-            porTipo.set(a.chaveDoTipo, { chaveDoTipo: a.chaveDoTipo, severidade: a.severidade, titulo: a.titulo, regraId: a.regraId });
-          }
-          total = lida.totalPaginas;
-          pagina++;
-        }
-      }
-    }
-    return [...porTipo.values()];
+  private async tiposBloqueantes(entregaId: string, fluxoId: string, etapa: string): Promise<TipoDoLote[]> {
+    const lidos = await this.injector.get(ExcecoesApiService).tiposDoLote(entregaId, fluxoId, etapa);
+    return lidos.map((t) => ({ chaveDoTipo: t.chaveDoTipo, severidade: t.severidade, titulo: t.titulo, regraId: t.regraId ?? null }));
   }
 
   /** Recarga explícita depois da escrita; o `entrega.atualizada` do tempo real chega junto e só repete a leitura. */

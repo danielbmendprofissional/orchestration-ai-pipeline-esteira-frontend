@@ -4,7 +4,7 @@ import type { Pagina } from '../../core/http/paginacao';
 import { liberarEtapaDoPreview } from '../entregas/entregas-api.service.preview';
 import { dataEmDias, diasAte } from './excecoes.apresentacao';
 import type {
-  Contagens, Excecao, ExcecaoDetalhe, FiltroDeExcecoes, PedidoDeExcecao, OrdemDeLote, PedidoDePagina, PermissoesDaAplicacao, ResultadoDoLote,
+  Contagens, Excecao, ExcecaoDetalhe, FiltroDeExcecoes, PedidoDeExcecao, OrdemDeLote, PedidoDePagina, PermissoesDaAplicacao, ResultadoDoLote, TipoDoLoteDaApi,
 } from './excecoes.tipos';
 
 /**
@@ -185,6 +185,16 @@ export class ExcecoesApiService {
     };
     memoria = [nova, ...memoria];
     return Promise.resolve(derivar(nova));
+  }
+
+  tiposDoLote(entregaId: string, fluxoId: string, etapa: string): Promise<TipoDoLoteDaApi[]> {
+    void entregaId;
+    void fluxoId;
+    void etapa;
+    return Promise.resolve([
+      { chaveDoTipo: 'zap:40018', severidade: 'critica', titulo: 'SQL Injection', regraId: '40018' },
+      { chaveDoTipo: 'opengrep:wildcard-postmessage', severidade: 'media', titulo: 'postMessage sem origem', regraId: 'wildcard-postmessage' },
+    ]);
   }
 
   /** Preview: o lote cobre os tipos de exemplo e libera a Etapa bloqueada (volta a aguardar aprovação), como a API faz. */

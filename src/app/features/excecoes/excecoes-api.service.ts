@@ -3,10 +3,13 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { cabecalhosDePaginacao, lerPagina, type Pagina } from '../../core/http/paginacao';
 import type {
-  Contagens, Excecao, ExcecaoDetalhe, FiltroDeExcecoes, MotivoDaDecisao, OrdemDeLote, PedidoDePagina, PedidoDeExcecao, PermissoesDaAplicacao, ResultadoDoLote,
+  Contagens, Excecao, ExcecaoDetalhe, FiltroDeExcecoes, MotivoDaDecisao, OrdemDeLote, PedidoDePagina, PedidoDeExcecao, PermissoesDaAplicacao, ResultadoDoLote, TipoDoLoteDaApi,
 } from './excecoes.tipos';
 
 const EXCECOES = '/api/v1/excecoes';
+
+const urlDoLote = (entregaId: string, fluxoId: string, etapa: string) =>
+  `/api/v1/entregas/${encodeURIComponent(entregaId)}/fluxos/${encodeURIComponent(fluxoId)}/etapas/${encodeURIComponent(etapa)}/excecoes-em-lote`;
 
 /** Query dos filtros: só o que foi pedido. As contagens não levam o grupo (são de todas as abas). */
 function params(filtro: FiltroDeExcecoes, comGrupo: boolean): HttpParams {
@@ -47,10 +50,14 @@ export class ExcecoesApiService {
     return firstValueFrom(this.http.post<ExcecaoDetalhe>(EXCECOES, pedido));
   }
 
+  /** Os tipos de Achado que o lote cobriria agora nesta Etapa. */
+  tiposDoLote(entregaId: string, fluxoId: string, etapa: string): Promise<TipoDoLoteDaApi[]> {
+    return firstValueFrom(this.http.get<TipoDoLoteDaApi[]>(urlDoLote(entregaId, fluxoId, etapa)));
+  }
+
   /** Lote: cobre de uma vez os Achados bloqueantes da Etapa (`etapa` = qa, hml ou prd). Só o Publicador da Aplicação ou o MOR. */
   aceitarEmLote(entregaId: string, fluxoId: string, etapa: string, ordem: OrdemDeLote): Promise<ResultadoDoLote> {
-    const url = `/api/v1/entregas/${encodeURIComponent(entregaId)}/fluxos/${encodeURIComponent(fluxoId)}/etapas/${encodeURIComponent(etapa)}/excecoes-em-lote`;
-    return firstValueFrom(this.http.post<ResultadoDoLote>(url, ordem));
+    return firstValueFrom(this.http.post<ResultadoDoLote>(urlDoLote(entregaId, fluxoId, etapa), ordem));
   }
 
   aprovar(id: string, motivo?: string): Promise<ExcecaoDetalhe> {
