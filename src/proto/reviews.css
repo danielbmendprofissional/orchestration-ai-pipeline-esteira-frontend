@@ -1,0 +1,35 @@
+/* Reviews: o <style> de prototipo-reviews.html, sob .rv (usa junto o painel.css, sob .pf). */
+@layer components {
+.rv .rvs{width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px}
+.rv .rvs col.c-fatia{width:25%}.rv .rvs col.c-mr{width:232px}.rv .rvs col.c-ac{width:232px}
+.rv .box .rvs th,.rv .box .rvs td{padding:14px 16px;white-space:normal;vertical-align:middle;overflow-wrap:anywhere}
+.rv .box .rvs th{padding-block:10px}
+.rv .rvs tbody tr:last-child td{border-bottom:0}
+.rv .rvs tr.foco td{background:var(--blue-bg)}
+.rv .rvs tr.foco td:first-child{box-shadow:inset 3px 0 0 var(--blue2)}
+.rv .rvs .tt{display:block;font-size:14px}
+.rv .rvs .app{display:block;margin-top:2px}
+.rv .rvs a,.rv .rvs .linkr{color:var(--blue-tx);font-size:13px}
+.rv .rvs .linkr{background:none;border:0;padding:0;cursor:pointer}
+.rv .rvs .linkr:disabled{color:var(--di);cursor:not-allowed}
+.rv .rvs a:hover,.rv .rvs .linkr:not(:disabled):hover{text-decoration:underline}
+.rv .rvs a:focus-visible,.rv .rvs .linkr:focus-visible{outline:2px solid var(--blue-tx);outline-offset:2px;border-radius:4px}
+.rv .mr{display:grid;grid-template-columns:44px 36px max-content;align-items:center;gap:10px;min-height:34px}
+.rv .pv{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.rv .pv .pill{min-width:112px;justify-content:center}
+.rv .ac{display:flex;gap:8px;justify-content:flex-end}
+.rv .ac .btn{width:96px;height:32px;justify-content:center;padding:0}
+.rv .dec,.rv .porque{display:block;text-align:right;margin-top:6px}
+.rv .porque{color:var(--mu);font-size:12px}
+@media (max-width:1180px){
+  .rv .rvs,.rv .rvs tbody,.rv .rvs tr,.rv .rvs td{display:block;width:100%}
+  .rv .rvs thead,.rv .rvs colgroup{display:none}
+  .rv .rvs tr{padding:14px 16px;border-bottom:1px solid var(--ln)}
+  .rv .rvs tbody tr:last-child{border-bottom:0}
+  .rv .box .rvs td{padding:4px 0;border:0}
+  .rv .rvs tr.foco{background:var(--blue-bg);box-shadow:inset 3px 0 0 var(--blue2)}
+  .rv .rvs tr.foco td,.rv .rvs tr.foco td:first-child{background:none;box-shadow:none}
+  .rv .ac{justify-content:flex-start;margin-top:8px}
+  .rv .dec,.rv .porque{text-align:left}
+}
+}

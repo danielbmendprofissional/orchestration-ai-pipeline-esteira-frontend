@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { FeatureFlagsService } from '../../../core/config/feature-flags.service';
 import { FatiasApiService } from '../fatias-api.service';
 import type { FatiaDoPainel, Gaveta, PainelLista } from '../fatias.tipos';
@@ -24,6 +24,7 @@ describe('[P2] FatiasPage: decisões', () => {
   let api: Record<'listar' | 'atualizar' | 'gaveta' | 'hotfixes' | 'abrirReview' | 'aprovar' | 'reprovar', ReturnType<typeof vi.fn>>;
   let fixture: ComponentFixture<FatiasPage>;
   let raiz: HTMLElement;
+  let navegar: ReturnType<typeof vi.spyOn>;
 
   async function montar(flag = true) {
     api = {
@@ -44,6 +45,7 @@ describe('[P2] FatiasPage: decisões', () => {
         { provide: FeatureFlagsService, useValue: { isEnabled: (c: string) => flag && c === 'P2' } },
       ],
     });
+    navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     fixture = TestBed.createComponent(FatiasPage);
     raiz = fixture.nativeElement;
     await estavel();
@@ -81,6 +83,7 @@ describe('[P2] FatiasPage: decisões', () => {
     await estavel();
     expect(api.abrirReview).toHaveBeenCalledWith('a1', 'P2');
     expect(dialogo()).toBeNull();
+    expect(navegar).toHaveBeenCalledWith(['/fatias/reviews'], { queryParams: { fatia: 'P2', aplicacao: 'a1' } });
   });
 
   it('Reprovar abre o diálogo e só chama a API com o comentário; depois fecha', async () => {

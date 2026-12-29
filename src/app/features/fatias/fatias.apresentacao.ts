@@ -203,3 +203,33 @@ export function textoDoProgresso(f: {
   }
   return f.progresso ?? '';
 }
+
+/** CI da MR na tela de Reviews: tom do selo (`.pill`) e texto. */
+export function rotuloDoCi(status: string | null | undefined): { tom: string; texto: string } {
+  switch (status) {
+    case 'success':
+      return { tom: 'ok', texto: 'CI verde' };
+    case 'running':
+    case 'pending':
+    case 'created':
+      return { tom: 'run', texto: 'CI rodando' };
+    case 'failed':
+      return { tom: 'bad', texto: 'CI falhou' };
+    default:
+      return { tom: '', texto: status ? `CI ${status}` : 'Sem CI' };
+  }
+}
+
+/** Estado do preview na tela de Reviews, a partir do estado do review que a API deriva. */
+export function rotuloDoPreview(estado: string | null | undefined): { tom: string; texto: string } {
+  switch (estado) {
+    case 'aberto':
+      return { tom: 'ok', texto: 'Preview pronto' };
+    case 'pedido':
+      return { tom: 'run', texto: 'Preparando' };
+    case 'falhou':
+      return { tom: 'bad', texto: 'Preview falhou' };
+    default:
+      return { tom: '', texto: 'Não pedido' };
+  }
+}

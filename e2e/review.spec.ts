@@ -48,6 +48,7 @@ async function comPainelP2(page: Page, podeDecidir: boolean): Promise<Simulacao>
     progresso: null, emCorrecao: false, formatoAnterior: false, risco: 'medio', status: 'aprovada', statusReconhecido: true,
     repositorios: f.repositorios, specDisponivel: true,
     acoes: permissoes(f), review: sim.estado[f.codigo].review, decisao: sim.estado[f.codigo].decisao,
+    mrs: f.repositorios.map((repositorio, i) => ({ repositorio, iid: 7 + i, link: `${BASE}/${repositorio}/-/merge_requests/${7 + i}`, ci: f.ci })),
   });
   const gaveta = (f: (typeof FATIAS)[number]): Esquemas['GavetaDto'] => ({
     aplicacaoId: APP.id, codigo: f.codigo, titulo: `Titulo ${f.codigo}`, estado: 'em-revisao', progresso: null, emCorrecao: false, formatoAnterior: false,
@@ -113,7 +114,7 @@ const fecharFatia = async (page: Page) => {
 };
 
 test.describe('@P2 Review e aprovação da Fatia', () => {
-  test('MOR abre o review: vê "review pedido" e depois o link', { tag: '@P2' }, async ({ page }) => {
+  test('MOR pede o review na gaveta, cai em Reviews com a Fatia destacada e depois vê o link', { tag: '@P2' }, async ({ page }) => {
     await comSessao(page);
     const sim = await comPainelP2(page, true);
     await page.goto('/fatias');
@@ -121,16 +122,43 @@ test.describe('@P2 Review e aprovação da Fatia', () => {
     await expect(page.getByTestId('fatia-linha')).toHaveCount(3);
     await abrirFatia(page, 'R1');
     await page.getByTestId('acao-abrir-review').click();
-    await expect(page.getByTestId('review-estado')).toHaveText('review pedido…');
+    await expect(page).toHaveURL(/\/fatias\/reviews\?fatia=R1&aplicacao=/);
     expect(sim.decisoes).toEqual([{ codigo: 'R1', rota: 'review', corpo: null }]);
-    await expect(page.getByTestId('acao-abrir-review')).toHaveCount(0);
+    const r1 = page.locator('[data-testid="review-linha"][data-codigo="R1"]');
+    await expect(r1).toHaveClass(/foco/);
+    await expect(r1.getByTestId('preview-estado')).toHaveText('Preparando');
+    await expect(page.getByRole('link', { name: 'Reviews' })).toHaveAttribute('aria-current', 'page');
+    await semViolacoes(page);
 
     // Sem tempo real (T1): o humano usa Atualizar e o executor da P2b já abriu o review.
     sim.estado['R1'].review = { estado: 'aberto', link: LINK_REVIEW };
-    await fecharFatia(page);
-    await page.getByTestId('atualizar').click();
-    await abrirFatia(page, 'R1');
-    await expect(page.getByTestId('review-link')).toHaveAttribute('href', LINK_REVIEW);
+    await page.reload();
+    await expect(r1.getByTestId('preview-estado')).toHaveText('Preview pronto');
+    await expect(r1.getByTestId('preview-link')).toHaveAttribute('href', LINK_REVIEW);
+  });
+
+  test('Reviews: lista com CI e preview, sem rolagem lateral em tela estreita; Aprovar pede confirmação', { tag: '@P2' }, async ({ page }) => {
+    await comSessao(page);
+    const sim = await comPainelP2(page, true);
+    await page.goto('/fatias/reviews');
+
+    await expect(page.getByTestId('review-linha')).toHaveCount(3);
+    const r3 = page.locator('[data-testid="review-linha"][data-codigo="R3"]');
+    await expect(r3.getByTestId('review-aprovar')).toBeDisabled();
+    await expect(r3).toContainText('CI falhou');
+    await semViolacoes(page);
+
+    for (const largura of [1600, 1366, 900]) {
+      await page.setViewportSize({ width: largura, height: 900 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      await page.screenshot({ path: `test-results/reviews-${largura}.png`, fullPage: true });
+    }
+
+    await page.locator('[data-testid="review-linha"][data-codigo="R2"]').getByTestId('review-aprovar').click();
+    await expect(page.getByTestId('aprovar-mr')).toHaveCount(2);
+    await page.getByTestId('aprovar-confirmar').click();
+    await expect(page.getByTestId('aprovar-confirmar')).toHaveCount(0);
+    expect(sim.decisoes).toEqual([{ codigo: 'R2', rota: 'aprovar', corpo: null }]);
   });
 
   test('MOR reprova com comentário obrigatório, contador e axe no diálogo', { tag: '@P2' }, async ({ page }) => {

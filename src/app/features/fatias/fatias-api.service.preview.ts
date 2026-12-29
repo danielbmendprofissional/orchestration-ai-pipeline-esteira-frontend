@@ -115,6 +115,17 @@ function montarFatiasE8(): FatiaDoPainel[] {
   ];
 }
 
+/** Tela de Reviews: as MRs abertas com o CI e a pipeline do review pedido. */
+function comRevisao(f: FatiaDoPainel): FatiaDoPainel {
+  const base = `https://gitlab.exemplo.local/${f.sigla.toLowerCase()}`;
+  const ci = f.acoes?.podeAprovar.motivo === 'ci-nao-verde' ? 'failed' : 'success';
+  return {
+    ...f,
+    mrs: f.repositorios.map((repositorio, i) => ({ repositorio, iid: 7 + i, link: `${base}/${repositorio}/-/merge_requests/${7 + i}`, ci })),
+    ...(f.review?.estado === 'pedido' ? { pipelineDoReview: `${base}/frontend/-/pipelines/501` } : {}),
+  };
+}
+
 /** E8b: Fatias excluídas com limpeza pendente (vencida com issue, dentro do prazo, vencida sem issue). Só entram na leitura grande que a aba Limpeza pendente faz. */
 function linhaE8b(codigo: string, titulo: string, idadeDias: number, vencida: boolean, issueDeLimpeza: IssueDeLimpeza | null): FatiaDoPainel {
   const base = linhaE8(codigo, titulo, true, issueDeLimpeza);
@@ -258,6 +269,8 @@ export class FatiasApiService {
     const termo = filtro.fatia?.toLowerCase();
     const base = NOVAS_ABAS.includes(filtro.aba)
       ? this.fatiasE7b.filter((f) => ABA_DA_LINHA(f) === filtro.aba)
+      : filtro.aba === 'em-revisao'
+        ? this.fatias.filter((f) => f.estado === 'em-revisao').map(comRevisao)
       : filtro.aba === 'todas'
         ? [...this.fatias, ...(filtro.fatia ? [...this.fatiasE7b, ...this.fatiasE8] : []), ...(pedido.tamanho === TAMANHO_DA_LEITURA_DE_LIMPEZA ? this.fatiasE8b : [])]
         : filtro.aba === 'em-entrega'

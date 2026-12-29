@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, ViewEncapsulation, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCircleAlert, lucideList, lucideListChecks, lucideMonitor, lucidePlus, lucideSearch, lucideServer, lucideX } from '@ng-icons/lucide';
+import { lucideCircleAlert, lucideGitBranch, lucideList, lucideListChecks, lucideMonitor, lucidePlus, lucideSearch, lucideServer, lucideX } from '@ng-icons/lucide';
 import { FeatureFlagsService } from '../../../core/config/feature-flags.service';
 import { DesligarGavetaComponent } from '../../entregas/components/desligar-gaveta.component';
 import { AtualizarFatiasComponent } from '../components/atualizar-fatias.component';
@@ -49,6 +49,7 @@ const INTERVALO_DE_RELEITURA_MS = 60_000;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     NgIcon,
+    RouterLink,
     FatiaOperacoesComponent,
     AtualizarFatiasComponent,
     FatiaGavetaComponent,
@@ -64,7 +65,7 @@ const INTERVALO_DE_RELEITURA_MS = 60_000;
     ExcluirGavetaComponent,
     DesligarGavetaComponent,
   ],
-  providers: [provideIcons({ lucideCircleAlert, lucideList, lucideListChecks, lucideMonitor, lucidePlus, lucideSearch, lucideServer, lucideX })],
+  providers: [provideIcons({ lucideCircleAlert, lucideGitBranch, lucideList, lucideListChecks, lucideMonitor, lucidePlus, lucideSearch, lucideServer, lucideX })],
   template: `
     <div class="crumb"><ng-icon name="lucideList" size="16" aria-hidden="true" />Painel de Fatias</div>
     <div class="topo">
@@ -219,6 +220,11 @@ const INTERVALO_DE_RELEITURA_MS = 60_000;
       (tentarDeNovo)="abrirGaveta(fatiaAberta()!)"
     >
       @if (fatiaAberta(); as f) {
+        @if (f.estado === 'em-revisao' && dominio.acoesLigadas()) {
+          <a class="linkr mb-3" data-testid="ver-em-reviews" routerLink="/fatias/reviews" [queryParams]="parametrosDoReview(f)">
+            <ng-icon name="lucideGitBranch" size="14" aria-hidden="true" />Ver em Reviews
+          </a>
+        }
         <est-fatia-operacoes
           [fatia]="f"
           [acoes]="acoesDaAberta()"
@@ -312,6 +318,7 @@ export class FatiasPage implements OnInit {
     const c = this.dominio.contagemDasAbas?.();
     if (aba === 'limpeza') return this.dominio.contagemLimpeza();
     if (aba === 'aguardando') return this.dominio.contagemAguardando() ?? (c ? Number(c.aguardando) : null);
+    if (aba === 'em-revisao') return null; // é a tela de Reviews, não uma aba daqui
     return c ? Number((aba === 'em-entrega' ? c.emEntrega : c[aba]) ?? 0) : null;
   }
   /** Aplicações escolhidas há pouco, só nesta sessão da página (nada no navegador). */
@@ -362,10 +369,19 @@ export class FatiasPage implements OnInit {
     if (pedido.tipo === 'abrirReview') {
       const r = await this.dominio.abrirReview(pedido.fatia);
       if (!r.ok) this.avisar(r.mensagem ?? 'Não foi possível pedir o review.');
+      else {
+        // o acompanhamento do preview é na tela de Reviews, com a Fatia destacada
+        this.fecharGaveta();
+        void this.roteador.navigate(['/fatias/reviews'], { queryParams: this.parametrosDoReview(pedido.fatia) });
+      }
       return;
     }
     this.erroDoDialogo.set(null);
     this.dialogo.set(pedido.tipo);
+  }
+
+  protected parametrosDoReview(f: FatiaDoPainel): { fatia: string; aplicacao: string } {
+    return { fatia: f.codigo, aplicacao: f.aplicacaoId };
   }
 
   protected readonly avisoDaGaveta = signal<AvisoDaGaveta | null>(null);

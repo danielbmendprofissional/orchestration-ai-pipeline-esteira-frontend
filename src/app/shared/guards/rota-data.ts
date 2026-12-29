@@ -4,7 +4,7 @@
  */
 export interface RotaData {
   /** Presente = a rota aparece no menu. */
-  menu?: { rotulo: string; icone: string };
+  menu?: { rotulo: string; icone: string; filho?: boolean };
   /** Perfis (de `realm_access.roles`, via `/usuarios/me`) que podem abrir a rota; ausente ou vazio = qualquer usuário logado. */
   perfis?: string[];
   /** Código da Fatia (`A1`): com o flag `Features:<código>` desligado a rota não existe e o item some do menu. */

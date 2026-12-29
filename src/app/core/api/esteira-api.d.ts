@@ -8412,6 +8412,8 @@ export interface components {
             contract?: boolean;
             exclusao?: null | components["schemas"]["ExclusaoDaFatiaDto"];
             aviso?: string;
+            mrs?: components["schemas"]["MrEmRevisaoDto"][];
+            pipelineDoReview?: string;
         };
         FatiaExcluidaDto: {
             codigoFatia: string;
@@ -8711,6 +8713,13 @@ export interface components {
             branch: string;
             link: null | string;
             statusPipeline: null | string;
+        };
+        MrEmRevisaoDto: {
+            repositorio: string;
+            /** Format: int64 */
+            iid: number;
+            link: null | string;
+            ci: null | string;
         };
         MudancaDto: {
             campo: string;

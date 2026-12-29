@@ -448,6 +448,13 @@ export class FatiasService {
     return this.carregar();
   }
 
+  /** A tela de Reviews: a lista `em-revisao`, já filtrada pelas Aplicações da URL, numa carga só. */
+  mostrarReviews(aplicacoes: string[], tamanho: number): Promise<void> {
+    this.filtro$.set(aplicacoes.length ? { aplicacoes: [...aplicacoes] } : {});
+    this.tamanho$.set(tamanho);
+    return this.selecionarAba('em-revisao');
+  }
+
   irParaPagina(pagina: number): Promise<void> {
     this.pagina$.set(Math.max(1, Math.trunc(pagina)));
     return this.carregar();

@@ -32,6 +32,7 @@ import type { ItemMenu } from './menu';
               [attr.aria-current]="ativo() === item.caminho ? 'page' : null"
               [title]="item.rotulo"
               class="ni max-rail:mx-auto"
+              [class.filho]="item.filho"
             >
               <ng-icon [name]="item.icone" size="16" aria-hidden="true" />
               <span class="sr-only rail:not-sr-only">{{ item.rotulo }}</span>

@@ -5,6 +5,8 @@ export interface ItemMenu {
   rotulo: string;
   icone: string;
   caminho: string;
+  /** Submenu: aparece recuado abaixo do item anterior. */
+  filho?: boolean;
 }
 
 /**

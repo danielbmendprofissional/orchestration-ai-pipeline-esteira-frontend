@@ -48,6 +48,15 @@ export const routes: Routes = [
         loadComponent: () => import('./features/fatias/pages/fatias.page').then((m) => m.FatiasPage),
       },
       {
+        // Submenu do Painel: as Fatias Em revisão. Sem as ações (P2) não há review, então a rota nem casa.
+        path: 'fatias/reviews',
+        canMatch: [featureGuard],
+        title: 'Reviews — Esteira',
+        canActivate: [podeVerGuard],
+        data: { menu: { rotulo: 'Reviews', icone: 'lucideGitBranch', filho: true }, feature: 'P1', requer: 'P2', featurePapel: 'A1b' } satisfies RotaData,
+        loadComponent: () => import('./features/fatias/pages/reviews.page').then((m) => m.ReviewsPage),
+      },
+      {
         // Atrás do flag Features:E1c, e só com a E1b (a linha abre a Entrega): sem as duas, a rota nem casa nem há item de menu.
         path: 'entregas',
         canMatch: [featureGuard],
