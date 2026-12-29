@@ -2,12 +2,12 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideArrowLeft, lucideChevronRight, lucideShieldCheck, lucideTriangleAlert } from '@ng-icons/lucide';
+import { lucideArrowLeft, lucideChevronRight, lucideCode, lucideServer, lucideShieldCheck, lucideTriangleAlert } from '@ng-icons/lucide';
 import { SEVERIDADES, classeDaSeveridade, custoEmDolar, resumoDaContagem, rotuloDaSeveridade, rotuloDoVeredito } from '../analises.apresentacao';
 import type { Achado, AnaliseDaEtapa, EstadoDasAnalises, PedidoDoAchado, SeveridadeDoAchado } from '../analises.tipos';
 import { CLASSES_DO_TOM } from '../entregas.apresentacao';
 
-const BOTAO = 'inline-flex h-8 items-center rounded-md border border-line-strong bg-surface-2 px-3 text-2xs font-semibold text-fg shadow-edge hover:bg-surface-3 focus-visible:border-brand-hover focus-visible:shadow-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50';
+const BOTAO = 'btn g sm';
 
 /**
  * Aba Análises do painel da Etapa (E2): "Do Artefato" e "Do Deploy" (por Destino), e a lista paginada de Achados de uma
@@ -18,13 +18,13 @@ const BOTAO = 'inline-flex h-8 items-center rounded-md border border-line-strong
   selector: 'est-analises-aba',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgIcon, NgTemplateOutlet, RouterLink],
-  providers: [provideIcons({ lucideArrowLeft, lucideChevronRight, lucideShieldCheck, lucideTriangleAlert })],
+  providers: [provideIcons({ lucideArrowLeft, lucideChevronRight, lucideCode, lucideServer, lucideShieldCheck, lucideTriangleAlert })],
   template: `
     @let e = estado();
     @if (e.erro) {
-      <div data-testid="erro" role="alert" class="mt-4 rounded-lg border border-bad-line bg-bad-soft p-4">
-        <p class="flex items-center gap-2 text-sm font-semibold text-bad-fg"><ng-icon name="lucideTriangleAlert" size="16" aria-hidden="true" />Não foi possível carregar as Análises</p>
-        <button type="button" data-testid="tentar-de-novo" class="mt-3" [class]="botao" (click)="tentarDeNovo.emit()">Tentar de novo</button>
+      <div data-testid="erro" role="alert" class="faixa bad mt-4">
+        <ng-icon name="lucideTriangleAlert" class="i" aria-hidden="true" /><div><b>Não foi possível carregar as Análises</b></div>
+        <button type="button" data-testid="tentar-de-novo" class="ml-auto" [class]="botao" (click)="tentarDeNovo.emit()">Tentar de novo</button>
       </div>
     } @else if (e.carregando) {
       <p data-testid="carregando" role="status" class="mt-4 text-sm text-fg-muted">Carregando as Análises…</p>
@@ -44,9 +44,9 @@ const BOTAO = 'inline-flex h-8 items-center rounded-md border border-line-strong
         </div>
 
         @if (e.achadosErro) {
-          <div data-testid="achados-erro" role="alert" class="mt-3 rounded-lg border border-bad-line bg-bad-soft p-4">
-            <p class="flex items-center gap-2 text-sm font-semibold text-bad-fg"><ng-icon name="lucideTriangleAlert" size="16" aria-hidden="true" />Não foi possível carregar os Achados</p>
-            <button type="button" data-testid="achados-tentar-de-novo" class="mt-3" [class]="botao" (click)="tentarAchadosDeNovo.emit()">Tentar de novo</button>
+          <div data-testid="achados-erro" role="alert" class="faixa bad mt-3">
+            <ng-icon name="lucideTriangleAlert" class="i" aria-hidden="true" /><div><b>Não foi possível carregar os Achados</b></div>
+            <button type="button" data-testid="achados-tentar-de-novo" class="ml-auto" [class]="botao" (click)="tentarAchadosDeNovo.emit()">Tentar de novo</button>
           </div>
         } @else if (e.achadosCarregando && !e.achados) {
           <p data-testid="achados-carregando" role="status" class="mt-3 text-sm text-fg-muted">Carregando os Achados…</p>
@@ -54,7 +54,7 @@ const BOTAO = 'inline-flex h-8 items-center rounded-md border border-line-strong
           @if (p.itens.length === 0) {
             <p data-testid="achados-vazio" class="mt-3 text-sm text-fg-muted">Nenhum Achado{{ e.severidade ? ' com essa severidade' : ' nesta Análise' }}.</p>
           } @else {
-            <ul class="mt-3 flex flex-col divide-y divide-line rounded-lg border border-line" [attr.aria-busy]="e.achadosCarregando">
+            <ul class="box mt-3 divide-y divide-line" [attr.aria-busy]="e.achadosCarregando">
               @for (a of p.itens; track $index) {
                 <li data-testid="achado" class="min-w-0 p-3">
                   <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -92,30 +92,30 @@ const BOTAO = 'inline-flex h-8 items-center rounded-md border border-line-strong
         }
       </div>
     } @else {
-      <div class="mt-4 grid gap-4 md:grid-cols-2">
-        <section data-testid="coluna-artefato" aria-labelledby="col-artefato">
-          <h4 id="col-artefato" class="text-2xs font-semibold uppercase tracking-wide text-fg-muted">Do Artefato</h4>
+      <div class="cols mt-4">
+        <section data-testid="coluna-artefato" class="box" aria-labelledby="col-artefato">
+          <h3 id="col-artefato"><ng-icon name="lucideCode" class="i" aria-hidden="true" />Do Artefato <small>roda uma vez</small></h3>
           @if (e.doArtefato.length) {
-            <ul class="mt-2 flex flex-col gap-2">
+            <ul>
               @for (a of e.doArtefato; track a.id) {
                 <ng-container [ngTemplateOutlet]="linha" [ngTemplateOutletContext]="{ $implicit: a }" />
               }
             </ul>
           } @else {
-            <p class="mt-2 text-sm text-fg-muted">Sem Análises do Artefato.</p>
+            <p class="txt px-4 py-3">Sem Análises do Artefato.</p>
           }
         </section>
-        <section data-testid="coluna-deploy" aria-labelledby="col-deploy">
-          <h4 id="col-deploy" class="text-2xs font-semibold uppercase tracking-wide text-fg-muted">Do Deploy</h4>
+        <section data-testid="coluna-deploy" class="box" aria-labelledby="col-deploy">
+          <h3 id="col-deploy"><ng-icon name="lucideServer" class="i" aria-hidden="true" />Do Deploy <small>por Destino</small></h3>
           @for (d of e.doDeploy; track d.destino) {
-            <h5 class="mt-2 font-mono text-2xs text-fg-2">{{ d.destino || 'Sem Destino' }}</h5>
-            <ul class="mt-1 flex flex-col gap-2">
+            <h4 class="destino">{{ d.destino || 'Sem Destino' }}</h4>
+            <ul>
               @for (a of d.analises; track a.id) {
                 <ng-container [ngTemplateOutlet]="linha" [ngTemplateOutletContext]="{ $implicit: a }" />
               }
             </ul>
           } @empty {
-            <p class="mt-2 text-sm text-fg-muted">Sem Análises do Deploy.</p>
+            <p class="txt px-4 py-3">Sem Análises do Deploy.</p>
           }
         </section>
       </div>
@@ -123,19 +123,13 @@ const BOTAO = 'inline-flex h-8 items-center rounded-md border border-line-strong
 
     <ng-template #linha let-a>
       <li data-testid="analise">
-        <button
-          type="button"
-          class="flex w-full min-w-0 items-center gap-3 rounded-lg border border-line bg-surface-2 px-3 py-2 text-left shadow-edge hover:bg-surface-3 focus-visible:border-brand-hover focus-visible:shadow-focus focus-visible:outline-none"
-          (click)="abrirAchados.emit(a.id)"
-        >
-          <span class="flex min-w-0 flex-1 flex-col">
-            <span class="break-words font-mono text-sm text-fg [overflow-wrap:anywhere]">{{ a.fonte }}</span>
-            <span class="text-2xs text-fg-muted">
-              {{ resumo(a) }}@if (a.tipo === 'agente' && a.custoUsd !== null) { · custo {{ custo(a.custoUsd) }} }
-            </span>
+        <button type="button" class="linha" (click)="abrirAchados.emit(a.id)">
+          <span class="rot mono shrink-0 whitespace-nowrap">{{ a.fonte }}</span>
+          <span class="val">
+            <span>{{ resumo(a) }}@if (a.tipo === 'agente' && a.custoUsd !== null) { · custo {{ custo(a.custoUsd) }} }</span>
+            <span class="inline-flex shrink-0 rounded-full border px-2 py-0.5 text-2xs font-semibold" [class]="veredito(a).classe">{{ veredito(a).texto }}</span>
+            <ng-icon name="lucideChevronRight" class="i" aria-hidden="true" />
           </span>
-          <span class="inline-flex shrink-0 rounded-full border px-2 py-0.5 text-2xs font-semibold" [class]="veredito(a).classe">{{ veredito(a).texto }}</span>
-          <ng-icon name="lucideChevronRight" size="14" class="shrink-0 text-fg-muted" aria-hidden="true" />
         </button>
       </li>
     </ng-template>

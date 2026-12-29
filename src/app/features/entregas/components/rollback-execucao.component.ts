@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCheck, lucideCircleCheck, lucideCircleDashed, lucideCircleX, lucideClock, lucideLoaderCircle, lucideRocket, lucideSend, lucideUndo2, lucideX } from '@ng-icons/lucide';
+import { lucideCheck, lucideCircleCheck, lucideCircleDashed, lucideCircleX, lucideClock, lucideExternalLink, lucideLoaderCircle, lucideRocket, lucideSend, lucideUndo2, lucideX } from '@ng-icons/lucide';
+import { urlSegura } from '../entregas.apresentacao';
 import type { EntregaFluxo } from '../entregas.tipos';
 
 type Passo = 'feito' | 'atual' | 'falhou' | 'depois';
@@ -16,7 +17,7 @@ const CARTAO: Record<Passo, { cartao: string; stat: string; texto: string; icone
   selector: 'est-rollback-execucao',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgIcon],
-  providers: [provideIcons({ lucideCheck, lucideCircleCheck, lucideCircleDashed, lucideCircleX, lucideClock, lucideLoaderCircle, lucideRocket, lucideSend, lucideUndo2, lucideX })],
+  providers: [provideIcons({ lucideCheck, lucideCircleCheck, lucideCircleDashed, lucideCircleX, lucideClock, lucideExternalLink, lucideLoaderCircle, lucideRocket, lucideSend, lucideUndo2, lucideX })],
   template: `
     @if (fluxo().rollback; as r) {
       <section class="panel" data-testid="rollback-execucao" [attr.aria-label]="'Rollback de ' + fluxo().projeto.nome">
@@ -38,6 +39,9 @@ const CARTAO: Record<Passo, { cartao: string; stat: string; texto: string; icone
           <div class="linha"><span class="rot">Pedido por</span><span class="val">{{ r.por }}</span></div>
           <div class="linha"><span class="rot">Motivo</span><span class="val">{{ r.motivo }}</span></div>
           @if (r.contractIgnorado) { <div class="linha"><span class="rot">Migração contract</span><span class="val">ignorada pelo MOR</span></div> }
+          @if (link(); as url) {
+            <div class="linha"><span class="rot">Pipeline</span><span class="val"><a data-testid="pipeline-do-rollback" [href]="url" target="_blank" rel="noopener noreferrer" class="link-aud" style="margin:0">Abrir no GitLab<ng-icon name="lucideExternalLink" class="i" aria-hidden="true" /><span class="sr-only"> (abre em nova aba)</span></a></span></div>
+          }
         </div>
       </section>
     }
@@ -45,6 +49,10 @@ const CARTAO: Record<Passo, { cartao: string; stat: string; texto: string; icone
 })
 export class RollbackExecucaoComponent {
   readonly fluxo = input.required<EntregaFluxo>();
+  protected readonly link = computed(() => {
+    const url = this.fluxo().rollback?.pipelineUrl ?? null;
+    return urlSegura(url) ? url : null;
+  });
   protected readonly passos = computed(() => {
     const estado = this.fluxo().rollback?.estado;
     const situacoes: Passo[] =

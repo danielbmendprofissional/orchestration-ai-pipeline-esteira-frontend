@@ -28,7 +28,7 @@ describe('[E4c] SubstituirGavetaComponent', () => {
     await montar({ ocupadoPor: '<b>x</b> Entrega 41' });
     const alvo = q('substituir-alvo');
     expect(alvo.textContent).toContain('<b>x</b> Entrega 41');
-    expect(alvo.querySelector('b')).toBeNull();
+    expect(Array.from(alvo.querySelectorAll('b'), (b) => b.textContent)).not.toContain('x');
   });
 
   it('confirmar desativado sem motivo (vazio ou só espaços)', async () => {

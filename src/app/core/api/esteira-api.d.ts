@@ -8940,6 +8940,7 @@ export interface components {
             motivo: string;
             por: string;
             contractIgnorado: boolean;
+            pipelineUrl?: null | string;
         };
         RollbackRequest: {
             motivo?: null | string;

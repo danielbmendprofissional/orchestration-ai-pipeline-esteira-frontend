@@ -6,8 +6,8 @@ import { LIMITE_DO_TEXTO_DA_NOTA } from '../notas.service';
 import { MOTIVO_DAS_NOTAS_SEM_PERMISSAO, TEXTO_DE_ESPERA_DAS_NOTAS, agruparPorMudanca, urlHttps } from '../notas.apresentacao';
 import type { VisaoDasNotas } from '../notas.tipos';
 
-const BOTAO = 'inline-flex h-8 items-center gap-1.5 rounded-md border border-line-strong bg-surface-1 px-3 text-2xs font-semibold text-fg shadow-edge hover:bg-surface-3 focus-visible:border-brand-hover focus-visible:shadow-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50';
-const BOTAO_PRIMARIO = 'inline-flex h-8 items-center gap-1.5 rounded-md bg-brand px-3 text-2xs font-semibold text-brand-ink shadow-edge hover:bg-brand-hover focus-visible:shadow-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50';
+const BOTAO = 'btn g sm';
+const BOTAO_PRIMARIO = 'btn p sm';
 
 let contadorDeNotas = 0;
 
@@ -21,9 +21,9 @@ let contadorDeNotas = 0;
   imports: [DatePipe, NgIcon],
   providers: [provideIcons({ lucideExternalLink, lucideFileText, lucidePencil, lucideRotateCcw, lucideSparkles, lucideTriangleAlert })],
   template: `
-    <section class="mt-4 rounded-lg border border-line bg-surface-2 p-4 shadow-edge" [attr.aria-labelledby]="tituloId" data-testid="notas-de-entrega">
-      <h4 [id]="tituloId"class="flex items-center gap-2 text-2xs font-semibold uppercase tracking-wide text-fg-muted">
-        <ng-icon name="lucideFileText" size="14" aria-hidden="true" />Notas de entrega
+    <section [attr.aria-labelledby]="tituloId" data-testid="notas-de-entrega">
+      <h4 [id]="tituloId" class="sub">
+        <ng-icon name="lucideFileText" class="i" aria-hidden="true" />Notas de entrega
       </h4>
 
       <p data-testid="notas-status" aria-live="polite" role="status" class="mt-2 text-2xs text-fg-muted">{{ visao().ocupado ? 'Aguarde, processando…' : '' }}</p>
@@ -62,9 +62,11 @@ let contadorDeNotas = 0;
           @if (!d.notas.length) {
             <p class="mt-2 text-sm text-fg-muted">Este Fluxo não tem Notas.</p>
           }
-          <ul class="mt-2 flex flex-col gap-3">
+          <ul class="notas">
             @for (n of d.notas; track n.codigoFatia) {
-              <li data-testid="nota" class="rounded-lg border border-line bg-surface-1 p-3">
+              <li data-testid="nota" class="nota">
+                <span class="ib verde" aria-hidden="true"><ng-icon name="lucideFileText" class="i" /></span>
+                <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <h5 class="text-sm font-semibold text-fg [overflow-wrap:anywhere]">
                     <span class="font-mono text-2xs text-fg-muted">{{ n.codigoFatia }}</span>
@@ -127,6 +129,7 @@ let contadorDeNotas = 0;
                     </div>
                   }
                 }
+                </div>
               </li>
             }
           </ul>

@@ -11,9 +11,9 @@ import type { BackupDaEntrega } from '../backups.tipos';
   imports: [DatePipe, NgIcon],
   providers: [provideIcons({ lucideTriangleAlert })],
   template: `
-    <section data-testid="backups" aria-labelledby="t-backups" class="rounded-xl border border-line bg-surface-1 p-5 shadow-edge">
-      <h2 id="t-backups" class="text-base font-semibold text-fg">Backups antes de publicar</h2>
-      <p class="mt-1 text-sm text-fg-muted">O restore é manual e feito pelo MOR: informe a ele o nome do backup.</p>
+    <section data-testid="backups" aria-labelledby="t-backups" class="panel">
+      <div class="ph"><h2 id="t-backups">Backups antes de publicar</h2></div>
+      <p class="txt">O restore é manual e feito pelo MOR: informe a ele o nome do backup.</p>
       @if (erro(); as mensagem) {
         <div data-testid="backups-erro" role="alert" class="mt-3 rounded-md border border-bad-line bg-bad-soft p-3">
           <p class="flex items-center gap-2 text-sm text-bad-fg">
@@ -30,11 +30,11 @@ import type { BackupDaEntrega } from '../backups.tipos';
         <p data-testid="backups-carregando" role="status" class="mt-3 text-sm text-fg-muted">Carregando os backups…</p>
       } @else if (itens(); as lista) {
         @if (lista.length) {
-          <ul class="mt-3 divide-y divide-line border-t border-line">
+          <ul class="box mt-3">
             @for (b of lista; track $index) {
-              <li data-testid="backup" class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-2.5">
-                <span class="min-w-0 font-mono text-sm text-fg [overflow-wrap:anywhere]">{{ b.nome }}</span>
-                <span class="flex flex-wrap gap-x-4 text-2xs text-fg-muted">
+              <li data-testid="backup" class="linha flex-wrap">
+                <span class="rot mono min-w-0 [overflow-wrap:anywhere]">{{ b.nome }}</span>
+                <span class="val">
                   <span><span class="sr-only">Projeto: </span>{{ b.projeto }}</span>
                   <span><span class="sr-only">Versão: </span>{{ b.versao ?? 'sem versão' }}</span>
                   <span><span class="sr-only">Feito em: </span><time class="tabular-nums" [attr.datetime]="b.feitoEm">{{ b.feitoEm | date: 'dd/MM/yyyy HH:mm' }}</time></span>
