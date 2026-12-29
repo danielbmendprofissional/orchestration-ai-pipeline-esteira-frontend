@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import type { EstadoDasAnalises } from '../analises.tipos';
 import type { EntregaEtapa, EntregaFluxo } from '../entregas.tipos';
 import { ICONES_DO_SHELL } from '../../../layout/icones';
@@ -8,11 +9,12 @@ const base: EntregaEtapa = { etapa: 'hml', estado: 'bloqueada', codigoFalha: nul
 const fluxo: EntregaFluxo = { id: 'f1', projeto: { id: 'p1', nome: 'valuto-api' }, tipoMudanca: 'feature', sha: 'abc1234', fatias: [], etapas: [base] };
 const estado = (over: Partial<EstadoDasAnalises> = {}): EstadoDasAnalises => ({
   gate: { momento: 'gate', decisao: 'bloqueado', motivo: 'gate.politica-violada', contagem: { critica: 2, alta: 1, media: 4, baixa: 7 }, decididaEm: '2026-11-28T09:30:00Z' },
-  doArtefato: [], doDeploy: [], carregando: false, erro: false, vazio: false,
+  liberados: [], doArtefato: [], doDeploy: [], carregando: false, erro: false, vazio: false,
   analiseAberta: null, severidade: undefined, achados: null, achadosCarregando: false, achadosErro: false, ...over,
 });
 
 describe('[E2] EtapaPainelComponent (Análises)', () => {
+  beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([])] }));
   const montar = (analises: EstadoDasAnalises | null, etapa: Partial<EntregaEtapa> = {}) => {
     const fixture = TestBed.createComponent(EtapaPainelComponent);
     fixture.componentRef.setInput('etapa', { ...base, ...etapa });
@@ -53,6 +55,18 @@ describe('[E2] EtapaPainelComponent (Análises)', () => {
     expect(gate).toContain('Gate de segurança');
     expect(gate).toContain('Bloqueou: 2 críticas · 1 alta');
     expect(gate).toContain('28/11/2026');
+  });
+
+  it('o que passou por Exceção aparece na Visão geral com o link até ela', () => {
+    const fx = montar(estado({ liberados: [{ excecaoId: 'x1', severidade: 'media', titulo: 'postMessage sem origem', achados: 2 }] }));
+    const linha = q(fx, 'liberado')!;
+    expect(linha.textContent).toContain('postMessage sem origem');
+    expect(linha.textContent).toContain('2 achados');
+    expect(linha.querySelector('a')!.getAttribute('href')).toBe('/excecoes/x1');
+  });
+
+  it('sem nada liberado, não há o aviso', () => {
+    expect(q(montar(estado()), 'liberados')).toBeNull();
   });
 
   it('cartão de severidade leva para as Análises', () => {

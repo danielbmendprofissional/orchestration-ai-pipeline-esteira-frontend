@@ -124,7 +124,7 @@ const BOTAO = 'btn g sm';
     <ng-template #linha let-a>
       <li data-testid="analise">
         <button type="button" class="linha" (click)="abrirAchados.emit(a.id)">
-          <span class="rot shrink-0 whitespace-nowrap"><ng-icon [name]="fonte(a.fonte).icone" class="i" aria-hidden="true" />{{ fonte(a.fonte).nome }}</span>
+          <span class="rot shrink-0 whitespace-nowrap"><ng-icon [name]="fonte(a.fonte).icone" class="i" aria-hidden="true" />{{ fonte(a.fonte).nome }}@if (a.herdadaDe) { <span data-testid="herdada" class="pill ml-2" title="A promoção não roda esta ferramenta: vale o que ela achou no QA, no mesmo commit.">do QA</span> }</span>
           <span class="val">
             <span>{{ resumo(a) }}@if (a.tipo === 'agente' && a.custoUsd !== null) { · custo {{ custo(a.custoUsd) }} }</span>
             <span class="inline-flex shrink-0 rounded-full border px-2 py-0.5 text-2xs font-semibold" [class]="veredito(a).classe">{{ veredito(a).texto }}</span>

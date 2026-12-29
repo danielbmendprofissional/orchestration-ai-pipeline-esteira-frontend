@@ -7926,10 +7926,12 @@ export interface components {
             /** Format: date-time */
             recebidaEm: string;
             contagem: components["schemas"]["ContagemDaAnaliseDto"];
+            herdadaDe?: null | string;
         };
         AnalisesDaEtapaDto: {
             gate: null | components["schemas"]["DecisaoDaEtapaDto"];
             analises: components["schemas"]["AnaliseDaEtapaDto"][];
+            liberados: components["schemas"]["LiberadoDto"][];
         };
         AplicacaoDetalheDto: {
             /** Format: uuid */
@@ -8339,6 +8341,7 @@ export interface components {
             ordenadoPor?: null | string;
             motivo?: null | string;
             validaAte?: null | string;
+            ambientes?: null | string[];
         };
         ExcluirFatiaRequest: {
             motivo?: null | string;
@@ -8659,6 +8662,14 @@ export interface components {
             /** Format: int32 */
             prazoDias?: number;
             pipelineUrl?: string;
+        };
+        LiberadoDto: {
+            /** Format: uuid */
+            excecaoId: string;
+            severidade: string;
+            titulo: string;
+            /** Format: int32 */
+            achados: number;
         };
         LiberarDepoisRequest: {
             motivoAutoaprovacao?: null | string;

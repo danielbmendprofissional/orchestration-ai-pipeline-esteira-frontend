@@ -9,7 +9,7 @@ const analise = (id: string, fonte: string, over: Partial<AnaliseDaEtapa> = {}):
 const achado = (over: Partial<Achado> = {}): Achado => ({ severidade: 'critica', titulo: 'SQL injection', regraId: 'CWE-89', arquivo: 'src/a.cs', linha: 42, descricao: 'concatenação de entrada', chaveDoTipo: 'opengrep:CWE-89', coberto: false, ...over });
 const pagina = (itens: Achado[], over: Record<string, number> = {}) => ({ itens, total: itens.length, totalPaginas: 1, pagina: 1, tamanho: 20, ...over });
 const base: EstadoDasAnalises = {
-  gate: null, doArtefato: [], doDeploy: [], carregando: false, erro: false, vazio: false,
+  gate: null, liberados: [], doArtefato: [], doDeploy: [], carregando: false, erro: false, vazio: false,
   analiseAberta: null, severidade: undefined, achados: null, achadosCarregando: false, achadosErro: false,
 };
 

@@ -1,9 +1,10 @@
+import { RouterLink } from '@angular/router';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideBan, lucideBug, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideExternalLink, lucideFlag, lucideLoaderCircle, lucideRocket, lucideRotateCcw, lucideShieldCheck, lucideTriangleAlert, lucideUserCheck, lucideX, lucideBot, lucideBox, lucideFastForward, lucideFilePlus, lucideFlaskConical, lucideLayers, lucideList, lucideMonitor } from '@ng-icons/lucide';
 import { HlmTabsImports } from '@spartan-ng/helm/tabs';
-import { CARTOES_DE_SEVERIDADE, fonteDaAnalise, legendaDoCartao, resumoDaContagem, rotuloDoVeredito, textoDoGate } from '../analises.apresentacao';
+import { CARTOES_DE_SEVERIDADE, fonteDaAnalise, legendaDoCartao, resumoDaContagem, rotuloDoVeredito, textoDoGate, classeDaSeveridade, rotuloDaSeveridade } from '../analises.apresentacao';
 import type { EstadoDasAnalises, PedidoDoAchado, SeveridadeDoAchado } from '../analises.tipos';
 import { ICONE_DA_ETAPA, MOTIVO_DO_REEXECUTAR_DESATIVADO, MOTIVO_MINIMO_DA_APROVACAO, falhaTraduzida, motivoDoBotaoDesativado, estadoDoFlagPorAmbiente, nomeDaEtapa, rotuloDaEtapa, rotuloDoDeploy, urlSegura, type TomDoEstado } from '../entregas.apresentacao';
 import type { Entrega, EntregaEtapa, EntregaFluxo } from '../entregas.tipos';
@@ -20,7 +21,7 @@ const PILL_DO_TOM: Record<TomDoEstado, string> = { neutro: '', azul: 'blue', amb
 @Component({
   selector: 'est-etapa-painel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, NgIcon, NgTemplateOutlet, HlmTabsImports, EstadoPillComponent, AnalisesAbaComponent],
+  imports: [RouterLink, DatePipe, NgIcon, NgTemplateOutlet, HlmTabsImports, EstadoPillComponent, AnalisesAbaComponent],
   providers: [provideIcons({ lucideBug, lucideTriangleAlert, lucideBan, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideExternalLink, lucideFlag, lucideLoaderCircle, lucideRocket, lucideRotateCcw, lucideShieldCheck, lucideUserCheck, lucideX, lucideBot, lucideBox, lucideFastForward, lucideFilePlus, lucideFlaskConical, lucideLayers, lucideList, lucideMonitor })],
   template: `
     <section class="panel" id="detalhe" [attr.aria-label]="'Etapa ' + nome()" data-testid="etapa-painel">
@@ -49,6 +50,20 @@ const PILL_DO_TOM: Record<TomDoEstado, string> = { neutro: '', azul: 'blue', amb
                   </button>
                 }
               </div>
+            }
+            @if (a.liberados.length) {
+              <section data-testid="liberados" class="box" style="margin-top:12px" aria-labelledby="col-liberados">
+                <h3 id="col-liberados"><ng-icon name="lucideShieldCheck" class="i" aria-hidden="true" />Liberado por Exceção <small>não conta para o bloqueio</small></h3>
+                <ul class="divide-y divide-line">
+                  @for (l of a.liberados; track l.excecaoId + l.titulo) {
+                    <li data-testid="liberado" class="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2.5 text-sm">
+                      <span class="text-2xs font-semibold uppercase tracking-wide" [class]="classeSev(l.severidade)">{{ rotuloSev(l.severidade) }}</span>
+                      <span class="min-w-0 flex-1 text-fg [overflow-wrap:anywhere]">{{ l.titulo }}@if (+l.achados > 1) { <span class="text-fg-muted"> · {{ l.achados }} achados</span> }</span>
+                      <a [routerLink]="['/excecoes', l.excecaoId]" class="text-2xs text-brand-fg underline underline-offset-4 hover:text-fg focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-fg">ver a exceção</a>
+                    </li>
+                  }
+                </ul>
+              </section>
             }
             <ng-container [ngTemplateOutlet]="detalhes" />
           </div>
@@ -204,6 +219,8 @@ export class EtapaPainelComponent {
   protected readonly icone = computed(() => ICONE_DA_ETAPA[this.etapa().etapa] ?? 'lucideList');
   protected pill = (tom: TomDoEstado): string => PILL_DO_TOM[tom];
   /** Estado das Análises; `null` com `Features:E2` desligada ou na Etapa sem Análise (sem abas). */
+  protected readonly classeSev = classeDaSeveridade;
+  protected readonly rotuloSev = rotuloDaSeveridade;
   readonly analises = input<EstadoDasAnalises | null>(null);
   /** `Features:E2b` ligada e a pessoa pode pedir Exceção / aceitar o lote nesta Aplicação. */
   readonly podePedirExcecao = input(false);

@@ -4,7 +4,7 @@ import { FeatureFlagsService } from '../../core/config/feature-flags.service';
 import type { Pagina } from '../../core/http/paginacao';
 import { TempoRealService } from '../../core/tempo-real/tempo-real.service';
 import { AnalisesApiService } from './analises-api.service';
-import type { Achado, AnaliseDaEtapa, AnalisesDoDestino, DecisaoDaEtapa, SeveridadeDoAchado } from './analises.tipos';
+import type { Achado, AnaliseDaEtapa, AnalisesDoDestino, DecisaoDaEtapa, SeveridadeDoAchado, Liberado } from './analises.tipos';
 import { DEBOUNCE_ENTREGA_MS } from './entregas.service';
 
 export const FLAG_ANALISES = 'E2';
@@ -42,6 +42,9 @@ export class AnalisesService {
   /** Última decisão do gate da Etapa (`null` sem decisão). */
   readonly gate = this.gate$.asReadonly();
   readonly analises = this.analises$.asReadonly();
+  private readonly liberados$ = signal<Liberado[]>([]);
+  /** O que a Etapa deixou passar por Exceção vigente. */
+  readonly liberados = this.liberados$.asReadonly();
   readonly carregando = this.carregando$.asReadonly();
   readonly erro = this.erro$.asReadonly();
   /** Carregou sem falha e não veio nenhuma Análise ("nenhuma Análise recebida ainda"). */
@@ -83,6 +86,7 @@ export class AnalisesService {
     this.consulta++;
     this.gate$.set(null);
     this.analises$.set([]);
+    this.liberados$.set([]);
     this.carregou$.set(false);
     this.carregando$.set(false);
     this.erro$.set(false);
@@ -144,6 +148,7 @@ export class AnalisesService {
       if (minha !== this.consulta) return;
       this.gate$.set(r.gate);
       this.analises$.set(r.analises);
+      this.liberados$.set(r.liberados ?? []);
       this.carregou$.set(true);
       this.erro$.set(false);
     } catch {

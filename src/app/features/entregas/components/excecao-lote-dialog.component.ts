@@ -9,6 +9,12 @@ import type { OrdemDeLote } from '../../excecoes/excecoes.tipos';
 import { classeDaSeveridade, rotuloDaSeveridade } from '../analises.apresentacao';
 import type { TipoDoLote } from '../excecoes-da-entrega.service';
 
+const AMBIENTES = [
+  { id: 'qa', rotulo: 'QA' },
+  { id: 'hml', rotulo: 'HML' },
+  { id: 'producao', rotulo: 'Produção' },
+];
+
 /** O lote vale por, no máximo, 90 dias (risco aceito). */
 const PRAZO_MAXIMO = 90;
 const ERROS: Record<string, string> = {
@@ -65,6 +71,26 @@ const CAMPO =
                 }
               </ul>
             }
+
+            <fieldset class="mt-5">
+              <legend class="text-sm font-semibold text-fg">Onde vale</legend>
+              <div class="mt-2 flex flex-wrap gap-x-5 gap-y-2">
+                @for (a of ambientesDoLote; track a.id) {
+                  <label class="inline-flex items-center gap-2 text-sm text-fg-2">
+                    <input
+                      type="checkbox"
+                      class="size-4 accent-brand-hover"
+                      [attr.data-testid]="'lote-ambiente-' + a.id"
+                      [checked]="a.id === daEtapa() || marcados().includes(a.id)"
+                      [disabled]="a.id === daEtapa()"
+                      (change)="marcar(a.id, $any($event.target).checked)"
+                    />
+                    {{ a.rotulo }}@if (a.id === daEtapa()) { <span class="text-2xs text-fg-muted">(esta Etapa)</span> }
+                  </label>
+                }
+              </div>
+              <p class="mt-1.5 text-xs text-fg-muted">Nos ambientes marcados o achado deixa de bloquear, sem outra aprovação.</p>
+            </fieldset>
 
             <div class="mt-5 flex flex-col gap-1.5">
               <label for="lote-ordenado-por" class="text-sm font-semibold text-fg">Quem ordenou</label>
@@ -124,6 +150,8 @@ const CAMPO =
 export class ExcecaoLoteDialogComponent {
   readonly aberta = input.required<boolean>();
   readonly tipos = input<readonly TipoDoLote[]>([]);
+  /** A Etapa barrada (`qa`, `hml` ou `prd`): o Ambiente dela vem marcado e não sai. */
+  readonly etapa = input('qa');
   readonly carregando = input(false);
   readonly erroDosTipos = input(false);
   readonly enviando = input(false);
@@ -140,6 +168,9 @@ export class ExcecaoLoteDialogComponent {
   protected readonly rotuloSev = rotuloDaSeveridade;
   protected readonly classeSev = classeDaSeveridade;
 
+  protected readonly ambientesDoLote = AMBIENTES;
+  protected readonly daEtapa = computed(() => (this.etapa() === 'prd' ? 'producao' : this.etapa()));
+  protected readonly marcados = signal<string[]>([]);
   protected readonly ordenadoPor = signal('');
   protected readonly motivo = signal('');
   protected readonly validaAte = signal('');
@@ -171,6 +202,7 @@ export class ExcecaoLoteDialogComponent {
     // Cada abertura é um formulário novo.
     effect(() => {
       if (!this.aberta()) return;
+      this.marcados.set([]);
       this.ordenadoPor.set('');
       this.motivo.set('');
       this.validaAte.set('');
@@ -183,7 +215,13 @@ export class ExcecaoLoteDialogComponent {
 
   protected enviar(): void {
     if (this.enviando() || this.faltam().length) return;
-    this.confirmar.emit({ ordenadoPor: this.ordenadoPor().trim(), motivo: this.motivo().trim(), validaAte: this.validaAte() });
+    this.confirmar.emit({ ordenadoPor: this.ordenadoPor().trim(), motivo: this.motivo().trim(), validaAte: this.validaAte(),
+      ambientes: AMBIENTES.map((a) => a.id).filter((id) => id === this.daEtapa() || this.marcados().includes(id)),
+    });
+  }
+
+  protected marcar(id: string, sim: boolean): void {
+    this.marcados.update((m) => (sim ? [...m, id] : m.filter((x) => x !== id)));
   }
 
   protected aoMudarEstado(estado: BrnDialogState): void {

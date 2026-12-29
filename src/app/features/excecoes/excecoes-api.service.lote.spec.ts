@@ -6,7 +6,7 @@ import { ExcecoesApiService as Preview, reiniciarExcecoesDoPreview } from './exc
 import { reiniciarEntregasDoPreview } from '../entregas/entregas-api.service.preview';
 
 describe('[E2b] ExcecoesApiService (Exceção em lote)', () => {
-  const ordem = { ordenadoPor: 'Diretoria', motivo: 'Risco aceito até o próximo ciclo.', validaAte: '2026-12-20' };
+  const ordem = { ordenadoPor: 'Diretoria', motivo: 'Risco aceito até o próximo ciclo.', validaAte: '2026-12-20', ambientes: ['hml'] };
 
   it('POST na Etapa da Entrega com a ordem no corpo e o resultado do lote', async () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });

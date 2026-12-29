@@ -118,6 +118,8 @@ export class ExcecoesDaEntregaService {
   private alvoDoLote: { entregaId: string; fluxoId: string; etapa: string } | null = null;
   private consultaLote = 0;
   readonly loteAberto = this.loteAberto$.asReadonly();
+  private readonly loteEtapa$ = signal('qa');
+  readonly loteEtapa = this.loteEtapa$.asReadonly();
   readonly loteTipos = this.loteTipos$.asReadonly();
   readonly loteCarregando = this.loteCarregando$.asReadonly();
   readonly loteErroDosTipos = this.loteErroDosTipos$.asReadonly();
@@ -128,6 +130,7 @@ export class ExcecoesDaEntregaService {
   async abrirLote(entregaId: string, fluxoId: string, etapa: string): Promise<void> {
     const minha = ++this.consultaLote;
     this.alvoDoLote = { entregaId, fluxoId, etapa };
+    this.loteEtapa$.set(etapa);
     this.loteAberto$.set(true);
     this.loteTipos$.set([]);
     this.loteErro$.set(null);

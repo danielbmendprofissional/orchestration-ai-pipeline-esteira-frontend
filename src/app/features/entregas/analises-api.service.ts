@@ -17,6 +17,7 @@ export class AnalisesApiService {
     return {
       gate: corpo.gate ? { ...corpo.gate, motivo: corpo.gate.motivo ?? null } : null,
       analises: (corpo.analises ?? []).map((a) => ({ ...a, destino: a.destino ?? null, custoUsd: a.custoUsd ?? null })),
+      liberados: corpo.liberados ?? [],
     };
   }
 

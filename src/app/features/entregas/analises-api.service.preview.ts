@@ -76,7 +76,7 @@ const naoEncontrada = () => new HttpErrorResponse({ status: 404, error: { errors
 export class AnalisesApiService {
   analisesDaEtapa(entregaId: string, fluxoId: string, etapa: string): Promise<AnalisesDaEtapa> {
     const tem = entregaId === ENTREGA_BLOQUEADA_DO_PREVIEW && fluxoId === FLUXO_BLOQUEADO_DO_PREVIEW && etapa === 'hml';
-    return Promise.resolve(tem ? { gate: structuredClone(gate), analises: analises() } : { gate: null, analises: [] });
+    return Promise.resolve(tem ? { gate: structuredClone(gate), analises: analises(), liberados: [] } : { gate: null, analises: [], liberados: [] });
   }
 
   achados(entregaId: string, fluxoId: string, analiseId: string, pedido: PedidoDePagina, severidade?: string): Promise<Pagina<Achado>> {

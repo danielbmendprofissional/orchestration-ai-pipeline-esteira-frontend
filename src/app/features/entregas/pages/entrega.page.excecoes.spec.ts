@@ -25,7 +25,7 @@ describe('[E2b] EntregaPage (Exceções)', () => {
     fecharEtapa: vi.fn(() => aberta.set(null)),
   };
   const analises = {
-    habilitado: signal(true), gate: signal(null), doArtefato: signal([]), doDeploy: signal([]), carregando: signal(false), erro: signal(false), vazio: signal(false),
+    habilitado: signal(true), gate: signal(null), liberados: signal([]), doArtefato: signal([]), doDeploy: signal([]), carregando: signal(false), erro: signal(false), vazio: signal(false),
     analiseAberta: signal(null), severidade: signal(undefined), achados: signal(null), achadosCarregando: signal(false), achadosErro: signal(false),
     abrir: vi.fn(async () => undefined), fechar: vi.fn(), tentarDeNovo: vi.fn(), abrirAchados: vi.fn(), fecharAchados: vi.fn(),
     filtrarPorSeveridade: vi.fn(), irParaPagina: vi.fn(), tentarAchadosDeNovo: vi.fn(),
@@ -36,7 +36,7 @@ describe('[E2b] EntregaPage (Exceções)', () => {
     carregarPermissoes: vi.fn(async () => undefined),
     achadoDoPedido: pedido, pedindo: signal(false), erroDoPedido: signal<string | null>(null),
     abrirPedido: vi.fn(), fecharPedido: vi.fn(() => pedido.set(null)), enviarPedido: vi.fn(async () => true),
-    loteAberto: signal(false), loteTipos: signal([]), loteCarregando: signal(false), loteErroDosTipos: signal(false), loteEnviando: signal(false), loteErro: signal<string | null>(null),
+    loteAberto: signal(false), loteEtapa: signal('qa'), loteTipos: signal([]), loteCarregando: signal(false), loteErroDosTipos: signal(false), loteEnviando: signal(false), loteErro: signal<string | null>(null),
     abrirLote: vi.fn(async () => undefined), fecharLote: vi.fn(), confirmarLote: vi.fn(async () => true),
   };
 

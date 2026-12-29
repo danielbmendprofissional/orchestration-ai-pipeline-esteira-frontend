@@ -46,7 +46,7 @@ describe('[E2] AnalisesApiService (preview)', () => {
   });
 
   it('Etapa sem Análise devolve gate nulo e lista vazia; Análise desconhecida é 404', async () => {
-    expect(await api.analisesDaEtapa(e, f, 'qa')).toEqual({ gate: null, analises: [] });
+    expect(await api.analisesDaEtapa(e, f, 'qa')).toEqual({ gate: null, analises: [], liberados: [] });
     const erro = await api.achados(e, f, 'nao-existe', { pagina: 1, tamanho: 20 }).catch((x: unknown) => x);
     expect(erro).toBeInstanceOf(HttpErrorResponse);
     expect((erro as HttpErrorResponse).status).toBe(404);

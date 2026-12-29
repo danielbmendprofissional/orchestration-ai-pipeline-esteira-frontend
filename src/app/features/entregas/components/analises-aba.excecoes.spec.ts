@@ -11,7 +11,7 @@ const achado = (over: Partial<Achado> = {}): Achado => ({
   severidade: 'critica', titulo: 'SQL injection', regraId: 'CWE-89', arquivo: 'src/a.cs', linha: 42, descricao: null, chaveDoTipo: 'zap:CWE-89', coberto: false, ...over,
 });
 const estado = (itens: Achado[]): EstadoDasAnalises => ({
-  gate: null, doArtefato: [], doDeploy: [{ destino: 'k8s-a', analises: [analise] }], carregando: false, erro: false, vazio: false,
+  gate: null, liberados: [], doArtefato: [], doDeploy: [{ destino: 'k8s-a', analises: [analise] }], carregando: false, erro: false, vazio: false,
   analiseAberta: 'a1', severidade: undefined, achados: { itens, total: itens.length, totalPaginas: 1, pagina: 1, tamanho: 20 }, achadosCarregando: false, achadosErro: false,
 });
 

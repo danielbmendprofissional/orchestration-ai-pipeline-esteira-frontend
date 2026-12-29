@@ -26,7 +26,7 @@ describe('[E2b] ExcecoesDaEntregaService', () => {
   const analises = { recarregar: vi.fn(async () => undefined), analises: vi.fn(() => [{ id: 'an1', fonte: 'zap' }, { id: 'an2', fonte: 'trivy' }]) };
 
   const servico = () => TestBed.inject(ExcecoesDaEntregaService);
-  const ordem = { ordenadoPor: 'Diretoria', motivo: 'Risco aceito até o próximo ciclo.', validaAte: '2026-12-20' };
+  const ordem = { ordenadoPor: 'Diretoria', motivo: 'Risco aceito até o próximo ciclo.', validaAte: '2026-12-20', ambientes: ['hml'] };
 
   beforeEach(() => {
     ligada = true;

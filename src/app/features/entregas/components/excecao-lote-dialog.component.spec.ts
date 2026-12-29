@@ -53,6 +53,19 @@ describe('[E2b] ExcecaoLoteDialogComponent', () => {
     expect(q<HTMLButtonElement>('lote-confirmar').disabled).toBe(false);
   });
 
+  it('o Ambiente da Etapa vem marcado e travado, e a ordem leva os marcados', async () => {
+    await montar({ etapa: 'prd' });
+    expect(q<HTMLInputElement>('lote-ambiente-producao').checked).toBe(true);
+    expect(q<HTMLInputElement>('lote-ambiente-producao').disabled).toBe(true);
+    expect(q<HTMLInputElement>('lote-ambiente-qa').checked).toBe(false);
+    q<HTMLInputElement>('lote-ambiente-qa').click();
+    await digitar('lote-ordenado-por', 'Diretoria');
+    await digitar('lote-motivo', MOTIVO);
+    await digitar('lote-validade', '2026-12-28');
+    q<HTMLButtonElement>('lote-confirmar').click();
+    expect(confirmar.mock.calls[0][0].ambientes).toEqual(['qa', 'producao']);
+  });
+
   it('validade além de 90 dias bloqueia e avisa', async () => {
     await montar();
     await digitar('lote-ordenado-por', 'Diretoria');
@@ -76,7 +89,7 @@ describe('[E2b] ExcecaoLoteDialogComponent', () => {
     await digitar('lote-motivo', ` ${MOTIVO} `);
     await digitar('lote-validade', '2026-12-28');
     q<HTMLButtonElement>('lote-confirmar').click();
-    expect(confirmar).toHaveBeenCalledWith({ ordenadoPor: 'Diretoria de Risco', motivo: MOTIVO, validaAte: '2026-12-28' });
+    expect(confirmar).toHaveBeenCalledWith({ ordenadoPor: 'Diretoria de Risco', motivo: MOTIVO, validaAte: '2026-12-28', ambientes: ['qa'] });
   });
 
   it('sem tipos a cobrir, o envio fica desabilitado; carregando e erro têm estado próprio', async () => {

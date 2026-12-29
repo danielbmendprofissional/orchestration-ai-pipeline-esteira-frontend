@@ -48,7 +48,7 @@ export interface AchadoParaPedido {
 export type { PedidoDePagina };
 
 /** Exceção em lote (`POST /entregas/{id}/fluxos/{id}/etapas/{etapa}/excecoes-em-lote`): aliases do contrato. */
-export type OrdemDeLote = { [K in keyof Esquemas['ExcecaoEmLoteRequest']]-?: string };
+export type OrdemDeLote = Record<Exclude<keyof Esquemas['ExcecaoEmLoteRequest'], 'ambientes'>, string> & { ambientes: string[] };
 /** Um tipo de Achado que o lote cobriria (GET da Etapa). */
 export type TipoDoLoteDaApi = Esquemas['TipoDoLoteDto'];
 export type ResultadoDoLote = { [K in keyof Esquemas['ResultadoDoLote']]: K extends 'etapaLiberada' ? boolean : number };

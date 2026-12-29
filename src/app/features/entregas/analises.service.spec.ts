@@ -13,7 +13,7 @@ const contagem = { critica: 0, alta: 0, media: 0, baixa: 0, info: 0 };
 const analise = (id: string, escopo: string, destino: string | null = null): AnaliseDaEtapa => ({
   id, escopo, fonte: 'sast', tipo: 'ferramenta', veredito: 'reprovado', destino, custoUsd: null, recebidaEm: '2026-11-28T10:00:00Z', contagem,
 });
-const resposta = (...analises: AnaliseDaEtapa[]): AnalisesDaEtapa => ({ gate: null, analises });
+const resposta = (...analises: AnaliseDaEtapa[]): AnalisesDaEtapa => ({ gate: null, analises, liberados: [] });
 const pagina = (n: number) => ({ itens: [{ severidade: 'alta', titulo: 't', regraId: null, arquivo: null, linha: null, descricao: null }], total: 45, totalPaginas: 3, pagina: n, tamanho: 20 });
 const atualizada = (entregaId: string) => ({ tipo: 'entrega.atualizada', aplicacaoId: 'ap', entregaId }) as unknown as EventoTempoReal;
 

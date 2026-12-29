@@ -8,6 +8,7 @@ export type AnalisesDaEtapa = Esquemas['AnalisesDaEtapaDto'];
 export type AnaliseDaEtapa = Esquemas['AnaliseDaEtapaDto'];
 export type DecisaoDaEtapa = Esquemas['DecisaoDaEtapaDto'];
 export type Achado = Esquemas['AchadoDto'];
+export type Liberado = Esquemas['LiberadoDto'];
 
 /** Severidades que o filtro de Achados aceita (`info` não é Achado listável na Política). */
 export type SeveridadeDoAchado = 'critica' | 'alta' | 'media' | 'baixa';
@@ -15,6 +16,7 @@ export type SeveridadeDoAchado = 'critica' | 'alta' | 'media' | 'baixa';
 /** Estado das Análises que o painel da Etapa desenha (montado pela page a partir do `AnalisesService`). */
 export interface EstadoDasAnalises {
   gate: DecisaoDaEtapa | null;
+  liberados: Liberado[];
   doArtefato: AnaliseDaEtapa[];
   doDeploy: AnalisesDoDestino[];
   carregando: boolean;

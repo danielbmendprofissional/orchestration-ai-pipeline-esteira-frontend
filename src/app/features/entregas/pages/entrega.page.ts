@@ -280,6 +280,7 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
           <est-excecao-lote-dialog
             [aberta]="excecoes.loteAberto()"
             [tipos]="excecoes.loteTipos()"
+            [etapa]="excecoes.loteEtapa()"
             [carregando]="excecoes.loteCarregando()"
             [erroDosTipos]="excecoes.loteErroDosTipos()"
             [enviando]="excecoes.loteEnviando()"
@@ -687,7 +688,7 @@ export class EntregaPage implements OnDestroy {
   protected readonly estadoDasAnalises = computed<EstadoDasAnalises | null>(() => {
     if (!this.analises.habilitado() || !this.alvoDasAnalises()) return null;
     return {
-      gate: this.analises.gate(), doArtefato: this.analises.doArtefato(), doDeploy: this.analises.doDeploy(),
+      gate: this.analises.gate(), liberados: this.analises.liberados(), doArtefato: this.analises.doArtefato(), doDeploy: this.analises.doDeploy(),
       carregando: this.analises.carregando(), erro: this.analises.erro(), vazio: this.analises.vazio(),
       analiseAberta: this.analises.analiseAberta(), severidade: this.analises.severidade(), achados: this.analises.achados(),
       achadosCarregando: this.analises.achadosCarregando(), achadosErro: this.analises.achadosErro(),
