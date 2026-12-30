@@ -7,7 +7,7 @@ import { Subject, of } from 'rxjs';
 import { FeatureFlagsService } from '../../../core/config/feature-flags.service';
 import { TempoRealService } from '../../../core/tempo-real/tempo-real.service';
 import type { EventoTempoReal } from '../../../core/tempo-real/tempo-real.tipos';
-import { DesligarGavetaComponent } from '../components/desligar-gaveta.component';
+import { DesligarDialogoComponent } from '../../../shared/ui/desligar/desligar-dialogo.component';
 import { LiberarGavetaComponent } from '../components/liberar-gaveta.component';
 import { AnalisesService } from '../analises.service';
 import { EntregasApiService } from '../entregas-api.service';
@@ -41,6 +41,7 @@ describe('[E7c] EntregaPage · Liberação', () => {
   const ciclo = async (fx: { detectChanges: () => void; whenStable: () => Promise<unknown> }) => { fx.detectChanges(); await vi.advanceTimersByTimeAsync(0); await fx.whenStable(); fx.detectChanges(); };
   /** A gaveta fecha com animação (o DOM some depois): a verdade é o input `aberta`. */
   const aberta = (fx: Awaited<ReturnType<typeof montar>>, tipo: Type<{ aberta: () => boolean }>) => fx.debugElement.query(By.directive(tipo)).componentInstance.aberta() as boolean;
+  const dialogoAberto = (fx: Awaited<ReturnType<typeof montar>>) => fx.debugElement.query(By.directive(DesligarDialogoComponent)).componentInstance.aberto() as boolean;
 
   const montar = async (inicial: Entrega, flags: string[] = ['E7c']) => {
     api = { obter: vi.fn(async () => inicial), liberar: vi.fn(async () => ({})), reexecutarLiberacao: vi.fn(async () => ({})) };
@@ -144,15 +145,15 @@ describe('[E7c] EntregaPage · Liberação', () => {
     expect(api.liberar).toHaveBeenCalledWith('e1', [], null);
   });
 
-  it('Desligar: gaveta com motivo, chama a API da Aplicação e fecha ao sucesso; Cancelar fecha sem enviar', async () => {
+  it('Desligar: diálogo com motivo, chama a API da Aplicação e fecha ao sucesso; Cancelar fecha sem enviar', async () => {
     const liberada = { estado: 'liberada', semFlag: false, decididaPor: 'Rita', autoaprovacao: false };
     const fx = await montar(entrega({ estado: 'concluida' }, fluxo({ fatias: [{ codigo: 'E7c', comFlag: true, flagLigadoNoQaAteOProximoDeploy: false, liberacao: liberada }] })));
     q('desligar-fatia')!.click();
     await ciclo(fx);
-    expect(q('desligar-gaveta')).not.toBeNull();
+    expect(q('desligar-dialogo')).not.toBeNull();
     q('desligar-cancelar')!.click();
     await ciclo(fx);
-    expect(aberta(fx, DesligarGavetaComponent)).toBe(false);
+    expect(dialogoAberto(fx)).toBe(false);
     expect(flagApi.desligarFlag).not.toHaveBeenCalled();
 
     q('desligar-fatia')!.click();
@@ -161,7 +162,7 @@ describe('[E7c] EntregaPage · Liberação', () => {
     q('desligar-confirmar')!.click();
     await ciclo(fx);
     expect(flagApi.desligarFlag).toHaveBeenCalledWith('a1', 'E7c', 'regressão em produção');
-    expect(aberta(fx, DesligarGavetaComponent)).toBe(false);
+    expect(dialogoAberto(fx)).toBe(false);
   });
 
   it('Reexecutar e Reaplicar chamam a API certa (Reaplicar com a Aplicação da Entrega)', async () => {

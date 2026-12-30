@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideArrowRight, lucideGitBranch, lucideLayers } from '@ng-icons/lucide';
+import { lucideArrowRight, lucideGitBranch, lucideLayers, lucideTriangleAlert } from '@ng-icons/lucide';
 import type { FluxoDaAbertura } from '../abertura.tipos';
 
 /** Um Fluxo por Projeto tocado: Fatias que ele leva, versão em produção, tipo da mudança (minor por padrão) e versão prevista (ADR-0023). */
@@ -8,7 +8,7 @@ import type { FluxoDaAbertura } from '../abertura.tipos';
   selector: 'est-abertura-fluxos',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgIcon],
-  providers: [provideIcons({ lucideArrowRight, lucideGitBranch, lucideLayers })],
+  providers: [provideIcons({ lucideArrowRight, lucideGitBranch, lucideLayers, lucideTriangleAlert })],
   template: `
     <div class="box">
       @for (f of fluxos(); track f.projeto.id) {
@@ -39,6 +39,12 @@ import type { FluxoDaAbertura } from '../abertura.tipos';
             </div>
           </div>
         </div>
+        @for (x of jaEmProducaoDe(f.projeto.id); track x.fatia) {
+          <p class="faixa run" [attr.data-testid]="'ja-em-producao-' + f.projeto.nome">
+            <ng-icon class="i" name="lucideTriangleAlert" size="16" aria-hidden="true" />
+            <span>O código da {{ x.fatia }} já está em produção {{ ondeEsta(f) }} (v{{ x.versao }}), desligado. Vai o mesmo código; a flag só liga na Liberação.</span>
+          </p>
+        }
       } @empty {
         <div class="empty"><ng-icon class="i lg" name="lucideLayers" size="20" aria-hidden="true" />Escolha as Fatias para ver os Fluxos</div>
       }
@@ -53,7 +59,7 @@ import type { FluxoDaAbertura } from '../abertura.tipos';
             <ng-icon class="i" name="lucideArrowRight" size="14" aria-hidden="true" />&ngsp;
           }
         }
-        <span class="pill">do cadastro</span>
+        <span class="pill">pelo tipo do Projeto</span>
       </div>
     }
   
@@ -61,5 +67,14 @@ import type { FluxoDaAbertura } from '../abertura.tipos';
 })
 export class AberturaFluxosComponent {
   readonly fluxos = input.required<FluxoDaAbertura[]>();
+  readonly jaEmProducao = input<{ fatia: string; projetoId: string; versao: string }[]>([]);
   readonly alternarMajor = output<string>();
+
+  protected jaEmProducaoDe(projetoId: string) {
+    return this.jaEmProducao().filter((x) => x.projetoId === projetoId);
+  }
+
+  protected ondeEsta(f: FluxoDaAbertura): string {
+    return f.projeto.repositorio === 'frontend' ? 'no front' : f.projeto.repositorio === 'api' ? 'na API' : 'neste Projeto';
+  }
 }

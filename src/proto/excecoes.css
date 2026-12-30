@@ -30,11 +30,6 @@ est-excecoes-page .tit{display:block;font-weight:600;overflow:hidden;text-overfl
 :is(est-excecoes-page,.gaveta) .val.run{color:var(--run-tx)}
 :is(est-excecoes-page,.gaveta) .val.bad{color:var(--bad-tx)}
 :is(est-excecoes-page,.gaveta) .val.mu{color:var(--di)}
-est-excecoes-page .pagl{display:flex;justify-content:space-between;align-items:center;margin-top:12px;color:var(--mu);font-size:13px}
-est-excecoes-page .nums{display:flex;gap:4px}
-est-excecoes-page .nums button{min-width:32px;height:32px;border-radius:8px;border:1px solid var(--ln2);background:var(--s1);color:var(--tx2)}
-est-excecoes-page .nums button.on{border-color:var(--blue2);background:var(--blue-bg);color:var(--tx)}
-est-excecoes-page .nums button:disabled{opacity:.4;cursor:not-allowed}
 
 /* gaveta: a folha do spartan é o painel fixo (foco preso, Esc); o miolo é a .gaveta do protótipo */
 body:has(.gaveta.exc-gav) .cdk-overlay-backdrop{background:color-mix(in srgb,black 73%,transparent)!important;backdrop-filter:none!important}

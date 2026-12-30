@@ -27,11 +27,6 @@
 .pg-aud .ator-bot{display:inline-flex;align-items:center;gap:5px;vertical-align:bottom}
 .pg-aud .fr .pill{margin-left:6px}
 .pg-aud .seta{color:var(--di)}
-.pg-aud .pagl{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;color:var(--mu);font-size:13px}
-.pg-aud .nums{display:flex;gap:4px;align-items:center}
-.pg-aud .nums button{display:grid;place-items:center;min-width:32px;height:32px;border-radius:8px;border:1px solid var(--ln2);background:var(--s1);color:var(--tx2)}
-.pg-aud .nums button.on{border-color:var(--blue2);background:var(--blue-bg);color:var(--tx)}
-.pg-aud .nums button:disabled{opacity:.4;cursor:not-allowed}
 .pg-aud .obs{color:var(--mu);font-size:12.5px;margin-top:14px;display:flex;align-items:center;gap:6px}
 .pg-aud .vazio{display:flex;flex-direction:column;align-items:center;gap:8px;padding:48px 20px;color:var(--mu);text-align:center}
 .g-aud{flex:1;min-height:0;overflow-y:auto;padding:22px 24px}

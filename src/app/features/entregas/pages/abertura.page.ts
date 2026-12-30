@@ -175,7 +175,7 @@ const MOTIVO_DO_HOTFIX = 'Hotfix é aberto pela tela de Entregas, quando a MR ch
             <h2 id="t-fluxos"><span aria-hidden="true" class="num" [class.ok]="abertura.fluxos().length > 0">@if (abertura.fluxos().length > 0) { <ng-icon class="i" name="lucideCheck" size="14" /> } @else { 3 }</span>Fluxos e tipo da mudança</h2>
             <span class="stat" [class]="abertura.fluxos().length > 0 ? 'ok' : 'none'"><ng-icon class="i" [name]="abertura.fluxos().length > 0 ? 'lucideCircleCheck' : 'lucideCircleDashed'" size="16" aria-hidden="true" />{{ abertura.fluxos().length > 0 ? 'Completo' : 'Pendente' }}</span>
           </div>
-          <est-abertura-fluxos [fluxos]="abertura.fluxos()" (alternarMajor)="abertura.alternarMajor($event)" />
+          <est-abertura-fluxos [fluxos]="abertura.fluxos()" [jaEmProducao]="abertura.jaEmProducao()" (alternarMajor)="abertura.alternarMajor($event)" />
         </section>
 
         <section id="resumo" class="panel" aria-labelledby="t-resumo" data-testid="resumo">

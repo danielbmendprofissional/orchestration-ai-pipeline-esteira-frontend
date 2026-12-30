@@ -127,12 +127,12 @@ test.describe('@E2b Exceções', () => {
     await expect(page.getByRole('heading', { name: 'Exceções', level: 1 })).toBeVisible();
     await expect(page.getByTestId('aba')).toHaveText([/Aguardando aprovação\s*14/, /Ativas\s*2/, /Vencendo\s*1/, /Vencidas\s*1/, /Encerradas\s*1/, /Todas\s*18/]);
     await expect(page.getByTestId('aba').first()).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByTestId('excecao')).toHaveCount(10);
+    await expect(page.getByTestId('excecao')).toHaveCount(5);
     await expect(page.getByTestId('estado').first()).toHaveText('Aguardando aprovação');
     await semViolacoes(page);
 
     await page.getByRole('button', { name: 'Próxima página' }).click();
-    await expect(page.getByTestId('excecao')).toHaveCount(4);
+    await expect(page.getByTestId('excecao')).toHaveCount(5);
 
     await page.getByTestId('aba').nth(3).click();
     await expect(page).toHaveURL(/aba=vencidas/);
@@ -296,7 +296,7 @@ test.describe('@E2b Exceções', () => {
 
     api.consertar();
     await page.getByTestId('tentar-de-novo').click();
-    await expect(page.getByTestId('excecao')).toHaveCount(10);
+    await expect(page.getByTestId('excecao')).toHaveCount(5);
   });
 
   test('no estreito a lista vira cartão: sem rolagem horizontal, com a cadeia longa quebrada; axe AA', { tag: '@E2b' }, async ({ page }) => {

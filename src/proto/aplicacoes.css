@@ -32,11 +32,6 @@ table.mat td:first-child{white-space:nowrap}
 .nome{display:flex;align-items:center;gap:8px;font-weight:600}
 .papeis{display:flex;gap:4px;flex-wrap:wrap}
 .sub2{color:var(--di);font-size:12.5px;margin-top:2px}
-.pagl{display:flex;justify-content:space-between;align-items:center;margin-top:12px;color:var(--mu);font-size:13px}
-.nums{display:flex;gap:4px}
-.nums button{min-width:32px;height:32px;border-radius:8px;border:1px solid var(--ln2);background:var(--s1);color:var(--tx2)}
-.nums button.on{border-color:var(--blue2);background:var(--blue-bg);color:#fff}
-.nums button:disabled{opacity:.4;cursor:not-allowed}
 
 /* detalhe */
 .so-leitura{display:flex;align-items:center;gap:8px;color:var(--mu);font-size:12.5px;margin-bottom:14px}

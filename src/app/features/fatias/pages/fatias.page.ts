@@ -3,7 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideCircleAlert, lucideGitBranch, lucideList, lucideListChecks, lucideMonitor, lucidePlus, lucideSearch, lucideServer, lucideX } from '@ng-icons/lucide';
 import { FeatureFlagsService } from '../../../core/config/feature-flags.service';
-import { DesligarGavetaComponent } from '../../entregas/components/desligar-gaveta.component';
+import { DesligarDialogoComponent, type PedidoDeDesligar, type ProjetoLigado } from '../../../shared/ui/desligar/desligar-dialogo.component';
 import { AtualizarFatiasComponent } from '../components/atualizar-fatias.component';
 import { ExcluirGavetaComponent } from '../components/excluir-gaveta.component';
 import { LiberarDepoisGavetaComponent } from '../components/liberar-depois-gaveta.component';
@@ -63,7 +63,7 @@ const INTERVALO_DE_RELEITURA_MS = 60_000;
     ReabrirDialogoComponent,
     LiberarDepoisGavetaComponent,
     ExcluirGavetaComponent,
-    DesligarGavetaComponent,
+    DesligarDialogoComponent,
   ],
   providers: [provideIcons({ lucideCircleAlert, lucideGitBranch, lucideList, lucideListChecks, lucideMonitor, lucidePlus, lucideSearch, lucideServer, lucideX })],
   template: `
@@ -231,6 +231,7 @@ const INTERVALO_DE_RELEITURA_MS = 60_000;
           [enviando]="dominio.enviando() !== null"
           [excluirProntaLigada]="dominio.excluirProntaLigada()"
           [gitlabBase]="dominio.gitlabBase()"
+          [podeDesligar]="projetosLigados().length > 0"
           (decidir)="decidir($event)"
           (liberar)="abrirLiberacao('liberar', $event)"
           (excluir)="abrirLiberacao('excluir', $event)"
@@ -266,9 +267,10 @@ const INTERVALO_DE_RELEITURA_MS = 60_000;
       (pedirLimpeza)="pedirLimpezaDaGaveta()"
       (cancelar)="fecharLiberacao()"
     />
-    <est-desligar-gaveta
-      [aberta]="gavetaDeLiberacao() === 'desligar'"
+    <est-desligar-dialogo
+      [aberto]="gavetaDeLiberacao() === 'desligar'"
       [fatia]="alvoLiberacao()?.codigo ?? ''"
+      [projetos]="projetosLigados()"
       [enviando]="dominio.enviando() !== null"
       [erro]="erroDaLiberacao()"
       (confirmar)="desligar($event)"
@@ -342,7 +344,8 @@ export class FatiasPage implements OnInit {
   });
   protected readonly acoesDaAberta = computed(() => {
     const f = this.fatiaAberta();
-    return f ? this.dominio.acoesDaLinha(f) : null;
+    // em produção (ou excluída) não há mais review a decidir
+    return f && !['aguardando-liberacao', 'liberada', 'excluida'].includes(f.estado) ? this.dominio.acoesDaLinha(f) : null;
   });
   /** MRs abertas da gaveta, se ela é desta Fatia; senão um item por projeto (a linha não traz as MRs). */
   protected readonly mrsDoAlvo = computed<MrParaAprovar[]>(() => {
@@ -561,8 +564,8 @@ export class FatiasPage implements OnInit {
     if (!r.ok) this.avisar(r.mensagem ?? 'Não foi possível concluir a ação. Tente de novo.');
   }
 
-  protected desligar(motivo: string): Promise<void> {
-    return this.concluir((f) => this.dominio.desligar(f, motivo));
+  protected desligar(pedido: PedidoDeDesligar): Promise<void> {
+    return this.concluir((f) => this.dominio.desligar(f, pedido.motivo, pedido.projetos));
   }
 
   /** Reexecutar e Reaplicar saem direto da gaveta da Fatia; o erro vira aviso, como texto. */
@@ -626,6 +629,17 @@ export class FatiasPage implements OnInit {
     this.selecionada.set(fatia);
     this.avisoDaGaveta.set(null);
     void this.dominio.abrirGaveta(fatia.aplicacaoId, fatia.codigo);
+    void this.carregarProjetosLigados(fatia);
+  }
+
+  /** Lido ao abrir a gaveta; o diálogo de desligar usa a mesma lista depois que ela fecha. */
+  protected readonly projetosLigados = signal<ProjetoLigado[]>([]);
+
+  private async carregarProjetosLigados(fatia: FatiaDoPainel): Promise<void> {
+    this.projetosLigados.set([]);
+    const projetos = await this.dominio.projetosLigados(fatia);
+    const aberta = this.selecionada();
+    if (aberta?.aplicacaoId === fatia.aplicacaoId && aberta.codigo === fatia.codigo) this.projetosLigados.set(projetos);
   }
 
   protected fecharGaveta(): void {

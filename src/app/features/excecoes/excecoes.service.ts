@@ -7,7 +7,7 @@ import { ExcecoesApiService } from './excecoes-api.service';
 import { GRUPO_PADRAO, acoesDaExcecao, grupoValido } from './excecoes.apresentacao';
 import type { AplicacaoDaLista, Excecao, ExcecaoDetalhe, FiltroDeExcecoes, GrupoDeExcecao, PedidoDeExcecao, PermissoesDaAplicacao } from './excecoes.tipos';
 
-export const TAMANHO_DA_PAGINA = 10;
+export const TAMANHO_DA_PAGINA = 5;
 
 /** Parâmetros de URL da tela (query string): `aba`, `app`, `q`. */
 export type ParamsDaUrl = Record<string, string | undefined>;

@@ -6,7 +6,7 @@ import { ListaDeEntregasApiService } from './lista-entregas-api.service';
 import type { ContagemDasAbasDeEntrega, EntregaNaLista, FiltroDaLista, GrupoDeEntrega } from './lista-entregas.tipos';
 import { CONSULTA_PADRAO, type ConsultaDaLista } from './lista-entregas.url';
 
-export const TAMANHO_DA_PAGINA_DE_ENTREGAS = 10;
+export const TAMANHO_DA_PAGINA_DE_ENTREGAS = 5;
 /** Máximo que a API devolve numa página; o seletor filtra no cliente. */
 const MAXIMO_DE_APLICACOES = 100;
 

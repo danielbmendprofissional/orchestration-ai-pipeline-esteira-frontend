@@ -72,9 +72,6 @@ export interface PedidoDeDecisao {
             <button type="button" class="btn g sm" data-testid="reaplicar-flag" [attr.aria-label]="'Reaplicar o flag de ' + f.codigo" [disabled]="enviando()" (click)="reaplicar.emit(f)">
               <ng-icon class="i" name="lucideRefreshCw" aria-hidden="true" />Reaplicar
             </button>
-            <button type="button" class="btn d sm" data-testid="desligar-flag" [attr.aria-label]="'Desligar ' + f.codigo" [disabled]="enviando()" (click)="desligar.emit(f)">
-              <ng-icon class="i" name="lucidePower" aria-hidden="true" />Desligar
-            </button>
           }
         </div>
         @if (urlSegura(l.pipelineUrl ?? null)) {
@@ -86,6 +83,14 @@ export interface PedidoDeDecisao {
         @if (l.estado === 'excluida') {
           <span data-testid="fatia-exclusao" class="txt">Excluída{{ l.excluidaPor ? ' por ' + l.excluidaPor : '' }}{{ l.motivoExclusao ? ': ' + l.motivoExclusao : '' }}</span>
         }
+      }
+
+      @if (podeDesligar()) {
+        <div class="acoes">
+          <button type="button" class="btn d sm" data-testid="desligar-flag" [attr.aria-label]="'Desligar ' + f.codigo" [disabled]="enviando()" (click)="desligar.emit(f)">
+            <ng-icon class="i" name="lucidePower" aria-hidden="true" />Desligar…
+          </button>
+        </div>
       }
 
       @if (podeExcluirPronta(f)) {
@@ -125,6 +130,8 @@ export class FatiaOperacoesComponent {
   readonly enviando = input(false);
   /** E8: com `Features:E8` ligada, a Fatia Pronta fora de Entrega ganha Excluir (só com `podeExcluir`). */
   readonly excluirProntaLigada = input(false);
+  /** ADR-0029: há flag da Fatia ligado em produção e a pessoa pode desligar. */
+  readonly podeDesligar = input(false);
   /** Base do GitLab (config de runtime) para o link da issue de limpeza. */
   readonly gitlabBase = input<string | null>(null);
   readonly decidir = output<PedidoDeDecisao>();

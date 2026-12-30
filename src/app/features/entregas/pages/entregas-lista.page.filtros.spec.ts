@@ -112,7 +112,7 @@ describe('[E1c] EntregasListaPage: busca, Aplicações, página e URL', () => {
     expect(campo().value).toBe('pix');
     expect(texto(q('[data-testid="filtro-aplicacao"]'))).toBe('Valuto +1');
     expect(q('[aria-current="page"]')?.textContent?.trim()).toBe('2');
-    expect(texto(q('[data-testid="paginacao-info"]'))).toBe('11–20 de 25');
+    expect(texto(q('[data-testid="paginacao-info"]'))).toBe('6–10 de 25');
   });
 
   it('mudar de página põe a página na URL e pede aquela página', async () => {

@@ -46,12 +46,11 @@ describe('[P1] PaginacaoComponent', () => {
     expect(irPara).toHaveBeenCalledWith(10);
   });
 
-  it('"Ir para" com Enter emite a página, limitada ao intervalo', () => {
-    const { raiz, irPara } = montar(1, 10, 50);
-    const campo = raiz.querySelector<HTMLInputElement>('[aria-label="Ir para a página"]')!;
-    campo.value = '99';
-    campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-    expect(irPara).toHaveBeenCalledWith(10);
+  it('primeira e última vão às pontas', () => {
+    const { raiz, irPara } = montar(5, 10, 50);
+    raiz.querySelector<HTMLButtonElement>('[aria-label="Primeira página"]')!.click();
+    raiz.querySelector<HTMLButtonElement>('[aria-label="Última página"]')!.click();
+    expect(irPara.mock.calls).toEqual([[1], [10]]);
   });
 
   it('"Por página" oferece 5, 10 e 20 e emite o escolhido', () => {

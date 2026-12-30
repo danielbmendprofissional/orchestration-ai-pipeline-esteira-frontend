@@ -6,7 +6,7 @@ import type {
   AplicacaoDoRegistro, CategoriaContagem, FiltroAuditoria, ObjetoDoRegistro, PeriodoEmDias, PessoaDoFiltro, RegistroDaLista, RegistroDetalhe,
 } from './auditoria.tipos';
 
-export const TAMANHO_DA_PAGINA = 10;
+export const TAMANHO_DA_PAGINA = 5;
 export const PERIODO_PADRAO: PeriodoEmDias = 30;
 const PERIODOS: readonly number[] = [7, 30, 90];
 

@@ -254,7 +254,7 @@ Pílula pequena com ícone e texto curto, sem barra de progresso: o progresso é
 Para escolher entre muitas opções (a lista de Aplicações chega a 50): botão que mostra a escolha ("Todas as aplicações", "Valuto", "Valuto +2") e abre um popover com campo de busca, grupo **Recentes**, itens com caixa de seleção e contagem, no máximo 8 por vez e a dica "digite para refinar". Nunca um `select` com a lista inteira.
 
 ### Paginação com janela
-Anterior e próxima, página atual em azul e uma janela `1 2 … 5 6 7 … 59 60`, mais "Ir para" a página e "Por página" (5, 8, 10, 20, 50, 100). A seleção feita numa página continua marcada nas outras.
+A mesma em toda lista e tabela. À esquerda, "Por página" (5, 10, 20; começa em **5**) e o resumo "1–5 de 100"; à direita, primeira `«`, anterior `‹`, a janela `1 2 … 5 6 7 … 59 60` com a página atual em azul, próxima `›` e última `»`. A seleção feita numa página continua marcada nas outras.
 
 ### Gaveta de decisão e de Liberação
 Mesma gaveta lateral, com o corpo rolável e um rodapé de ações fixo: Reprovar ou Excluir à esquerda, a ação principal à direita. A Liberação mostra as Notas de entrega em texto de produto, as Fatias com caixa por Fatia e os links do GitLab (issue, MR, commit; só o que ainda existe), a ordem API e depois front, e o **Liberar selecionadas**. **Abaixo de 760 px a gaveta vira folha embaixo da tela**, com cantos de 16 px, botões de 52 px lado a lado e o motivo da autoaprovação quando o MOR abriu a Entrega. O e-mail leva por link a essa folha, nunca aprova sozinho.

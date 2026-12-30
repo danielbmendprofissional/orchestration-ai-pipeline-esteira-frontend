@@ -119,24 +119,24 @@ test.describe('@P1 Painel de Fatias', () => {
     await page.goto('/fatias');
     await expect(page.getByRole('heading', { level: 1, name: 'Painel de Fatias' })).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Em andamento' })).toHaveAttribute('aria-selected', 'true');
-    await expect(linhas(page)).toHaveCount(10);
-    expect(espiao.cabecalhos[0]).toEqual({ 'x-page': '1', 'x-page-size': '10' });
+    await expect(linhas(page)).toHaveCount(5);
+    expect(espiao.cabecalhos[0]).toEqual({ 'x-page': '1', 'x-page-size': '5' });
     await semViolacoes(page);
 
     // Aba "Todas": 300 Fatias.
     await page.getByRole('tab', { name: 'Todas' }).click();
-    await expect(page.getByTestId('paginacao-info')).toHaveText('1–10 de 300');
+    await expect(page.getByTestId('paginacao-info')).toHaveText('1–5 de 300');
     // Aba "Prontas para Entrega": só o estado pronto (60 de 300).
     await page.getByRole('tab', { name: 'Prontas para Entrega' }).click();
-    await expect(page.getByTestId('paginacao-info')).toHaveText('1–10 de 60');
+    await expect(page.getByTestId('paginacao-info')).toHaveText('1–5 de 60');
     await page.getByRole('tab', { name: 'Todas' }).click();
-    await expect(page.getByTestId('paginacao-info')).toHaveText('1–10 de 300');
+    await expect(page.getByTestId('paginacao-info')).toHaveText('1–5 de 300');
 
     // Filtro por Aplicação (várias escolhas, checkbox com o id).
     await page.getByTestId('filtro-aplicacao').click();
     await expect(page.getByTestId('opcao-aplicacao')).toHaveCount(2);
     await page.getByTestId('opcao-aplicacao').and(page.locator(`[value="${PORTAL.id}"]`)).check();
-    await expect(page.getByTestId('paginacao-info')).toHaveText('1–10 de 150');
+    await expect(page.getByTestId('paginacao-info')).toHaveText('1–5 de 150');
     expect(espiao.listagens.at(-1)!.searchParams.get('aplicacoes')).toBe(PORTAL.id);
     await expect(linhas(page).first()).toContainText('Portal do Cliente');
     await page.keyboard.press('Escape');
@@ -144,14 +144,14 @@ test.describe('@P1 Painel de Fatias', () => {
     // Filtro por Projeto.
     await page.getByRole('button', { name: 'API', exact: true }).click();
     await expect(page.getByRole('button', { name: 'API', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByTestId('paginacao-info')).toHaveText('1–10 de 100');
+    await expect(page.getByTestId('paginacao-info')).toHaveText('1–5 de 100');
     expect(espiao.listagens.at(-1)!.searchParams.get('projeto')).toBe('api');
 
     // Paginação: próxima página pede X-Page: 2.
     const primeira = await linhas(page).first().getAttribute('data-codigo');
     await page.getByRole('button', { name: 'Próxima página' }).click();
-    await expect(page.getByTestId('paginacao-info')).toHaveText('11–20 de 100');
-    expect(espiao.cabecalhos.at(-1)).toEqual({ 'x-page': '2', 'x-page-size': '10' });
+    await expect(page.getByTestId('paginacao-info')).toHaveText('6–10 de 100');
+    expect(espiao.cabecalhos.at(-1)).toEqual({ 'x-page': '2', 'x-page-size': '5' });
     expect(await linhas(page).first().getAttribute('data-codigo')).not.toBe(primeira);
     await page.getByLabel('Itens por página').selectOption('20');
     await expect(page.getByTestId('paginacao-info')).toHaveText('1–20 de 100');
@@ -181,8 +181,8 @@ test.describe('@P1 Painel de Fatias', () => {
 
     await page.goto('/fatias');
     await page.getByRole('tab', { name: 'Todas' }).click();
-    await expect(page.getByTestId('paginacao-info')).toHaveText('1–10 de 40');
-    await expect(linhas(page)).toHaveCount(10);
+    await expect(page.getByTestId('paginacao-info')).toHaveText('1–5 de 40');
+    await expect(linhas(page)).toHaveCount(5);
     for (const linha of await linhas(page).all()) await expect(linha).toContainText('Portal do Cliente');
     await expect(page.getByText('Valuto')).toHaveCount(0);
 

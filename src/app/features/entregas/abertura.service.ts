@@ -181,6 +181,12 @@ export class AberturaService {
     return lista;
   });
 
+  /** O código da Fatia escolhida já está em produção no Projeto: a pessoa lê isso antes de confirmar. */
+  readonly jaEmProducao = computed(() => {
+    const escolhidas = new Set(this.codigosSelecionados());
+    return (this.abertura()?.avisos.jaEmProducao ?? []).filter((x) => escolhidas.has(x.fatia));
+  });
+
   /** "Vão junto, com o flag desligado": Prontas do mesmo Projeto que a seleção leva sem ter sido escolhidas. */
   readonly vaoJunto = computed(() => {
     const a = this.abertura();

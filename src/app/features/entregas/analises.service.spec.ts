@@ -14,7 +14,7 @@ const analise = (id: string, escopo: string, destino: string | null = null): Ana
   id, escopo, fonte: 'sast', tipo: 'ferramenta', veredito: 'reprovado', destino, custoUsd: null, recebidaEm: '2026-11-28T10:00:00Z', contagem,
 });
 const resposta = (...analises: AnaliseDaEtapa[]): AnalisesDaEtapa => ({ gate: null, analises, liberados: [] });
-const pagina = (n: number) => ({ itens: [{ severidade: 'alta', titulo: 't', regraId: null, arquivo: null, linha: null, descricao: null }], total: 45, totalPaginas: 3, pagina: n, tamanho: 10 });
+const pagina = (n: number) => ({ itens: [{ severidade: 'alta', titulo: 't', regraId: null, arquivo: null, linha: null, descricao: null }], total: 45, totalPaginas: 3, pagina: n, tamanho: 5 });
 const atualizada = (entregaId: string) => ({ tipo: 'entrega.atualizada', aplicacaoId: 'ap', entregaId }) as unknown as EventoTempoReal;
 
 describe('[E2] AnalisesService', () => {
@@ -116,12 +116,12 @@ describe('[E2] AnalisesService', () => {
   it('abrirAchados carrega a primeira página; filtro volta à página 1; irParaPagina muda de página', async () => {
     await servico.abrir('e1', 'f1', 'qa');
     await servico.abrirAchados('a1');
-    expect(api.achados).toHaveBeenLastCalledWith('e1', 'f1', 'a1', { pagina: 1, tamanho: 10 }, undefined);
+    expect(api.achados).toHaveBeenLastCalledWith('e1', 'f1', 'a1', { pagina: 1, tamanho: 5 }, undefined);
     expect(servico.achados()?.total).toBe(45);
     await servico.irParaPagina(3);
-    expect(api.achados).toHaveBeenLastCalledWith('e1', 'f1', 'a1', { pagina: 3, tamanho: 10 }, undefined);
+    expect(api.achados).toHaveBeenLastCalledWith('e1', 'f1', 'a1', { pagina: 3, tamanho: 5 }, undefined);
     await servico.filtrarPorSeveridade('critica');
-    expect(api.achados).toHaveBeenLastCalledWith('e1', 'f1', 'a1', { pagina: 1, tamanho: 10 }, 'critica');
+    expect(api.achados).toHaveBeenLastCalledWith('e1', 'f1', 'a1', { pagina: 1, tamanho: 5 }, 'critica');
     expect(servico.severidade()).toBe('critica');
     servico.fecharAchados();
     expect(servico.analiseAberta()).toBeNull();

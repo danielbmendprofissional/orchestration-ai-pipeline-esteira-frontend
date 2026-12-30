@@ -13,7 +13,7 @@ const exc = (id: string, extra: Partial<Excecao> = {}): Excecao => ({
   origem: 'pedido', pedidaPorNome: 'Carla', pedidaEm: '2026-11-01T10:00:00Z', autoaprovacao: false, ...extra,
 });
 const detalhe = (id: string, extra: Partial<ExcecaoDetalhe> = {}): ExcecaoDetalhe => ({ ...exc(id), ondeAparece: [], ...extra });
-const pagina = (itens: Excecao[], extra = {}) => ({ itens, total: itens.length, totalPaginas: itens.length ? 1 : 0, pagina: 1, tamanho: 10, ...extra });
+const pagina = (itens: Excecao[], extra = {}) => ({ itens, total: itens.length, totalPaginas: itens.length ? 1 : 0, pagina: 1, tamanho: 5, ...extra });
 const CONTAGENS = { pendentes: 2, ativas: 3, vencendo: 1, vencidas: 0, encerradas: 4, todas: 9 };
 const PERMISSOES: PermissoesDaAplicacao = {
   podeEditar: false, podeEditarCadastro: false, podeEditarPolitica: false, podeGerenciarPapeis: false, podeEditarTetoCusto: false,
@@ -52,11 +52,11 @@ describe('[E2b] ExcecoesService', () => {
   });
 
   describe('lista', () => {
-    it('sem URL abre em "Aguardando aprovação", página 1 de 10, com contadores e as opções de Aplicação', async () => {
+    it('sem URL abre em "Aguardando aprovação", página 1 de 5, com contadores e as opções de Aplicação', async () => {
       await servico.aplicarUrl({});
 
-      expect(TAMANHO_DA_PAGINA).toBe(10);
-      expect(api.listar).toHaveBeenCalledWith({ grupo: 'pendentes' }, { pagina: 1, tamanho: 10 });
+      expect(TAMANHO_DA_PAGINA).toBe(5);
+      expect(api.listar).toHaveBeenCalledWith({ grupo: 'pendentes' }, { pagina: 1, tamanho: 5 });
       expect(api.contagens).toHaveBeenCalledWith({ grupo: 'pendentes' });
       expect(servico.contagens()).toEqual(CONTAGENS);
       expect(servico.itens().map((e) => e.id)).toEqual(['x1']);
@@ -67,7 +67,7 @@ describe('[E2b] ExcecoesService', () => {
     it('lê aba, Aplicação e busca da URL e os devolve na mesma forma; aba inválida volta ao padrão', async () => {
       await servico.aplicarUrl({ aba: 'vencidas', app: 'a1', q: 'sql' });
 
-      expect(api.listar).toHaveBeenCalledWith({ grupo: 'vencidas', aplicacaoId: 'a1', busca: 'sql' }, { pagina: 1, tamanho: 10 });
+      expect(api.listar).toHaveBeenCalledWith({ grupo: 'vencidas', aplicacaoId: 'a1', busca: 'sql' }, { pagina: 1, tamanho: 5 });
       expect(servico.query()).toEqual({ aba: 'vencidas', app: 'a1', q: 'sql' });
 
       await servico.aplicarUrl({ aba: 'lixo' });
@@ -80,10 +80,10 @@ describe('[E2b] ExcecoesService', () => {
       api.listar.mockClear();
 
       await servico.filtrar({ grupo: 'ativas', busca: '  sql  ' });
-      expect(api.listar).toHaveBeenLastCalledWith({ grupo: 'ativas', busca: 'sql' }, { pagina: 1, tamanho: 10 });
+      expect(api.listar).toHaveBeenLastCalledWith({ grupo: 'ativas', busca: 'sql' }, { pagina: 1, tamanho: 5 });
 
       await servico.filtrar({ busca: '   ', aplicacaoId: 'a2' });
-      expect(api.listar).toHaveBeenLastCalledWith({ grupo: 'ativas', aplicacaoId: 'a2' }, { pagina: 1, tamanho: 10 });
+      expect(api.listar).toHaveBeenLastCalledWith({ grupo: 'ativas', aplicacaoId: 'a2' }, { pagina: 1, tamanho: 5 });
       expect(servico.query()).toEqual({ aba: 'ativas', app: 'a2' });
     });
 
@@ -91,9 +91,9 @@ describe('[E2b] ExcecoesService', () => {
       await servico.aplicarUrl({});
 
       await servico.irParaPagina(2);
-      expect(api.listar).toHaveBeenLastCalledWith({ grupo: 'pendentes' }, { pagina: 2, tamanho: 10 });
+      expect(api.listar).toHaveBeenLastCalledWith({ grupo: 'pendentes' }, { pagina: 2, tamanho: 5 });
       await servico.irParaPagina(-4);
-      expect(api.listar).toHaveBeenLastCalledWith({ grupo: 'pendentes' }, { pagina: 1, tamanho: 10 });
+      expect(api.listar).toHaveBeenLastCalledWith({ grupo: 'pendentes' }, { pagina: 1, tamanho: 5 });
     });
 
     it('sem Exceção é estado vazio (não erro); com filtro, "nada com esses filtros"', async () => {

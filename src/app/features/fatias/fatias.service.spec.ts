@@ -34,10 +34,10 @@ describe('[P1] FatiasService', () => {
     servico = TestBed.inject(FatiasService);
   });
 
-  it('carrega a aba Em andamento, página 1 de 10, e expõe a lista, avisos e Aplicações', async () => {
+  it('carrega a aba Em andamento, página 1 de 5, e expõe a lista, avisos e Aplicações', async () => {
     await servico.carregar();
 
-    expect(api.listar).toHaveBeenCalledWith({ aba: 'andamento' }, { pagina: 1, tamanho: 10 });
+    expect(api.listar).toHaveBeenCalledWith({ aba: 'andamento' }, { pagina: 1, tamanho: 5 });
     expect(servico.itens().map((f) => f.codigo)).toEqual(['P1']);
     expect(servico.total()).toBe(1);
     expect(servico.aplicacoes()).toHaveLength(2);
@@ -62,7 +62,7 @@ describe('[P1] FatiasService', () => {
 
     await servico.selecionarAba('prontas');
 
-    expect(api.listar).toHaveBeenLastCalledWith({ aba: 'prontas' }, { pagina: 1, tamanho: 10 });
+    expect(api.listar).toHaveBeenLastCalledWith({ aba: 'prontas' }, { pagina: 1, tamanho: 5 });
     expect(servico.aba()).toBe('prontas');
     expect(servico.pagina()).toBe(1);
   });
@@ -75,7 +75,7 @@ describe('[P1] FatiasService', () => {
 
     expect(api.listar).toHaveBeenLastCalledWith(
       { aba: 'andamento', fatia: 'P1', projeto: 'frontend', aplicacoes: ['a2'] },
-      { pagina: 1, tamanho: 10 },
+      { pagina: 1, tamanho: 5 },
     );
   });
 
@@ -83,7 +83,7 @@ describe('[P1] FatiasService', () => {
     await servico.carregar();
 
     await servico.irParaPagina(2);
-    expect(api.listar).toHaveBeenLastCalledWith({ aba: 'andamento' }, { pagina: 2, tamanho: 10 });
+    expect(api.listar).toHaveBeenLastCalledWith({ aba: 'andamento' }, { pagina: 2, tamanho: 5 });
 
     await servico.mudarTamanho(50);
     expect(api.listar).toHaveBeenLastCalledWith({ aba: 'andamento' }, { pagina: 1, tamanho: 50 });
@@ -93,7 +93,7 @@ describe('[P1] FatiasService', () => {
   it('ordenar manda sort e order', async () => {
     await servico.ordenar('risco', 'desc');
 
-    expect(api.listar).toHaveBeenLastCalledWith({ aba: 'andamento', sort: 'risco', order: 'desc' }, { pagina: 1, tamanho: 10 });
+    expect(api.listar).toHaveBeenLastCalledWith({ aba: 'andamento', sort: 'risco', order: 'desc' }, { pagina: 1, tamanho: 5 });
   });
 
   it('avisos por Aplicação e o instante dos dados vêm da resposta', async () => {

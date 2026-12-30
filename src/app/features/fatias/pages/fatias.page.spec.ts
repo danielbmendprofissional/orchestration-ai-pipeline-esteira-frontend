@@ -151,18 +151,16 @@ describe('[P1] FatiasPage', () => {
   });
 
   describe('paginação', () => {
-    it('mostra a janela e navega pela página, por "Ir para" e por "Por página"', async () => {
+    it('mostra a janela e navega pela página, pela última e por "Por página"', async () => {
       await montar(lista({ pagina: 1, totalPaginas: 60, total: 1200 }));
       expect(raiz.querySelector('nav[aria-label="Paginação"]')).not.toBeNull();
       raiz.querySelector<HTMLButtonElement>('[aria-label="Próxima página"]')!.click();
       await estavel();
       expect(ultimaConsulta()[1].pagina).toBe(2);
 
-      const ir = raiz.querySelector<HTMLInputElement>('[aria-label="Ir para a página"]')!;
-      ir.value = '30';
-      ir.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      raiz.querySelector<HTMLButtonElement>('[aria-label="Última página"]')!.click();
       await estavel();
-      expect(ultimaConsulta()[1].pagina).toBe(30);
+      expect(ultimaConsulta()[1].pagina).toBe(60);
 
       const por = raiz.querySelector<HTMLSelectElement>('[aria-label="Itens por página"]')!;
       por.value = '20';

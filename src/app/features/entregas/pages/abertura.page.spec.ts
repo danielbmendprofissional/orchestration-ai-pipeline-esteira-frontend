@@ -102,7 +102,7 @@ describe('[E1a] AberturaPage', () => {
     it('ordem API → front quando há dois Fluxos', async () => {
       const fx = await montar();
       expect(q(fx, 'ordem')!.textContent!.replace(/\s+/g, ' ')).toContain('valuto-api valuto-frontend');
-      expect(q(fx, 'ordem')!.textContent).toContain('do cadastro');
+      expect(q(fx, 'ordem')!.textContent).toContain('pelo tipo do Projeto');
     });
 
     it('sem ?fatias só as sem flag, travadas', async () => {
@@ -115,6 +115,13 @@ describe('[E1a] AberturaPage', () => {
     it('?aplicacao escolhe a Aplicação da leitura', async () => {
       await montar({ aplicacao: 'a1', fatias: 'V6' });
       expect(api.obter).toHaveBeenCalledWith('a1');
+    });
+
+    it('[ADR-0029] código já em produção: o aviso aparece no Fluxo antes de Abrir Entrega', async () => {
+      api.obter.mockResolvedValue(abertura({ avisos: { vaoJunto: [], limpezasPendentes: [], dependenciaNaoPublicada: [], jaEmProducao: [{ fatia: 'V6', projetoId: FRONT, versao: '2.0.3' }] } }));
+      const fx = await montar();
+      expect(q(fx, 'ja-em-producao-valuto-frontend')!.textContent).toContain('O código da V6 já está em produção no front (v2.0.3), desligado');
+      expect(api.abrir).not.toHaveBeenCalled();
     });
 
     it('remover uma Fatia tira da tabela e do Fluxo', async () => {

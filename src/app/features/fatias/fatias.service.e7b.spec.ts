@@ -124,7 +124,7 @@ describe('[E7b] FatiasService liberar depois e excluir', () => {
     expect(entregasApi.reexecutarLiberacao).toHaveBeenCalledWith('e9', 'X1');
     expect(await servico.reaplicar(f)).toEqual({ ok: true });
     expect(liberacaoApi.reaplicarFlag).toHaveBeenCalledWith('a1', 'X1');
-    expect(await servico.desligar(f, 'motivo de desligar')).toEqual({ ok: true });
-    expect(liberacaoApi.desligarFlag).toHaveBeenCalledWith('a1', 'X1', 'motivo de desligar');
+    expect(await servico.desligar(f, 'motivo de desligar', null)).toEqual({ ok: true });
+    expect(liberacaoApi.desligarFlag).toHaveBeenCalledWith('a1', 'X1', 'motivo de desligar', null);
   });
 });

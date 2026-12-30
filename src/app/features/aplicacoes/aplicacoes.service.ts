@@ -18,7 +18,7 @@ import type {
   ProjetoResumo,
 } from './aplicacoes.tipos';
 
-export const TAMANHO_DA_PAGINA = 10;
+export const TAMANHO_DA_PAGINA = 5;
 
 export type Situacao = 'ativas' | 'inativas' | 'todas';
 export type CampoDoForm = 'nome' | 'sigla' | 'grupoGitLab';

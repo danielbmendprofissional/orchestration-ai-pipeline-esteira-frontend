@@ -8,6 +8,7 @@ import type { EventoTempoReal } from '../../core/tempo-real/tempo-real.tipos';
 import { AberturaApiService } from '../entregas/abertura-api.service';
 import { EntregasApiService } from '../entregas/entregas-api.service';
 import { LiberacaoApiService } from '../entregas/liberacao-api.service';
+import type { ProjetoLigado } from '../../shared/ui/desligar/desligar-dialogo.component';
 import { seraAutoaprovacaoDaLiberacao } from '../entregas/liberacao-secao.apresentacao';
 import { FatiasApiService } from './fatias-api.service';
 import { textoDoMotivo, vencidaDaLinha } from './fatias.apresentacao';
@@ -30,7 +31,7 @@ import type {
   ReviewDaFatia,
 } from './fatias.tipos';
 
-export const TAMANHO_PADRAO = 10;
+export const TAMANHO_PADRAO = 5;
 /** Flag das ações de decisão (botões e seção de Ações); a rota a declara em `data.featureAcoes`. */
 export const FLAG_DAS_ACOES = 'P2';
 /** Flag da Abertura por seleção: ligada, a aba Prontas ganha caixas e o botão Abrir Entrega. */
@@ -287,8 +288,25 @@ export class FatiasService {
     return this.enviar(fatia, () => this.injector.get(LiberacaoApiService).reaplicarFlag(fatia.aplicacaoId, fatia.codigo));
   }
 
-  desligar(fatia: FatiaAguardando, motivo: string): Promise<ResultadoDaLiberacao> {
-    return this.enviar(fatia, () => this.injector.get(LiberacaoApiService).desligarFlag(fatia.aplicacaoId, fatia.codigo, motivo.trim()));
+  /** ADR-0029: os Projetos com o flag da Fatia ligado em produção; vazio quando não há o que desligar ou a leitura falha. */
+  async projetosLigados(fatia: FatiaDoPainel): Promise<ProjetoLigado[]> {
+    const naProducao = fatia.estado === 'liberada' || ['liberada', 'liberada-em-parte', 'falha-ao-liberar'].includes(fatia.liberacao?.estado ?? '');
+    if (!naProducao || !this.abasNovasLigadas()) return [];
+    try {
+      const r = await this.injector.get(LiberacaoApiService).obterFlags(fatia.aplicacaoId, fatia.codigo);
+      if (!r.podeDesligar) return [];
+      return r.projetos.filter((p) => p.ligado).map((p) => ({ id: p.projetoId, nome: p.nome, stack: p.stack === 'front' ? 'front' : 'api' }));
+    } catch {
+      return [];
+    }
+  }
+
+  /** `projetos` nulo desliga a Fatia inteira; com ids, um pedido por Projeto escolhido. */
+  desligar(fatia: FatiaAguardando, motivo: string, projetos: readonly string[] | null): Promise<ResultadoDaLiberacao> {
+    return this.enviar(fatia, async () => {
+      const api = this.injector.get(LiberacaoApiService);
+      for (const projeto of projetos ?? [null]) await api.desligarFlag(fatia.aplicacaoId, fatia.codigo, motivo.trim(), projeto);
+    });
   }
 
   /**

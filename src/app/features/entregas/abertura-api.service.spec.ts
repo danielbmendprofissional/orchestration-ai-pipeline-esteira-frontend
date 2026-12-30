@@ -30,7 +30,7 @@ describe('[E1a] AberturaApiService', () => {
     const a = await r;
     expect(a.projetos[0]).toMatchObject({ repositorio: null, versaoEmProducao: null, dependeDe: [] });
     expect(a.fatias[0]).toMatchObject({ risco: null, entregaId: null, dependeDe: [] });
-    expect(a.avisos).toEqual({ vaoJunto: [], limpezasPendentes: [], dependenciaNaoPublicada: [] });
+    expect(a.avisos).toEqual({ vaoJunto: [], limpezasPendentes: [], dependenciaNaoPublicada: [], jaEmProducao: [] });
     expect(a.permissoes.podeAbrir).toBe(true);
   });
 

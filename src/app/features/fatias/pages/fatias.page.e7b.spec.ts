@@ -37,7 +37,17 @@ describe('[E7b] FatiasPage: Aguardando liberação', () => {
       liberarDepois: vi.fn(async () => ({ codigoFatia: 'Q1', estado: 'liberando' })),
       excluir: vi.fn(async () => ({ codigoFatia: 'Q1', estado: 'excluida' })),
     };
-    liberacao = { desligarFlag: vi.fn(async () => undefined), reaplicarFlag: vi.fn(async () => undefined) };
+    liberacao = {
+      desligarFlag: vi.fn(async () => undefined),
+      reaplicarFlag: vi.fn(async () => undefined),
+      obterFlags: vi.fn(async () => ({
+        podeDesligar: true,
+        projetos: [
+          { projetoId: 'p-api', nome: 'contracts-api', stack: 'api', ligado: true },
+          { projetoId: 'p-web', nome: 'contracts-web', stack: 'front', ligado: true },
+        ],
+      })),
+    };
     entregas = { reexecutarLiberacao: vi.fn(async () => ({})) };
     TestBed.configureTestingModule({
       providers: [
@@ -230,10 +240,26 @@ describe('[E7b] FatiasPage: Aguardando liberação', () => {
     expect(liberacao['reaplicarFlag']).toHaveBeenCalledExactlyOnceWith('a1', 'Q7');
     q('desligar-flag')!.click();
     await estavel();
+    document.querySelectorAll<HTMLInputElement>('[data-testid="desligar-projeto"]').forEach((c) => c.click());
     await digitar('desligar-motivo', 'flag causando erro em produção');
     q('desligar-confirmar')!.click();
     await estavel();
-    expect(liberacao['desligarFlag']).toHaveBeenCalledExactlyOnceWith('a1', 'Q7', 'flag causando erro em produção');
+    expect(liberacao['desligarFlag']).toHaveBeenCalledExactlyOnceWith('a1', 'Q7', 'flag causando erro em produção', null);
+  });
+
+  it('[ADR-0029] Fatia liberada: Desligar… abre o diálogo e desliga só o Projeto marcado, sem botões de review', async () => {
+    await montar({ itens: [linha('Q8', { estado: 'liberada', liberacao: lib({ estado: 'liberada' }) })] });
+    await irParaAguardando();
+    await abrirLinha('Q8');
+    expect(q('review-link')).toBeNull();
+    expect(document.body.textContent).not.toContain('Abrir review');
+    q('desligar-flag')!.click();
+    await estavel();
+    document.querySelectorAll<HTMLInputElement>('[data-testid="desligar-projeto"]')[0].click();
+    await digitar('desligar-motivo', 'erro na API em produção');
+    q('desligar-confirmar')!.click();
+    await estavel();
+    expect(liberacao['desligarFlag']).toHaveBeenCalledExactlyOnceWith('a1', 'Q8', 'erro na API em produção', 'p-api');
   });
 
   it('erro de Reaplicar aparece no aviso da gaveta, como texto', async () => {

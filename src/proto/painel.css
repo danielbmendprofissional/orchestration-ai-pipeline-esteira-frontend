@@ -41,12 +41,6 @@
 .pf .cbf button{background:none;border:0;color:var(--blue-tx);font-size:12px}
 .pf .f.sm{padding:5px 11px;font-size:12.5px}
 /* paginação */
-.pf .pagl{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;color:var(--mu);font-size:13px}
-.pf .pagl .dir2{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.pf .nums{display:flex;gap:4px;align-items:center}
-.pf .nums button{display:grid;place-items:center;min-width:32px;height:32px;border-radius:8px;border:1px solid var(--ln2);background:var(--s1);color:var(--tx2)}
-.pf .nums button.on{border-color:var(--blue2);background:var(--blue-bg);color:var(--tx)}
-.pf .nums button:disabled{opacity:.4;cursor:not-allowed}
 /* gaveta (dentro do sheet do spartan, que dá foco preso e Esc) */
 .pf-gaveta.gaveta{width:min(540px,100%);max-width:none;background:var(--s1);border-left:1px solid var(--ln2);gap:0;display:flex;flex-direction:column;padding:0;overflow:hidden}
 .pf-gaveta .g-corpo{flex:1;min-height:0;overflow-y:auto;padding:22px 24px}

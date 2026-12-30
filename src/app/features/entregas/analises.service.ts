@@ -8,7 +8,7 @@ import type { Achado, AnaliseDaEtapa, AnalisesDoDestino, DecisaoDaEtapa, Severid
 import { DEBOUNCE_ENTREGA_MS } from './entregas.service';
 
 export const FLAG_ANALISES = 'E2';
-export const TAMANHO_DA_PAGINA_DE_ACHADOS = 10;
+export const TAMANHO_DA_PAGINA_DE_ACHADOS = 5;
 
 /**
  * Estado das Análises do painel da Etapa (E2), atrás de `Features:E2` (ausente = desligado). Recarrega por

@@ -6014,6 +6014,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/aplicacoes/{aplicacaoId}/fatias/{codigoFatia}/flag": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    aplicacaoId: string;
+                    codigoFatia: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FlagsDaFatiaDto"];
+                        "application/json": components["schemas"]["FlagsDaFatiaDto"];
+                        "text/json": components["schemas"]["FlagsDaFatiaDto"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RespostaDeErro"];
+                        "application/json": components["schemas"]["RespostaDeErro"];
+                        "text/json": components["schemas"]["RespostaDeErro"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/aplicacoes/{aplicacaoId}/fatias/{codigoFatia}/flag/desligar": {
         parameters: {
             query?: never;
@@ -8562,6 +8624,7 @@ export interface components {
             vaoJunto: components["schemas"]["VaoJuntoDto"][];
             limpezasPendentes: components["schemas"]["LimpezasDoProjetoDto"][];
             dependenciaNaoPublicada: components["schemas"]["DependenciaNaoPublicadaDto"][];
+            jaEmProducao?: null | components["schemas"]["JaEmProducaoDto"][];
         };
         BackupDaEntregaDto: {
             nome: string;
@@ -8998,6 +9061,18 @@ export interface components {
             ligado: boolean;
             estado: string;
             divergente: boolean;
+            pipelineUrl?: string;
+        };
+        FlagDoProjetoDto: {
+            /** Format: uuid */
+            projetoId: string;
+            nome: string;
+            stack: string;
+            ligado: boolean;
+        };
+        FlagsDaFatiaDto: {
+            podeDesligar: boolean;
+            projetos: components["schemas"]["FlagDoProjetoDto"][];
         };
         FluxoDaAberturaRequest: {
             /** Format: uuid */
@@ -9205,6 +9280,12 @@ export interface components {
             nome?: string;
             /** Format: int32 */
             grupo?: number;
+        };
+        JaEmProducaoDto: {
+            fatia: string;
+            /** Format: uuid */
+            projetoId: string;
+            versao: string;
         };
         LiberacaoDaFatiaDto: {
             estado: string;

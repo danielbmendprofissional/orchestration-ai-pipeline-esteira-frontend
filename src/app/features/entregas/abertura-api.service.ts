@@ -24,6 +24,7 @@ export class AberturaApiService {
         vaoJunto: (c.avisos?.vaoJunto ?? []).map((v) => ({ ...v, arrasta: v.arrasta ?? [] })),
         limpezasPendentes: (c.avisos?.limpezasPendentes ?? []).map((l) => ({ ...l, itens: l.itens ?? [] })),
         dependenciaNaoPublicada: c.avisos?.dependenciaNaoPublicada ?? [],
+        jaEmProducao: c.avisos?.jaEmProducao ?? [],
       },
     };
   }

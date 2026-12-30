@@ -3,12 +3,18 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { components } from '../../core/api/esteira-api';
 
+export type FlagsDaFatia = components['schemas']['FlagsDaFatiaDto'];
 type DesligarRequest = components['schemas']['DesligarRequest'];
 
-/** Camada API do flag de produção por Fatia (E7c): só HttpClient e URL. Ambas respondem 202; a tela recarrega a Entrega. */
+/** Camada API do flag de produção por Fatia (E7c): só HttpClient e URL. Os gestos respondem 202; a tela recarrega. */
 @Injectable({ providedIn: 'root' })
 export class LiberacaoApiService {
   private readonly http = inject(HttpClient);
+
+  /** ADR-0029: onde o flag da Fatia está ligado em produção, para escolher o que desligar. */
+  obterFlags(aplicacaoId: string, codigoFatia: string): Promise<FlagsDaFatia> {
+    return firstValueFrom(this.http.get<FlagsDaFatia>(urlBase(aplicacaoId, codigoFatia)));
+  }
 
   /** Desliga o flag da Fatia em produção; motivo obrigatório. */
   async desligarFlag(aplicacaoId: string, codigoFatia: string, motivo: string, projetoId: string | null = null): Promise<void> {

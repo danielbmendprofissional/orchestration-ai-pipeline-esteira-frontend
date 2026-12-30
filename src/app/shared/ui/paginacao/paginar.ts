@@ -1,7 +1,7 @@
 import { computed, signal, type Signal } from '@angular/core';
 
 export const TAMANHOS_DE_PAGINA = [5, 10, 20];
-export const TAMANHO_INICIAL_DA_PAGINA = 10;
+export const TAMANHO_INICIAL_DA_PAGINA = 5;
 
 export function janelaDePaginas(atual: number, total: number): (number | '…')[] {
   const visiveis = [...new Set([1, 2, atual - 1, atual, atual + 1, total - 1, total].filter((p) => p >= 1 && p <= total))].sort((a, b) => a - b);

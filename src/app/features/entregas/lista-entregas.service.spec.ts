@@ -4,7 +4,7 @@ import { ListaDeEntregasService } from './lista-entregas.service';
 import type { EntregaNaLista } from './lista-entregas.tipos';
 
 const item = (id: string) => ({ id }) as EntregaNaLista;
-const pagina = (...ids: string[]) => ({ itens: ids.map(item), total: ids.length, totalPaginas: 1, pagina: 1, tamanho: 10 });
+const pagina = (...ids: string[]) => ({ itens: ids.map(item), total: ids.length, totalPaginas: 1, pagina: 1, tamanho: 5 });
 const CONTAGENS = { abertas: '3', concluidas: 2, canceladas: 1, todas: 6 };
 
 describe('[E1c] ListaDeEntregasService', () => {
@@ -18,10 +18,10 @@ describe('[E1c] ListaDeEntregasService', () => {
     servico = TestBed.inject(ListaDeEntregasService);
   });
 
-  it('abre na aba Abertas, página 1 de 10, com as quatro contagens como número', async () => {
+  it('abre na aba Abertas, página 1 de 5, com as quatro contagens como número', async () => {
     await servico.abrir();
 
-    expect(api.listar).toHaveBeenCalledWith('abertas', { pagina: 1, tamanho: 10 });
+    expect(api.listar).toHaveBeenCalledWith('abertas', { pagina: 1, tamanho: 5 });
     expect(servico.itens().map((e) => e.id)).toEqual(['a']);
     expect(servico.contagens()).toEqual({ abertas: 3, concluidas: 2, canceladas: 1, todas: 6 });
     expect(servico.vazio()).toBe(false);
@@ -33,7 +33,7 @@ describe('[E1c] ListaDeEntregasService', () => {
 
     void servico.trocarGrupo('canceladas');
 
-    expect(api.listar).toHaveBeenLastCalledWith('canceladas', { pagina: 1, tamanho: 10 });
+    expect(api.listar).toHaveBeenLastCalledWith('canceladas', { pagina: 1, tamanho: 5 });
     expect(servico.grupo()).toBe('canceladas');
     expect(servico.carregando()).toBe(true);
     expect(servico.itens()).toEqual([]);

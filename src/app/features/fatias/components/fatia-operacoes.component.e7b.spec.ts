@@ -48,7 +48,7 @@ describe('[E7b] FatiaOperacoesComponent: Fatias do menu Aguardando liberação',
   });
 
   it('falha ao liberar com permissão: Reexecutar, Reaplicar e Desligar', () => {
-    const { raiz, eventos } = montar([linha('Q7', lib({ estado: 'falha-ao-liberar', liberadaDepois: true }), true, 'liberada')]);
+    const { raiz, eventos } = montar([linha('Q7', lib({ estado: 'falha-ao-liberar', liberadaDepois: true }), true, 'liberada')], { podeDesligar: true });
     expect(raiz.querySelector('[data-testid="estado-badge"]')!.textContent).toContain('Falha ao liberar');
     expect(botao(raiz, 'liberar-depois')).toBeNull();
     botao(raiz, 'reexecutar-liberacao')!.click();

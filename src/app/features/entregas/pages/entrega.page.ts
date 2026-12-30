@@ -31,8 +31,9 @@ import { LiberacaoDaEntregaService } from '../liberacao-da-entrega.service';
 import { HotfixesPedidosService } from '../hotfixes-pedidos.service';
 import { LiberacaoSecaoComponent, type NotasDaSecao } from '../components/liberacao-secao.component';
 import { LiberarGavetaComponent } from '../components/liberar-gaveta.component';
-import { DesligarGavetaComponent } from '../components/desligar-gaveta.component';
-import { fatiasDaLiberacao, podemFicarParaDepois, seraAutoaprovacaoDaLiberacao } from '../liberacao-secao.apresentacao';
+import { DesligarDialogoComponent, type PedidoDeDesligar, type ProjetoLigado } from '../../../shared/ui/desligar/desligar-dialogo.component';
+import { LiberacaoAcompanhamentoComponent, type FlagEmAcompanhamento } from '../components/liberacao-acompanhamento.component';
+import { fatiasDaLiberacao, seraAutoaprovacaoDaLiberacao } from '../liberacao-secao.apresentacao';
 import { NotasApiService } from '../notas-api.service';
 import { BackupsDaEntregaService } from '../backups.service';
 import { BackupsDaEntregaComponent } from '../components/backups-da-entrega.component';
@@ -46,7 +47,7 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
   // As regras do protótipo desta tela são globais (`.map`, `.fs`…), prefixadas por `est-entrega-page`; carregam com a rota.
   encapsulation: ViewEncapsulation.None,
   styleUrl: '../../../../proto/entrega.css',
-  imports: [DatePipe, NgIcon, RouterLink, EstadoPillComponent, FluxoFaixaComponent, RollbackExecucaoComponent, EtapaPainelComponent, EntregaTempoRealDevComponent, PedirExcecaoGavetaComponent, ExcecaoLoteDialogComponent, ReprovarEtapaGavetaComponent, AtalhoGavetaComponent, SubstituirGavetaComponent, ReexecutarGavetaComponent, NotasDeEntregaComponent, LiberacaoSecaoComponent, LiberarGavetaComponent, DesligarGavetaComponent, CancelarGavetaComponent, RollbackGavetaComponent, BackupsDaEntregaComponent],
+  imports: [DatePipe, NgIcon, RouterLink, EstadoPillComponent, FluxoFaixaComponent, RollbackExecucaoComponent, EtapaPainelComponent, EntregaTempoRealDevComponent, PedirExcecaoGavetaComponent, ExcecaoLoteDialogComponent, ReprovarEtapaGavetaComponent, AtalhoGavetaComponent, SubstituirGavetaComponent, ReexecutarGavetaComponent, NotasDeEntregaComponent, LiberacaoSecaoComponent, LiberarGavetaComponent, DesligarDialogoComponent, LiberacaoAcompanhamentoComponent, CancelarGavetaComponent, RollbackGavetaComponent, BackupsDaEntregaComponent],
   providers: [provideIcons({ lucideBan, lucideBriefcase, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleX, lucideClock, lucideExternalLink, lucideFilePlus, lucideGitBranch, lucideHistory, lucideLayoutGrid, lucideList, lucideLock, lucideTag, lucideTriangleAlert, lucideUndo2, lucideX })],
   template: `
     <section data-testid="entrega-page">
@@ -158,12 +159,12 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
                 <est-fluxo-faixa parte="mapa" [linha]="i + 1" [fluxo]="f" [colunas]="colunas()" [semAbertura]="true" [vez]="e.vezDe ? rotuloDaVez(e.vezDe) : null" [aqui]="foco()?.fluxoId === f.id ? foco()!.etapa : null" [aberta]="abertaDe(f.id)" (abrir)="entregas.abrirEtapa(f.id, $event)" [orquestracaoHabilitada]="orquestracao.habilitado()" [reversaoHabilitada]="reversao.habilitado()" />
               }
               @if (cartaoDaLiberacao(); as l) {
-                <div data-testid="liberacao-do-mapa" class="st span" [style.grid-column]="colunas().length + 2" [class]="l.classes">
+                <button type="button" data-testid="liberacao-do-mapa" class="st span" [style.grid-column]="colunas().length + 2" [class]="l.classes" (click)="irParaAcompanhamento()">
                   <span class="badge" aria-hidden="true">@if (l.classes === 'done') { <ng-icon name="lucideCheck" /> } @else { <ng-icon name="lucideX" /> }</span>
                   <span class="t">Liberação</span>
                   <span class="ic"><ng-icon name="lucideBriefcase" aria-hidden="true" /></span>
                   <span class="s"><span class="stat {{ l.stat }}"><ng-icon [name]="l.stat === 'ok' ? 'lucideCircleCheck' : l.stat === 'run' ? 'lucideClock' : 'lucideCircleDashed'" aria-hidden="true" />{{ l.texto }}</span></span>
-                </div>
+                </button>
               }
             </div>
           </div>
@@ -230,6 +231,9 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
         </div>
 
         @if (secaoDaLiberacao()) {
+          @if (flagsEmAcompanhamento().length) {
+            <est-liberacao-acompanhamento [flags]="flagsEmAcompanhamento()" />
+          }
           <est-liberacao-secao
             [entrega]="e"
             [notas]="notasDaSecao()"
@@ -255,11 +259,10 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
             (confirmar)="liberar(e.id, $event)"
             (cancelar)="fecharLiberar()"
           />
-          <est-desligar-gaveta
-            [aberta]="!!fatiaADesligar()"
+          <est-desligar-dialogo
+            [aberto]="!!fatiaADesligar()"
             [fatia]="fatiaADesligar() ?? ''"
-            [fronts]="frontsADesligar()"
-            [(projetoId)]="projetoADesligar"
+            [projetos]="projetosADesligar()"
             [enviando]="liberacao.enviando()"
             [erro]="fatiaADesligar() ? liberacao.erro() : null"
             (confirmar)="desligar(e.aplicacao.id, $event)"
@@ -438,8 +441,14 @@ export class EntregaPage implements OnDestroy {
   protected readonly cartaoDaLiberacao = computed(() => {
     const e = this.entregas.entrega();
     if (!e || !this.liberacao.habilitado() || e.tipo === 'hotfix') return null;
-    if (e.estado === 'concluida') return { texto: 'Concluído', classes: 'done', stat: 'ok' };
+    const estados = e.fluxos.flatMap((f) => f.fatias.map((x) => x.liberacao?.estado));
+    const flags = e.fluxos.flatMap((f) => f.flagsDeProducao ?? []);
+    if (estados.includes('falha-ao-liberar')) return { texto: 'Falhou', classes: 'fail', stat: 'bad' };
+    if (estados.includes('liberando')) return { texto: 'Liberando', classes: 'run', stat: 'run' };
+    if (flags.some((x) => x.estado === 'aplicando')) return { texto: 'Aplicando', classes: 'run', stat: 'run' };
     if (e.estado === 'publicada-aguardando-liberacao') return { texto: 'Aguardando Liberação', classes: 'run', stat: 'run' };
+    if (estados.includes('liberada-em-parte')) return { texto: 'Liberada em parte', classes: 'run', stat: 'run' };
+    if (e.estado === 'concluida') return { texto: 'Concluído', classes: 'done', stat: 'ok' };
     return { texto: 'Não iniciado', classes: '', stat: 'none' };
   });
   /** Lista de um ou nenhum: a chave recria o painel ao trocar de Etapa, e o motivo digitado numa não segue para outra. */
@@ -658,15 +667,22 @@ export class EntregaPage implements OnDestroy {
   }
 
   protected readonly soApiParaLiberar = computed(() => this.liberacao.retidos().map((r) => r.fatia));
-  protected readonly projetoADesligar = signal<string | null>(null);
-  /** Fronts ligados da Fatia da gaveta, quando a API dela também está ligada. */
-  protected readonly frontsADesligar = computed(() => {
+  /** Onde o flag da Fatia do pop-up está ligado. */
+  protected readonly projetosADesligar = computed<ProjetoLigado[]>(() => {
     const codigo = this.fatiaADesligar();
-    const entrega = this.entregas.entrega();
-    if (!codigo || !entrega) return [];
-    const partes = fatiasDaLiberacao(entrega).find((f) => f.codigo === codigo)?.partes ?? [];
-    return podemFicarParaDepois(partes).filter((p) => p.ligado);
+    return (this.entregas.entrega()?.fluxos ?? [])
+      .filter((f) => (f.flagsDeProducao ?? []).some((x) => x.fatia === codigo && x.ligado))
+      .map((f) => ({ id: f.projeto.id, nome: f.projeto.nome, stack: this.ehFront(f.projeto.nome) ? 'front' : 'api' }));
   });
+  protected readonly flagsEmAcompanhamento = computed<FlagEmAcompanhamento[]>(() =>
+    (this.entregas.entrega()?.fluxos ?? []).flatMap((f) =>
+      (f.flagsDeProducao ?? []).map((x) => ({ fatia: x.fatia, projeto: f.projeto.nome, ligado: x.ligado, estado: x.estado, pipeline: urlSegura(x.pipelineUrl ?? null) ? x.pipelineUrl! : null }))));
+
+  protected irParaAcompanhamento(): void {
+    const quadro = document.getElementById('acompanhar-liberacao') ?? document.getElementById('titulo-liberacao');
+    quadro?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    quadro?.focus?.({ preventScroll: true });
+  }
 
   protected abrirLiberar(): void {
     this.liberacao.limparErro();
@@ -684,7 +700,6 @@ export class EntregaPage implements OnDestroy {
 
   protected abrirDesligar(codigo: string): void {
     this.liberacao.limparErro();
-    this.projetoADesligar.set(null);
     this.fatiaADesligar.set(codigo);
   }
 
@@ -693,9 +708,13 @@ export class EntregaPage implements OnDestroy {
     this.liberacao.limparErro();
   }
 
-  protected async desligar(aplicacaoId: string, motivo: string): Promise<void> {
+  protected async desligar(aplicacaoId: string, pedido: PedidoDeDesligar): Promise<void> {
     const codigo = this.fatiaADesligar();
-    if (codigo && (await this.liberacao.desligar(aplicacaoId, codigo, motivo, this.projetoADesligar()))) this.fecharDesligar();
+    if (!codigo) return;
+    // Parte dos Projetos: um comando por Projeto; parou no primeiro recusado, o pop-up fica com o erro.
+    for (const projeto of pedido.projetos ?? [null])
+      if (!(await this.liberacao.desligar(aplicacaoId, codigo, pedido.motivo, projeto))) return;
+    this.fecharDesligar();
   }
 
   /** Fluxo em fila cuja gaveta de Substituir está aberta. */

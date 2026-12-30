@@ -117,12 +117,12 @@ test.describe('[E7c] Tela da Liberação', () => {
     await page.getByTestId('confirmar-acao-ok').click();
     await expect.poll(() => posts.length).toBe(1);
     await page.getByTestId('desligar-fatia').click();
-    await expect(page.getByTestId('desligar-gaveta')).toBeVisible();
+    await expect(page.getByTestId('desligar-dialogo')).toBeVisible();
     await expect(page.getByTestId('desligar-confirmar')).toBeDisabled();
     await page.getByTestId('desligar-motivo').fill('regressão em produção');
     await semViolacoes(page);
     await page.getByTestId('desligar-confirmar').click();
-    await expect(page.getByTestId('desligar-gaveta')).toHaveCount(0);
+    await expect(page.getByTestId('desligar-dialogo')).toHaveCount(0);
     expect(posts).toEqual([
       { url: '/api/v1/aplicacoes/a1/fatias/E7c/flag/reaplicar', corpo: null },
       { url: '/api/v1/aplicacoes/a1/fatias/E7c/flag/desligar', corpo: { motivo: 'regressão em produção' } },
