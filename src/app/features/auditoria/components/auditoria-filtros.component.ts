@@ -8,16 +8,17 @@ import { CATEGORIAS } from '../auditoria.apresentacao';
 import { encurtar } from '../auditoria.textos';
 import type { AplicacaoDoRegistro, CategoriaContagem, FiltroAuditoria, PessoaDoFiltro } from '../auditoria.tipos';
 
+import { FiltroAplicacoesComponent } from '../../fatias/components/filtro-aplicacoes.component';
+
 const ATRASO_DA_BUSCA_MS = 300;
 /**
  * Filtros da Auditoria: busca, Aplicação, Quem, período, chips de categoria com contagem e o chip "Só <código>".
- * Os filtros são do pai (`filtro`); este componente só emite a mudança. A API só devolve as Aplicações em que a pessoa
- * tem papel, então um `select` basta (não é a lista inteira do cadastro).
+ * Os filtros são do pai (`filtro`); este componente só emite a mudança.
  */
 @Component({
   selector: 'est-auditoria-filtros',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIcon],
+  imports: [FiltroAplicacoesComponent, NgIcon],
   providers: [
     provideIcons({ lucideFlag, lucideLayers, lucideLayoutGrid, lucideListChecks, lucideRocket, lucideSearch, lucideShield, lucideShieldCheck, lucideUserCheck, lucideUsers, lucideX }),
   ],
@@ -34,12 +35,7 @@ const ATRASO_DA_BUSCA_MS = 300;
           (input)="digitou($any($event.target).value)"
         />
       </label>
-      <select data-testid="filtro-aplicacao" aria-label="Aplicação" class="sel" (change)="filtrar.emit({ aplicacaoId: valor($event) || undefined })">
-        <option value="" [selected]="!filtro().aplicacaoId">Todas as aplicações</option>
-        @for (a of aplicacoes(); track a.id) {
-          <option [value]="a.id" [selected]="a.id === filtro().aplicacaoId">{{ a.nome }}</option>
-        }
-      </select>
+      <est-filtro-aplicacoes [unica]="true" [aplicacoes]="aplicacoes()" [selecionadas]="filtro().aplicacaoId ? [filtro().aplicacaoId!] : []" (mudou)="filtrar.emit({ aplicacaoId: $event[0] })" />
       <select data-testid="filtro-quem" aria-label="Quem" class="sel" (change)="filtrar.emit({ quem: valor($event) || undefined })">
         <option value="" [selected]="!filtro().quem">Qualquer pessoa</option>
         @for (p of pessoas(); track p.id) {

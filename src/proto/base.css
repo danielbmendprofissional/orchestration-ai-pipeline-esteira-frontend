@@ -252,3 +252,20 @@ main.conteudo{width:100%;max-width:1680px;justify-self:center}
 
 
 }
+
+/* seletor de Aplicação: o estilo vale em qualquer tela */
+est-filtro-aplicacoes .sel{padding:7px 11px;border:1px solid var(--ln2);border-radius:9px;background:var(--s1);color:var(--tx2);font:inherit;max-width:100%}
+est-filtro-aplicacoes .busca-f{display:flex;align-items:center;gap:8px;padding:7px 11px;color:var(--mu)}
+est-filtro-aplicacoes .busca-f input{background:none;border:0;outline:0;color:var(--tx);font:inherit;width:100%}
+est-filtro-aplicacoes .vazio{padding:10px 14px;color:var(--mu);font-size:13px}
+est-filtro-aplicacoes{position:relative;display:inline-block}
+est-filtro-aplicacoes .cbb{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+est-filtro-aplicacoes .cbp{position:absolute;top:42px;left:0;width:340px;max-width:calc(100vw - 32px);z-index:6;background:var(--s1);border:1px solid var(--ln2);border-radius:12px;box-shadow:0 18px 40px #000C,inset 0 1px 0 var(--hl);overflow:hidden}
+est-filtro-aplicacoes .cbp .busca-f{border:0;border-bottom:1px solid var(--ln);border-radius:0;background:var(--s2)}
+est-filtro-aplicacoes .cbl{max-height:300px;overflow-y:auto}
+est-filtro-aplicacoes .cbg{padding:8px 14px 4px;font-size:12px;color:var(--di)}
+est-filtro-aplicacoes .cbi{display:flex;align-items:center;gap:10px;padding:8px 14px;font-size:13px;color:var(--tx2);cursor:pointer}
+est-filtro-aplicacoes .cbi:hover{background:var(--s2)}est-filtro-aplicacoes .cbi input{width:16px;height:16px;accent-color:var(--blue2)}
+est-filtro-aplicacoes .cbi .c{margin-left:auto;color:var(--mu);font-size:12px}
+est-filtro-aplicacoes .cbf{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 14px;border-top:1px solid var(--ln);color:var(--mu);font-size:12px;background:var(--s2)}
+est-filtro-aplicacoes .cbf button{background:none;border:0;color:var(--blue-tx);font-size:12px}

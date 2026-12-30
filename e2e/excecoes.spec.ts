@@ -141,12 +141,14 @@ test.describe('@E2b Exceções', () => {
     await expect(page.getByTestId('excecao')).toContainText('venceu há 8 dias');
 
     await page.getByTestId('aba').nth(5).click();
-    await page.getByTestId('filtro-aplicacao').selectOption(PORTAL.id);
+    await page.getByTestId('filtro-aplicacao').click();
+    await page.locator(`[data-testid="opcao-aplicacao"][value="${PORTAL.id}"]`).check();
     await expect(page).toHaveURL(/app=019a0000-0000-7000-8000-000000000002/);
     await expect(page.getByTestId('excecao')).toHaveCount(1);
     await expect(page.getByTestId('aba').last()).toHaveText(/Todas\s*1/);
 
-    await page.getByTestId('filtro-aplicacao').selectOption('');
+    await page.getByTestId('filtro-aplicacao').click();
+    await page.getByRole('button', { name: 'Limpar seleção' }).click();
     await page.getByTestId('filtro-busca').fill('npgsql');
     await expect(page).toHaveURL(/q=npgsql/);
     await expect(page.getByTestId('excecao')).toHaveCount(1);

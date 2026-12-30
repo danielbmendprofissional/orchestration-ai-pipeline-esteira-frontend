@@ -43,16 +43,19 @@ describe('[E2b] ExcecoesFiltrosComponent', () => {
 
   it('o seletor lista as Aplicações (nome como texto), marca a escolhida e emite a mudança', () => {
     montar({ grupo: 'pendentes', aplicacaoId: 'a2' });
-    const select = el.querySelector<HTMLSelectElement>('[data-testid="filtro-aplicacao"]')!;
+    const botao = el.querySelector<HTMLButtonElement>('[data-testid="filtro-aplicacao"]')!;
+    const abrir = () => {
+      botao.click();
+      fixture.detectChanges();
+    };
+    expect(botao.textContent!.trim()).toBe('Portal <b>do</b> Cliente');
+    expect(botao.querySelector('b')).toBeNull();
 
-    expect(Array.from(select.options).map((o) => o.textContent!.trim())).toEqual(['Todas as aplicações', 'Valuto', 'Portal <b>do</b> Cliente']);
-    expect(select.value).toBe('a2');
-    expect(select.querySelector('b')).toBeNull();
-
-    select.value = 'a1';
-    select.dispatchEvent(new Event('change'));
-    select.value = '';
-    select.dispatchEvent(new Event('change'));
+    abrir();
+    el.querySelector<HTMLInputElement>('[data-testid="opcao-aplicacao"][value="a1"]')!.click();
+    fixture.detectChanges();
+    abrir();
+    Array.from(el.querySelectorAll('button')).find((b) => b.textContent!.trim() === 'Limpar seleção')!.click();
 
     expect(emitidos).toEqual([{ aplicacaoId: 'a1' }, { aplicacaoId: undefined }]);
   });

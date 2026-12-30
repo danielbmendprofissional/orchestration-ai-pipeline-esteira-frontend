@@ -5,6 +5,8 @@ import { GRUPOS } from '../excecoes.apresentacao';
 import type { MudancaDeFiltro } from '../excecoes.service';
 import type { AplicacaoDaLista, Contagens, FiltroDeExcecoes } from '../excecoes.tipos';
 
+import { FiltroAplicacoesComponent } from '../../fatias/components/filtro-aplicacoes.component';
+
 const ATRASO_DA_BUSCA_MS = 300;
 /**
  * Busca, filtro por Aplicação e abas com contador (Aguardando aprovação, Ativas, Vencendo, Vencidas, Encerradas, Todas).
@@ -13,7 +15,7 @@ const ATRASO_DA_BUSCA_MS = 300;
 @Component({
   selector: 'est-excecoes-filtros',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIcon],
+  imports: [FiltroAplicacoesComponent, NgIcon],
   providers: [provideIcons({ lucideSearch })],
   template: `
     <div class="filtrobar">
@@ -28,12 +30,7 @@ const ATRASO_DA_BUSCA_MS = 300;
           (input)="digitou($any($event.target).value)"
         />
       </label>
-      <select class="sel" data-testid="filtro-aplicacao" aria-label="Aplicação" (change)="filtrar.emit({ aplicacaoId: valor($event) || undefined })">
-        <option value="" [selected]="!filtro().aplicacaoId">Todas as aplicações</option>
-        @for (a of aplicacoes(); track a.id) {
-          <option [value]="a.id" [selected]="a.id === filtro().aplicacaoId">{{ a.nome }}</option>
-        }
-      </select>
+      <est-filtro-aplicacoes [unica]="true" [aplicacoes]="aplicacoes()" [selecionadas]="filtro().aplicacaoId ? [filtro().aplicacaoId!] : []" (mudou)="filtrar.emit({ aplicacaoId: $event[0] })" />
       <div role="group" aria-label="Situação da exceção" class="contents">
         @for (g of grupos; track g.id) {
           <button type="button" data-testid="aba" class="f" [class.on]="filtro().grupo === g.id" [attr.aria-pressed]="filtro().grupo === g.id" (click)="filtrar.emit({ grupo: g.id })">

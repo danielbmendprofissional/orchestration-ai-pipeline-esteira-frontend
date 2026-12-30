@@ -83,14 +83,13 @@ describe('[E3b] AguardandoPage', () => {
   it('seletor de Aplicação só com 2 ou mais Aplicações', async () => {
     decisoes.set([item('1')]);
     await abrir();
-    expect(el.querySelector('select')).toBeNull();
+    expect(el.querySelector('[data-testid="filtro-aplicacao"]')).toBeNull();
 
     aplicacoes.set([{ id: 'a1', nome: 'Valuto' }, { id: 'a2', nome: 'Portal' }]);
     await abrir();
-    const sel = el.querySelector('select') as HTMLSelectElement;
-    expect(sel).not.toBeNull();
-    sel.value = 'a2';
-    sel.dispatchEvent(new Event('change'));
+    el.querySelector<HTMLButtonElement>('[data-testid="filtro-aplicacao"]')!.click();
+    TestBed.tick();
+    el.querySelector<HTMLInputElement>('[data-testid="opcao-aplicacao"][value="a2"]')!.click();
     expect(servico.filtrarPorAplicacao).toHaveBeenCalledWith('a2');
   });
 

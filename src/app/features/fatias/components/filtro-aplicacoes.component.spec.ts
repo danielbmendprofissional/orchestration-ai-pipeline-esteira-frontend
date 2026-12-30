@@ -75,6 +75,17 @@ describe('[P1] FiltroAplicacoesComponent', () => {
     expect(mudou).toHaveBeenLastCalledWith(['a1', 'a2']);
   });
 
+  it('com uma Aplicação só: escolher emite apenas ela e fecha o painel', () => {
+    const { fixture, botao, abrir, itens, mudou } = montar([app(1), app(2)], ['a1']);
+    fixture.componentRef.setInput('unica', true);
+    abrir();
+    expect(itens().every((i) => i.type === 'radio')).toBe(true);
+    itens().find((i) => i.value === 'a2')!.click();
+    fixture.detectChanges();
+    expect(mudou).toHaveBeenLastCalledWith(['a2']);
+    expect(botao().getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('"Limpar seleção" emite lista vazia', () => {
     const { fixture, raiz, abrir, mudou } = montar([app(1), app(2)], ['a1']);
     abrir();

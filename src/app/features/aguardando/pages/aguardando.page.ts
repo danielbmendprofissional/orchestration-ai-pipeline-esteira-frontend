@@ -10,13 +10,15 @@ import { AguardandoContadorService } from '../aguardando-contador.service';
 import { AguardandoService } from '../aguardando.service';
 import { FolhaDeDecisaoService } from '../folha-de-decisao.service';
 
+import { FiltroAplicacoesComponent } from '../../fatias/components/filtro-aplicacoes.component';
+
 /**
  * Tela Aguardando você (E3b): resumo, seletor de Aplicação (só com 2 ou mais), seções Decisões / Para corrigir / Para acompanhar
  * e o estado vazio. Burra de regra: tudo vem dos serviços de domínio. A folha de decisão abre pelo toque (< 760 px) e pelo `#item=<id>` do e-mail.
  */
 @Component({
   selector: 'est-aguardando-page',
-  imports: [NgIcon, AguardandoSecaoComponent, FolhaDeDecisaoComponent],
+  imports: [FiltroAplicacoesComponent, NgIcon, AguardandoSecaoComponent, FolhaDeDecisaoComponent],
   providers: [provideIcons({ lucideCheck, lucideInbox })],
   styleUrl: '../../../../proto/aguardando.css',
   encapsulation: ViewEncapsulation.None,
@@ -28,12 +30,7 @@ import { FolhaDeDecisaoService } from '../folha-de-decisao.service';
 
       @if (aguardando.mostrarSeletor()) {
         <div class="filtrobar">
-          <select class="sel" aria-label="Aplicação" [value]="aguardando.aplicacaoSelecionada() ?? ''" (change)="filtrar($event)">
-            <option value="">Todas as aplicações</option>
-            @for (aplicacao of aguardando.aplicacoes(); track aplicacao.id) {
-              <option [value]="aplicacao.id">{{ aplicacao.nome }}</option>
-            }
-          </select>
+          <est-filtro-aplicacoes [unica]="true" [aplicacoes]="aguardando.aplicacoes()" [selecionadas]="aguardando.aplicacaoSelecionada() ? [aguardando.aplicacaoSelecionada()!] : []" (mudou)="aguardando.filtrarPorAplicacao($event[0])" />
         </div>
       }
 
@@ -95,7 +92,4 @@ export class AguardandoPage {
     void this.router.navigate([], { fragment: undefined, replaceUrl: true });
   }
 
-  protected filtrar(evento: Event): void {
-    void this.aguardando.filtrarPorAplicacao((evento.target as HTMLSelectElement).value);
-  }
 }

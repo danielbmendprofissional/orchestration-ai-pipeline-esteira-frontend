@@ -84,7 +84,9 @@ test.describe('@X1 Auditoria', () => {
     await expect(page.getByTestId('registro')).toHaveCount(5);
     await expect(page.getByTestId('dia').first()).toHaveText('Hoje');
     await expect(page.getByTestId('dia')).toHaveText(['Hoje', 'Ontem', /^\d{2}\/\d{2}\/\d{4}$/]);
-    await expect(page.getByLabel('Aplicação', { exact: true }).locator('option')).toHaveCount(3);
+    await page.getByTestId('filtro-aplicacao').click();
+    await expect(page.getByTestId('opcao-aplicacao')).toHaveCount(2);
+    await page.keyboard.press('Escape');
     await expect(page.getByTestId('registro').nth(1)).toContainText('autoaprovação');
     await semViolacoes(page);
 
@@ -93,7 +95,9 @@ test.describe('@X1 Auditoria', () => {
     await comAuditoria(membro, { escopo: [VALUTO.id] });
     await membro.goto('/auditoria');
     await expect(membro.getByTestId('registro')).toHaveCount(3);
-    await expect(membro.getByLabel('Aplicação', { exact: true }).locator('option')).toHaveCount(2);
+    await membro.getByTestId('filtro-aplicacao').click();
+    await expect(membro.getByTestId('opcao-aplicacao')).toHaveCount(1);
+    await membro.keyboard.press('Escape');
     await expect(membro.getByTestId('registro').filter({ hasText: 'Portal do Cliente' })).toHaveCount(0);
   });
 

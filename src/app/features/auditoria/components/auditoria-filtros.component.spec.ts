@@ -39,13 +39,15 @@ describe('[X1] AuditoriaFiltrosComponent', () => {
   });
 
   it('selects de Aplicação, Quem e Período emitem a mudança; período "tudo" = null', () => {
-    const { q, filtrar } = montar();
+    const { fx, el, q, filtrar } = montar();
     const mudar = (el: HTMLElement, valor: string) => {
       const s = el as HTMLSelectElement;
       s.value = valor;
       s.dispatchEvent(new Event('change'));
     };
-    mudar(q('filtro-aplicacao'), 'a2');
+    q('filtro-aplicacao').click();
+    fx.detectChanges();
+    el.querySelector<HTMLInputElement>('[data-testid="opcao-aplicacao"][value="a2"]')!.click();
     expect(filtrar).toHaveBeenLastCalledWith({ aplicacaoId: 'a2' });
     mudar(q('filtro-quem'), '@bot');
     expect(filtrar).toHaveBeenLastCalledWith({ quem: '@bot' });

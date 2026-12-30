@@ -28,17 +28,6 @@
 .pf .busca-f{display:flex;align-items:center;gap:8px;padding:7px 11px;border:1px solid var(--ln2);border-radius:9px;background:var(--s1);color:var(--mu);min-width:220px}
 .pf .busca-f input{background:none;border:0;outline:0;color:var(--tx);font:inherit;width:100%}
 .pf .busca-f:focus-within{border-color:var(--blue2)}
-.pf .cb{position:relative}
-.pf .cbb{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
-.pf .cbp{position:absolute;top:42px;left:0;width:340px;max-width:calc(100vw - 32px);z-index:6;background:var(--s1);border:1px solid var(--ln2);border-radius:12px;box-shadow:0 18px 40px #000C,inset 0 1px 0 var(--hl);overflow:hidden}
-.pf .cbp .busca-f{border:0;border-bottom:1px solid var(--ln);border-radius:0;background:var(--s2)}
-.pf .cbl{max-height:300px;overflow-y:auto}
-.pf .cbg{padding:8px 14px 4px;font-size:12px;color:var(--di)}
-.pf .cbi{display:flex;align-items:center;gap:10px;padding:8px 14px;font-size:13px;color:var(--tx2);cursor:pointer}
-.pf .cbi:hover{background:var(--s2)}.pf .cbi input{width:16px;height:16px;accent-color:var(--blue2)}
-.pf .cbi .c{margin-left:auto;color:var(--mu);font-size:12px}
-.pf .cbf{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 14px;border-top:1px solid var(--ln);color:var(--mu);font-size:12px;background:var(--s2)}
-.pf .cbf button{background:none;border:0;color:var(--blue-tx);font-size:12px}
 .pf .f.sm{padding:5px 11px;font-size:12.5px}
 /* paginação */
 /* gaveta (dentro do sheet do spartan, que dá foco preso e Esc) */

@@ -2,9 +2,22 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideChevronDown, lucideLayoutGrid, lucideSearch } from '@ng-icons/lucide';
-import type { AplicacaoDoPainel } from '../fatias.tipos';
 
 export const MAXIMO_VISIVEL = 8;
+
+export interface OpcaoDeAplicacao {
+  id: string;
+  nome: string;
+  sigla: string;
+}
+/** Os DTOs das telas trazem os campos como opcionais no contrato. */
+interface AplicacaoRecebida {
+  id?: string;
+  nome?: string;
+  sigla?: string | null;
+}
+
+const normalizar = (lista: AplicacaoRecebida[]): OpcaoDeAplicacao[] => lista.map((a) => ({ id: a.id ?? '', nome: a.nome ?? '', sigla: a.sigla ?? '' }));
 
 /**
  * Seletor de Aplicação com busca e várias escolhas (DESIGN.md): botão que diz a escolha e um painel com busca, grupo
@@ -78,7 +91,7 @@ export const MAXIMO_VISIVEL = 8;
                 {{ restantes().length + recentesVisiveis().length }} de {{ aplicacoes().length }} aplicações
               }
             </span>
-            <button type="button" (click)="mudou.emit([])">Limpar seleção</button>
+            <button type="button" (click)="limpar()">Limpar seleção</button>
           </div>
         </div>
       }
@@ -87,7 +100,7 @@ export const MAXIMO_VISIVEL = 8;
     <ng-template #opcao let-a>
       <label class="cbi">
         <input
-          type="checkbox"
+          [type]="unica() ? 'radio' : 'checkbox'"
           data-testid="opcao-aplicacao"
           [value]="a.id"
           [checked]="selecionadas().includes(a.id)"
@@ -100,7 +113,9 @@ export const MAXIMO_VISIVEL = 8;
   `,
 })
 export class FiltroAplicacoesComponent {
-  readonly aplicacoes = input.required<AplicacaoDoPainel[]>();
+  readonly aplicacoes = input.required<OpcaoDeAplicacao[], AplicacaoRecebida[]>({ transform: normalizar });
+  /** Telas cuja consulta aceita uma Aplicação só: escolher fecha o painel. */
+  readonly unica = input(false);
   readonly selecionadas = input.required<string[]>();
   /** Ids das Aplicações escolhidas há pouco (memória da sessão, nada guardado no navegador). */
   readonly recentes = input<string[]>([]);
@@ -130,7 +145,7 @@ export class FiltroAplicacoesComponent {
     if (this.busca().trim()) return [];
     return this.recentes()
       .map((id) => this.aplicacoes().find((a) => a.id === id))
-      .filter((a): a is AplicacaoDoPainel => !!a);
+      .filter((a): a is OpcaoDeAplicacao => !!a);
   });
   protected readonly restantes = computed(() => {
     const recentes = new Set(this.recentesVisiveis().map((a) => a.id));
@@ -160,7 +175,17 @@ export class FiltroAplicacoesComponent {
     if (this.aberto() && !this.host.nativeElement.contains(evento.target as Node)) this.aberto.set(false);
   }
 
+  protected limpar(): void {
+    this.mudou.emit([]);
+    if (this.unica()) this.fechar();
+  }
+
   protected alternarOpcao(id: string): void {
+    if (this.unica()) {
+      this.mudou.emit([id]);
+      this.fechar();
+      return;
+    }
     const atuais = this.selecionadas();
     this.mudou.emit(atuais.includes(id) ? atuais.filter((x) => x !== id) : [...atuais, id]);
   }
