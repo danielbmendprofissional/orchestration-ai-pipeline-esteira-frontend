@@ -120,12 +120,13 @@ describe('[E2] AnalisesAbaComponent', () => {
     const fx = montar({ analiseAberta: 'a1', achados: pagina([achado()], { total: 45, totalPaginas: 3, pagina: 2 }) });
     const paginas: number[] = [];
     fx.componentInstance.irParaPagina.subscribe((p) => paginas.push(p));
-    expect(q(fx, 'pagina')!.textContent).toContain('Página 2 de 3');
-    q(fx, 'pagina-anterior')!.click();
-    q(fx, 'pagina-proxima')!.click();
+    const botao = (f: typeof fx, rotulo: string) => (f.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(`[aria-label="${rotulo}"]`)!;
+    expect(fx.nativeElement.textContent).toContain('de 45');
+    botao(fx, 'Página anterior').click();
+    botao(fx, 'Próxima página').click();
     expect(paginas).toEqual([1, 3]);
     const ultima = montar({ analiseAberta: 'a1', achados: pagina([achado()], { total: 45, totalPaginas: 3, pagina: 3 }) });
-    expect((q(ultima, 'pagina-proxima') as HTMLButtonElement).disabled).toBe(true);
+    expect(botao(ultima, 'Próxima página').disabled).toBe(true);
   });
 
   it('Achados vazio, carregando e erro; "Voltar às Análises" emite fecharAchados', () => {

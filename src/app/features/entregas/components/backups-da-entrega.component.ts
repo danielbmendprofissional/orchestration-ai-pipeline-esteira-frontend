@@ -1,14 +1,16 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output, computed } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideTriangleAlert } from '@ng-icons/lucide';
 import type { BackupDaEntrega } from '../backups.tipos';
+import { PaginacaoComponent } from '../../../shared/ui/paginacao/paginacao.component';
+import { paginar } from '../../../shared/ui/paginacao/paginar';
 
 /** Backups antes de publicar (X4): só leitura, sem ação de restore. */
 @Component({
   selector: 'est-backups-da-entrega',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, NgIcon],
+  imports: [DatePipe, NgIcon, PaginacaoComponent],
   providers: [provideIcons({ lucideTriangleAlert })],
   template: `
     <section data-testid="backups" aria-labelledby="t-backups" class="panel">
@@ -31,7 +33,7 @@ import type { BackupDaEntrega } from '../backups.tipos';
       } @else if (itens(); as lista) {
         @if (lista.length) {
           <ul class="box mt-3">
-            @for (b of lista; track $index) {
+            @for (b of paginas.visiveis(); track $index) {
               <li data-testid="backup" class="linha flex-wrap">
                 <span class="rot mono min-w-0 [overflow-wrap:anywhere]">{{ b.nome }}</span>
                 <span class="val">
@@ -42,6 +44,9 @@ import type { BackupDaEntrega } from '../backups.tipos';
               </li>
             }
           </ul>
+          @if (paginas.total() > 5) {
+            <est-paginacao [pagina]="paginas.pagina()" [totalPaginas]="paginas.totalPaginas()" [total]="paginas.total()" [tamanho]="paginas.tamanho()" (irPara)="paginas.irPara($event)" (mudarTamanho)="paginas.mudarTamanho($event)" />
+          }
         } @else {
           <p data-testid="backups-vazio" class="mt-3 text-sm text-fg-2">Nenhum backup registrado para esta Aplicação.</p>
         }
@@ -54,4 +59,6 @@ export class BackupsDaEntregaComponent {
   readonly carregando = input(false);
   readonly erro = input<string | null>(null);
   readonly tentarDeNovo = output();
+  /** A lista vem inteira da API; a página é cortada aqui. */
+  protected readonly paginas = paginar(computed(() => this.itens() ?? []));
 }

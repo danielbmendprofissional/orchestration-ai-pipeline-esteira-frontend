@@ -1,3 +1,4 @@
+export { janelaDePaginas } from '../../shared/ui/paginacao/paginar';
 /** Regras de exibição do Painel de Fatias, puras (sem Angular): rótulos, janela de páginas, hora e link seguro. */
 
 export type TomDoBadge = 'neutro' | 'azul' | 'ambar' | 'vermelho';
@@ -26,6 +27,7 @@ const ESTADOS_DA_LIBERACAO: Record<string, RotuloDeEstado> = {
   liberando: { texto: 'Liberando…', icone: 'lucideLoaderCircle', tom: 'azul' },
   liberada: { texto: 'Liberada', icone: 'lucideCircleCheck', tom: 'neutro' },
   'falha-ao-liberar': { texto: 'Falha ao liberar', icone: 'lucideTriangleAlert', tom: 'vermelho' },
+  'liberada-em-parte': { texto: 'Liberada em parte', icone: 'lucideClock', tom: 'ambar' },
   excluida: { texto: 'Excluída', icone: 'lucideTrash2', tom: 'neutro' },
 };
 
@@ -85,16 +87,6 @@ export function linkDaIssue(link: string | null | undefined, base: string | null
 }
 
 /** `1 2 … 5 6 7 … 59 60`: duas primeiras, a atual com vizinhas e duas últimas (páginas de 1 a `total`). */
-export function janelaDePaginas(atual: number, total: number): (number | '…')[] {
-  const visiveis = [...new Set([1, 2, atual - 1, atual, atual + 1, total - 1, total].filter((p) => p >= 1 && p <= total))].sort((a, b) => a - b);
-  const janela: (number | '…')[] = [];
-  visiveis.forEach((p, i) => {
-    if (i > 0 && p - visiveis[i - 1] > 1) janela.push('…');
-    janela.push(p);
-  });
-  return janela;
-}
-
 /** "HH:MM" do instante, no fuso do navegador; nulo se faltar ou for inválido. */
 export function horaDosDados(instante: string | null | undefined): string | null {
   if (!instante) return null;
@@ -108,6 +100,7 @@ const MOTIVOS: Record<string, string> = {
   'sem-mr-aberta': 'A Fatia não tem merge request aberta.',
   'sem-mr-fechada': 'A Fatia não tem merge request fechada para reabrir.',
   'ci-nao-verde': 'Todas as MRs abertas precisam estar com o CI verde.',
+  'repositorio-sem-cadastro': 'A Fatia pede um repositório que a aplicação não tem cadastrado. Cadastre o projeto antes de aprovar.',
   'decisao-em-andamento': 'Já há uma decisão em andamento para esta Fatia.',
   'review-ja-pedido': 'O review já foi pedido.',
   'nao-falhou': 'Só uma Ação que falhou pode ser reexecutada.',
@@ -200,6 +193,7 @@ export function textoDoProgresso(f: {
     if (f.emCorrecao) return 'reprovada, em correção';
     if (f.acoes?.podeAprovar.pode) return 'CI verde, aguardando você';
     if (f.acoes?.podeAprovar.motivo === 'ci-nao-verde') return 'aguardando o CI ficar verde';
+    if (f.acoes?.podeAprovar.motivo === 'repositorio-sem-cadastro') return 'falta cadastrar um projeto da Fatia';
   }
   return f.progresso ?? '';
 }

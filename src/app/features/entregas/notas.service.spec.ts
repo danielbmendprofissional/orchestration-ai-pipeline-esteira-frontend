@@ -53,7 +53,7 @@ describe('[E5] NotasDoFluxoService', () => {
     expect(servico.erro()).toBeNull();
   });
 
-  it('indisponivel (antes do HML) é um estado, não erro', async () => {
+  it('indisponivel (antes do QA) é um estado, não erro', async () => {
     api.obter.mockResolvedValue({ ...dados(), estado: 'indisponivel', notas: [] });
     await servico.abrir('e1', 'f1');
     expect(servico.dados()?.estado).toBe('indisponivel');

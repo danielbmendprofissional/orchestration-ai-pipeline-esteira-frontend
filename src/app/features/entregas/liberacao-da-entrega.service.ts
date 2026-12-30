@@ -2,6 +2,7 @@ import { Injectable, Injector, computed, inject, signal } from '@angular/core';
 import { FeatureFlagsService } from '../../core/config/feature-flags.service';
 import { errosDaResposta } from '../../core/http/erro-api';
 import { fatiasMarcaveis } from './entregas.apresentacao';
+import { podemFicarParaDepois, type ParteDaFatia } from './liberacao-secao.apresentacao';
 import { EntregasApiService } from './entregas-api.service';
 import { EntregasService } from './entregas.service';
 import type { Entrega } from './entregas.tipos';
@@ -34,17 +35,43 @@ export class LiberacaoDaEntregaService {
   /** Mensagem da API do último erro (ou texto genérico); `null` sem erro. */
   readonly erro = this.erro$.asReadonly();
 
+  private readonly retidos$ = signal<{ fatia: string; projetoId: string }[]>([]);
+  /** Projetos (o front) que ficam para depois em cada Fatia marcada. */
+  readonly retidos = this.retidos$.asReadonly();
+
+  /**
+   * Caixa por Projeto (ADR-0029): marcar o front marca a API junto; desmarcar a API desmarca a Fatia; o front nunca vai sozinho.
+   */
+  alternarProjeto(codigo: string, projetoId: string, partes: readonly ParteDaFatia[]): void {
+    const dependentes = podemFicarParaDepois(partes).map((p) => p.id);
+    const marcada = this.selecao$().includes(codigo);
+    const outros = this.retidos$().filter((r) => r.fatia !== codigo);
+    let retidosDaFatia = this.retidos$().filter((r) => r.fatia === codigo).map((r) => r.projetoId);
+    if (dependentes.includes(projetoId)) {
+      if (!marcada) retidosDaFatia = [];
+      else retidosDaFatia = retidosDaFatia.includes(projetoId) ? retidosDaFatia.filter((id) => id !== projetoId) : [...retidosDaFatia, projetoId];
+      if (!marcada) this.selecao$.update((s) => [...s, codigo]);
+    } else {
+      retidosDaFatia = marcada ? [] : dependentes;
+      this.selecao$.update((s) => (marcada ? s.filter((c) => c !== codigo) : [...s, codigo]));
+    }
+    this.retidos$.set([...outros, ...retidosDaFatia.map((id) => ({ fatia: codigo, projetoId: id }))]);
+  }
+
   alternar(codigo: string): void {
+    this.retidos$.update((r) => r.filter((x) => x.fatia !== codigo));
     this.selecao$.update((s) => (s.includes(codigo) ? s.filter((c) => c !== codigo) : [...s, codigo]));
   }
 
   /** Marca todas as marcáveis; a ordem API → front é da API. */
   selecionarTodas(entrega: Entrega): void {
+    this.retidos$.set([]);
     this.selecao$.set(fatiasMarcaveis(entrega));
   }
 
   limpar(): void {
     this.selecao$.set([]);
+    this.retidos$.set([]);
   }
 
   limparErro(): void {
@@ -53,7 +80,9 @@ export class LiberacaoDaEntregaService {
 
   /** Lista vazia conclui sem liberar nada. `true` = aceita (202): a seleção limpa e a Entrega recarrega. */
   async liberar(entregaId: string, fatias: string[], motivo: string | null): Promise<boolean> {
-    const ok = await this.enviar(() => this.injector.get(EntregasApiService).liberar(entregaId, fatias, motivo));
+    const retidos = this.retidos$().filter((r) => fatias.includes(r.fatia));
+    const api = () => this.injector.get(EntregasApiService);
+    const ok = await this.enviar(() => (retidos.length ? api().liberar(entregaId, fatias, motivo, retidos) : api().liberar(entregaId, fatias, motivo)));
     if (ok) this.limpar();
     return ok;
   }
@@ -62,8 +91,9 @@ export class LiberacaoDaEntregaService {
     return this.enviar(() => this.injector.get(EntregasApiService).reexecutarLiberacao(entregaId, codigoFatia));
   }
 
-  desligar(aplicacaoId: string, codigoFatia: string, motivo: string): Promise<boolean> {
-    return this.enviar(() => this.injector.get(LiberacaoApiService).desligarFlag(aplicacaoId, codigoFatia, motivo));
+  desligar(aplicacaoId: string, codigoFatia: string, motivo: string, projetoId: string | null = null): Promise<boolean> {
+    const api = () => this.injector.get(LiberacaoApiService);
+    return this.enviar(() => (projetoId ? api().desligarFlag(aplicacaoId, codigoFatia, motivo, projetoId) : api().desligarFlag(aplicacaoId, codigoFatia, motivo)));
   }
 
   reaplicar(aplicacaoId: string, codigoFatia: string): Promise<boolean> {

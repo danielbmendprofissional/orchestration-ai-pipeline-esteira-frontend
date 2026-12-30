@@ -34,6 +34,8 @@ function matriz(papeis: PapelResumo[]): PessoaDaMatriz[] {
   }
   return [...porUsuario.values()];
 }
+import { PaginacaoComponent } from '../../../shared/ui/paginacao/paginacao.component';
+import { paginar } from '../../../shared/ui/paginacao/paginar';
 
 /**
  * Aba Pessoas e papéis: matriz pessoa × papel (marcar vincula, desmarcar desvincula) e a gaveta "Adicionar
@@ -42,7 +44,7 @@ function matriz(papeis: PapelResumo[]): PessoaDaMatriz[] {
 @Component({
   selector: 'est-pessoas-aba',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [HlmSheetImports, BrnSheetImports, NgIcon, RouterLink],
+  imports: [HlmSheetImports, BrnSheetImports, NgIcon, RouterLink, PaginacaoComponent],
   providers: [provideIcons({ lucideCheck, lucideChevronRight, lucideClock, lucideLock, lucidePlus, lucideSearch, lucideUsers, lucideX })],
   template: `
     @if (!podeGerenciar()) {
@@ -64,7 +66,7 @@ function matriz(papeis: PapelResumo[]): PessoaDaMatriz[] {
           </tr>
         </thead>
         <tbody>
-          @for (pessoa of pessoas(); track pessoa.usuario) {
+          @for (pessoa of paginas.visiveis(); track pessoa.usuario) {
             <tr [class.nova]="nova(pessoa)">
               <td>
                 <div class="pessoa"><span class="av sm" aria-hidden="true">{{ iniciais(pessoa.nome) }}</span><div>{{ pessoa.nome }}<small class="mono">{{ pessoa.email }}</small></div></div>
@@ -90,6 +92,9 @@ function matriz(papeis: PapelResumo[]): PessoaDaMatriz[] {
           }
         </tbody>
       </table>
+      @if (paginas.total() > 5) {
+        <est-paginacao [pagina]="paginas.pagina()" [totalPaginas]="paginas.totalPaginas()" [total]="paginas.total()" [tamanho]="paginas.tamanho()" (irPara)="paginas.irPara($event)" (mudarTamanho)="paginas.mudarTamanho($event)" />
+      }
     </div>
     @if (auditoria()) {
       <div class="links"><a class="link-aud" routerLink="/auditoria" [queryParams]="{ app: aplicacaoId(), cat: 'papeis' }"><ng-icon class="i" name="lucideClock" aria-hidden="true" />Quem deu ou tirou papel: ver na auditoria<ng-icon class="i" name="lucideChevronRight" aria-hidden="true" /></a></div>
@@ -222,4 +227,6 @@ export class PessoasAbaComponent {
       this.resultados.set([]);
     }
   }
+  /** A lista vem inteira da API; a página é cortada aqui. */
+  protected readonly paginas = paginar(computed(() => this.pessoas()));
 }

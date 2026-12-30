@@ -25,7 +25,7 @@ describe('[E2b] ExcecoesPage (URL ↔ filtros, lista, abas, gaveta e pedido)', (
     revogar: vi.fn(async () => true), cancelar: vi.fn(async () => true), pedir: vi.fn(async () => detalhe('novo')),
     query: vi.fn(() => ({})),
     filtro, itens: signal([exc('x1'), exc('x2')]), aplicacoes: signal([]), contagens: signal({ pendentes: 2, ativas: 0, vencendo: 0, vencidas: 0, encerradas: 0, todas: 2 }),
-    carregando: signal(false), falhouAoCarregar: signal(false), vazio: signal(false), comFiltro: signal(false), pagina: signal(1), total: signal(2), totalPaginas: signal(1),
+    carregando: signal(false), falhouAoCarregar: signal(false), vazio: signal(false), comFiltro: signal(false), pagina: signal(1), tamanho: signal(10), mudarTamanho: vi.fn(), total: signal(2), totalPaginas: signal(1),
     detalhe: detalheAberto, carregandoDetalhe: signal(false), detalheNaoEncontrado: signal(false), falhouDetalhe: signal(false), executando: signal(false),
     falhouAcao: signal(false), acoes, pedindo: signal(false), erroDoPedido: signal<string | null>(null),
   };

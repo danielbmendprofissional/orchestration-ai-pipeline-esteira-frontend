@@ -41,6 +41,8 @@ const ERRO_WEBHOOK: Record<string, string> = {
   'webhook.sem-permissao': 'O bot não tem permissão para criar o webhook nesse projeto.',
   'webhook.gitlab-indisponivel': 'O GitLab está indisponível no momento.',
 };
+import { PaginacaoComponent } from '../../../shared/ui/paginacao/paginacao.component';
+import { paginar } from '../../../shared/ui/paginacao/paginar';
 
 /**
  * Aba Projetos: cadastrados (stack e dependências) e a gaveta "Adicionar projetos", que lista os do grupo do
@@ -49,7 +51,7 @@ const ERRO_WEBHOOK: Record<string, string> = {
 @Component({
   selector: 'est-projetos-aba',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [HlmSheetImports, BrnSheetImports, NgIcon, RouterLink],
+  imports: [HlmSheetImports, BrnSheetImports, NgIcon, RouterLink, PaginacaoComponent],
   providers: [provideIcons({ lucideBox, lucideCheck, lucideChevronRight, lucideClock, lucideGitCommitHorizontal, lucideLock, lucidePlus, lucideServer, lucideX })],
   template: `
     @if (!podeEditar()) {
@@ -68,7 +70,7 @@ const ERRO_WEBHOOK: Record<string, string> = {
           </tr>
         </thead>
         <tbody>
-          @for (p of projetos(); track p.id) {
+          @for (p of paginas.visiveis(); track p.id) {
             <tr tabindex="0" [class.inativo]="p.ativo === false" [title]="(podeEditar() ? 'Editar ' : 'Ver ') + p.caminho" (click)="editar(p)" (keydown.enter)="editar(p)">
               <td class="mono">{{ p.caminho }}@if (p.ativo === false) { <span class="pill">inativo</span> }</td>
               <td>{{ rotuloStack(p.stack) }}</td>
@@ -98,6 +100,9 @@ const ERRO_WEBHOOK: Record<string, string> = {
           }
         </tbody>
       </table>
+      @if (paginas.total() > 5) {
+        <est-paginacao [pagina]="paginas.pagina()" [totalPaginas]="paginas.totalPaginas()" [total]="paginas.total()" [tamanho]="paginas.tamanho()" (irPara)="paginas.irPara($event)" (mudarTamanho)="paginas.mudarTamanho($event)" />
+      }
     </div>
     @if (auditoria()) {
       <div class="links"><a class="link-aud" routerLink="/auditoria" [queryParams]="{ app: aplicacaoId(), cat: 'cadastro' }"><ng-icon class="i" name="lucideClock" aria-hidden="true" />Quem mudou o cadastro e quando: ver na auditoria<ng-icon class="i" name="lucideChevronRight" aria-hidden="true" /></a></div>
@@ -365,4 +370,6 @@ export class ProjetosAbaComponent {
       this.enviando.set(false);
     }
   }
+  /** A lista vem inteira da API; a página é cortada aqui. */
+  protected readonly paginas = paginar(computed(() => this.projetos()));
 }

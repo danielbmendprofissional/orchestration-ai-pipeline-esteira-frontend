@@ -164,11 +164,11 @@ describe('[P1] FatiasPage', () => {
       await estavel();
       expect(ultimaConsulta()[1].pagina).toBe(30);
 
-      const por = raiz.querySelector<HTMLSelectElement>('[aria-label="Fatias por página"]')!;
-      por.value = '50';
+      const por = raiz.querySelector<HTMLSelectElement>('[aria-label="Itens por página"]')!;
+      por.value = '20';
       por.dispatchEvent(new Event('change', { bubbles: true }));
       await estavel();
-      expect(ultimaConsulta()[1]).toEqual({ pagina: 1, tamanho: 50 });
+      expect(ultimaConsulta()[1]).toEqual({ pagina: 1, tamanho: 20 });
     });
   });
 

@@ -4,14 +4,14 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideLayers, lucideLayoutGrid, lucideList, lucidePlus, lucideSearch, lucideTriangleAlert } from '@ng-icons/lucide';
 import { FeatureFlagsService } from '../../../core/config/feature-flags.service';
-import { AuditoriaPaginacaoComponent } from '../../auditoria/components/auditoria-paginacao.component';
+import { PaginacaoComponent } from '../../../shared/ui/paginacao/paginacao.component';
 import { FiltroAplicacoesComponent } from '../../fatias/components/filtro-aplicacoes.component';
 import { HotfixesPedidosComponent, type DecisaoPedida } from '../components/hotfixes-pedidos.component';
 import { EntregasListaComponent } from '../components/entregas-lista.component';
 import { PainelEntregasComponent } from '../components/painel-entregas.component';
 import { mensagemDoErroDeHotfix } from '../hotfixes-pedidos.apresentacao';
 import { HotfixesPedidosService } from '../hotfixes-pedidos.service';
-import { ListaDeEntregasService, TAMANHO_DA_PAGINA_DE_ENTREGAS } from '../lista-entregas.service';
+import { ListaDeEntregasService } from '../lista-entregas.service';
 import type { GrupoDeEntrega } from '../lista-entregas.tipos';
 import { CONSULTA_PADRAO, lerConsulta, lerVisao, paraParams, visaoParaParams, type ConsultaDaLista } from '../lista-entregas.url';
 import { PainelDeEntregasService } from '../painel-entregas.service';
@@ -40,7 +40,7 @@ const VISOES: { id: VisaoDasEntregas; rotulo: string }[] = [
   encapsulation: ViewEncapsulation.None,
   styleUrl: '../../../../proto/entregas.css',
   providers: [provideIcons({ lucideLayers, lucideLayoutGrid, lucideList, lucidePlus, lucideSearch, lucideTriangleAlert })],
-  imports: [RouterLink, NgIcon, EntregasListaComponent, HotfixesPedidosComponent, FiltroAplicacoesComponent, AuditoriaPaginacaoComponent, PainelEntregasComponent],
+  imports: [RouterLink, NgIcon, EntregasListaComponent, HotfixesPedidosComponent, FiltroAplicacoesComponent, PaginacaoComponent, PainelEntregasComponent],
   template: `
     <section data-testid="entregas-page" class="pg-entregas">
       <div class="crumb"><ng-icon class="i" name="lucideLayers" size="16" aria-hidden="true" />Entregas</div>
@@ -116,11 +116,12 @@ const VISOES: { id: VisaoDasEntregas; rotulo: string }[] = [
           (tentarDeNovo)="entregas.carregar()"
         />
         <div class="pagl-w">
-          <est-auditoria-paginacao
+          <est-paginacao
             [pagina]="entregas.consulta().pagina"
             [totalPaginas]="entregas.totalPaginas()"
             [total]="entregas.total()"
-            [tamanho]="tamanho"
+            [tamanho]="entregas.tamanho()"
+            (mudarTamanho)="entregas.mudarTamanho($event)"
             (irPara)="ir({ pagina: $event })"
           />
         </div>
@@ -152,7 +153,6 @@ export class EntregasListaPage {
   });
   protected readonly abas = ABAS;
   protected readonly visoes = VISOES;
-  protected readonly tamanho = TAMANHO_DA_PAGINA_DE_ENTREGAS;
   /** Aplicações escolhidas há pouco, só nesta visita (nada no navegador). */
   protected readonly recentes = signal<string[]>([]);
 

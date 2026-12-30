@@ -77,12 +77,14 @@ const ORDEM_DO_FOCO = ['aguardando-aprovacao', 'bloqueada', 'falhou', 'reprovada
 /** Estados em que há uma decisão ou uma ação pendente: a tela já abre o detalhe. */
 export const ESTADOS_QUE_PEDEM_ACAO = ['aguardando-aprovacao', 'bloqueada', 'falhou'];
 
-interface FluxoNoMapa { id: string; estado?: string; cancelamento?: unknown; etapas: readonly { etapa: string; estado: string; pipelineUrl?: string | null }[] }
+interface FluxoNoMapa { id: string; estado?: string; cancelamento?: unknown; aguardaProjeto?: string | null; etapas: readonly { etapa: string; estado: string; pipelineUrl?: string | null }[] }
 export interface FocoDoMapa { fluxoId: string; etapa: string; estado: string; pipelineUrl: string | null }
 
 /** A Etapa em que a Entrega está agora: um só marcador no mapa inteiro. `null` quando nada está em andamento. */
 export function focoDoMapa(fluxos: readonly FluxoNoMapa[]): FocoDoMapa | null {
-  const vivos = fluxos.filter((f) => !f.cancelamento && f.estado !== 'superado');
+  // Quem está esperando outro Projeto (o front, a API) não leva o "você está aqui" (ADR-0028).
+  const andando = fluxos.filter((f) => !f.cancelamento && f.estado !== 'superado');
+  const vivos = andando.some((f) => !f.aguardaProjeto) ? andando.filter((f) => !f.aguardaProjeto) : andando;
   for (const estado of ORDEM_DO_FOCO) {
     for (const nome of ETAPAS_DO_FLUXO) {
       const fluxo = vivos.find((f) => f.etapas.some((e) => e.etapa === nome && e.estado === estado));

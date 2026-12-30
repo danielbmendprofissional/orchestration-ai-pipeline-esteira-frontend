@@ -5,7 +5,7 @@ import { AplicacoesService } from './aplicacoes.service';
 import type { AplicacaoDetalhe, AplicacaoLista } from './aplicacoes.tipos';
 
 const valuto: AplicacaoLista = { id: 'a1', nome: 'Valuto', sigla: 'VLT', grupo: 'valuto', quantidadeProjetos: 3, ativa: true };
-const pagina = (itens: AplicacaoLista[]) => ({ itens, total: itens.length, totalPaginas: 1, pagina: 1, tamanho: 20 });
+const pagina = (itens: AplicacaoLista[]) => ({ itens, total: itens.length, totalPaginas: 1, pagina: 1, tamanho: 10 });
 const erroDaApi = (code: string, status = 422) =>
   new HttpErrorResponse({ status, error: { errors: [{ code, message: 'msg da API', type: 'Validation' }] } });
 const permissoesTodas = (v: boolean) => ({ podeEditar: v, podeEditarCadastro: v, podeEditarPolitica: v, podeGerenciarPapeis: v });
@@ -31,7 +31,7 @@ describe('[A1] AplicacoesService', () => {
     it('carrega a primeira página de ativas e as permissões globais', async () => {
       await servico.carregarLista();
 
-      expect(api.listar).toHaveBeenCalledWith({ busca: undefined, ativa: true, sort: undefined, order: undefined }, { pagina: 1, tamanho: 20 });
+      expect(api.listar).toHaveBeenCalledWith({ busca: undefined, ativa: true, sort: undefined, order: undefined }, { pagina: 1, tamanho: 10 });
       expect(servico.pagina()?.itens).toEqual([valuto]);
       expect(servico.podeCriar()).toBe(true);
     });
@@ -54,15 +54,15 @@ describe('[A1] AplicacoesService', () => {
 
       await servico.filtrarPorSituacao(situacao);
 
-      expect(api.listar).toHaveBeenLastCalledWith(expect.objectContaining({ ativa }), { pagina: 1, tamanho: 20 });
+      expect(api.listar).toHaveBeenLastCalledWith(expect.objectContaining({ ativa }), { pagina: 1, tamanho: 10 });
     });
 
     it('busca manda o texto aparado e volta à página 1; vazio vira sem filtro', async () => {
       await servico.buscar('  val ');
-      expect(api.listar).toHaveBeenLastCalledWith(expect.objectContaining({ busca: 'val' }), { pagina: 1, tamanho: 20 });
+      expect(api.listar).toHaveBeenLastCalledWith(expect.objectContaining({ busca: 'val' }), { pagina: 1, tamanho: 10 });
 
       await servico.buscar('   ');
-      expect(api.listar).toHaveBeenLastCalledWith(expect.objectContaining({ busca: undefined }), { pagina: 1, tamanho: 20 });
+      expect(api.listar).toHaveBeenLastCalledWith(expect.objectContaining({ busca: undefined }), { pagina: 1, tamanho: 10 });
     });
 
     it('ordenar alterna asc/desc na mesma coluna e começa asc em coluna nova', async () => {

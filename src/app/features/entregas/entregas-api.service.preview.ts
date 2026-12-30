@@ -426,7 +426,7 @@ export class EntregasApiService {
 
   /** E7c: marca as Fatias como `liberando`; lista vazia conclui a Entrega sem liberar nada; Entrega fora do estado dá 409. */
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- mesma assinatura do serviço real; o preview não guarda o motivo
-  liberar(entregaId: string, fatias: string[], _motivo?: string | null): Promise<LiberacaoDecidida> {
+  liberar(entregaId: string, fatias: string[], _motivo?: string | null, _retidos: { fatia: string; projetoId: string }[] = []): Promise<LiberacaoDecidida> {
     const e = memoria.find((x) => x.id === entregaId);
     if (!e) return Promise.reject(new HttpErrorResponse({ status: 404, error: { errors: [{ code: 'entrega.nao-encontrada', message: 'Entrega não encontrada.', type: 'NotFound' }] } }));
     if (e.estado !== 'publicada-aguardando-liberacao') return Promise.reject(conflito('liberacao.entrega-nao-publicada', 'A Entrega não está aguardando a Liberação; recarregue e tente de novo.'));

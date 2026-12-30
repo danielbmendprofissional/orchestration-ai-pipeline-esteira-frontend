@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, Injector, OnDestroy, ViewEncapsulation, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { AplicacoesApiService } from '../../aplicacoes/aplicacoes-api.service';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideBan, lucideBriefcase, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleX, lucideClock, lucideExternalLink, lucideFilePlus, lucideGitBranch, lucideHistory, lucideLayoutGrid, lucideList, lucideLock, lucideTag, lucideTriangleAlert, lucideUndo2, lucideX } from '@ng-icons/lucide';
 import { FeatureFlagsService } from '../../../core/config/feature-flags.service';
@@ -31,7 +32,7 @@ import { HotfixesPedidosService } from '../hotfixes-pedidos.service';
 import { LiberacaoSecaoComponent, type NotasDaSecao } from '../components/liberacao-secao.component';
 import { LiberarGavetaComponent } from '../components/liberar-gaveta.component';
 import { DesligarGavetaComponent } from '../components/desligar-gaveta.component';
-import { fatiasDaLiberacao, seraAutoaprovacaoDaLiberacao } from '../liberacao-secao.apresentacao';
+import { fatiasDaLiberacao, podemFicarParaDepois, seraAutoaprovacaoDaLiberacao } from '../liberacao-secao.apresentacao';
 import { NotasApiService } from '../notas-api.service';
 import { BackupsDaEntregaService } from '../backups.service';
 import { BackupsDaEntregaComponent } from '../components/backups-da-entrega.component';
@@ -207,6 +208,7 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
               (fecharAchados)="analises.fecharAchados()"
               (filtrar)="analises.filtrarPorSeveridade($event)"
               (irParaPagina)="analises.irParaPagina($event)"
+              (mudarTamanhoDosAchados)="analises.mudarTamanho($event)"
               (tentarDeNovo)="analises.tentarDeNovo()"
               (tentarAchadosDeNovo)="analises.tentarAchadosDeNovo()"
             />
@@ -235,6 +237,8 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
             [enviando]="liberacao.enviando()"
             [erro]="liberarAberta() || fatiaADesligar() ? null : liberacao.erro()"
             (alternar)="liberacao.alternar($event)"
+            [retidos]="liberacao.retidos()"
+            (alternarProjeto)="liberacao.alternarProjeto($event.codigo, $event.projetoId, $event.partes)"
             (selecionarTodas)="liberacao.selecionarTodas(e)"
             (liberar)="abrirLiberar()"
             (desligar)="abrirDesligar($event)"
@@ -244,6 +248,7 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
           <est-liberar-gaveta
             [aberta]="liberarAberta()"
             [fatias]="fatiasParaLiberar()"
+            [soApi]="soApiParaLiberar()"
             [autoaprovacao]="autoaprovacaoDaLiberacao()"
             [enviando]="liberacao.enviando()"
             [erro]="liberarAberta() ? liberacao.erro() : null"
@@ -253,6 +258,8 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
           <est-desligar-gaveta
             [aberta]="!!fatiaADesligar()"
             [fatia]="fatiaADesligar() ?? ''"
+            [fronts]="frontsADesligar()"
+            [(projetoId)]="projetoADesligar"
             [enviando]="liberacao.enviando()"
             [erro]="fatiaADesligar() ? liberacao.erro() : null"
             (confirmar)="desligar(e.aplicacao.id, $event)"
@@ -279,6 +286,7 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
           />
           <est-excecao-lote-dialog
             [aberta]="excecoes.loteAberto()"
+            [pessoas]="pessoasDaAplicacao()"
             [tipos]="excecoes.loteTipos()"
             [etapa]="excecoes.loteEtapa()"
             [carregando]="excecoes.loteCarregando()"
@@ -300,6 +308,7 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
           />
           <est-atalho-gaveta
             [aberta]="aprovacoes.atalhoAberto()"
+            [pessoas]="pessoasDaAplicacao()"
             [semHml]="atalhoSemHml()"
             [enviando]="aprovacoes.decidindo()"
             [erro]="aprovacoes.atalhoAberto() ? aprovacoes.erro() : null"
@@ -588,6 +597,17 @@ export class EntregaPage implements OnDestroy {
 
   protected readonly liberacao = inject(LiberacaoDaEntregaService);
   private readonly injector = inject(Injector);
+  private readonly aplicacoesApi = inject(AplicacoesApiService);
+  /** Quem tem papel na aplicação, para sugerir em "Quem ordenou". Falhar não trava nada: o nome pode ser digitado. */
+  protected readonly pessoasDaAplicacao = signal<string[]>([]);
+  private readonly efeitoDasPessoas = effect(() => {
+    const id = this.entregas.entrega()?.aplicacao.id;
+    if (!id || !(this.aprovacoes.atalhoAberto() || this.excecoes.loteAberto())) return;
+    this.aplicacoesApi.obter(id).then(
+      (a) => this.pessoasDaAplicacao.set([...new Set((a?.papeis ?? []).map((x) => x.nome || x.email || x.usuario || '').filter(Boolean))].sort()),
+      () => this.pessoasDaAplicacao.set([]),
+    );
+  });
 
   /** Seção Liberação (E7c): só com a flag e quando a Entrega está publicada/concluída ou a leitura traz `liberacao`. */
   protected readonly secaoDaLiberacao = computed(() => {
@@ -637,6 +657,17 @@ export class EntregaPage implements OnDestroy {
     if (minha === this.consultaDasNotas) this.notasDaSecao.set(lidas);
   }
 
+  protected readonly soApiParaLiberar = computed(() => this.liberacao.retidos().map((r) => r.fatia));
+  protected readonly projetoADesligar = signal<string | null>(null);
+  /** Fronts ligados da Fatia da gaveta, quando a API dela também está ligada. */
+  protected readonly frontsADesligar = computed(() => {
+    const codigo = this.fatiaADesligar();
+    const entrega = this.entregas.entrega();
+    if (!codigo || !entrega) return [];
+    const partes = fatiasDaLiberacao(entrega).find((f) => f.codigo === codigo)?.partes ?? [];
+    return podemFicarParaDepois(partes).filter((p) => p.ligado);
+  });
+
   protected abrirLiberar(): void {
     this.liberacao.limparErro();
     this.liberarAberta.set(true);
@@ -653,6 +684,7 @@ export class EntregaPage implements OnDestroy {
 
   protected abrirDesligar(codigo: string): void {
     this.liberacao.limparErro();
+    this.projetoADesligar.set(null);
     this.fatiaADesligar.set(codigo);
   }
 
@@ -663,7 +695,7 @@ export class EntregaPage implements OnDestroy {
 
   protected async desligar(aplicacaoId: string, motivo: string): Promise<void> {
     const codigo = this.fatiaADesligar();
-    if (codigo && (await this.liberacao.desligar(aplicacaoId, codigo, motivo))) this.fecharDesligar();
+    if (codigo && (await this.liberacao.desligar(aplicacaoId, codigo, motivo, this.projetoADesligar()))) this.fecharDesligar();
   }
 
   /** Fluxo em fila cuja gaveta de Substituir está aberta. */

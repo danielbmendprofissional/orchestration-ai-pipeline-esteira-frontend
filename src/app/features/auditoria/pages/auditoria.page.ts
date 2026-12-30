@@ -7,8 +7,8 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { AuditoriaFiltrosComponent } from '../components/auditoria-filtros.component';
 import { AuditoriaGavetaComponent } from '../components/auditoria-gaveta.component';
 import { AuditoriaListaComponent } from '../components/auditoria-lista.component';
-import { AuditoriaPaginacaoComponent } from '../components/auditoria-paginacao.component';
-import { AuditoriaService, TAMANHO_DA_PAGINA, type MudancaDeFiltro, type ParamsDaUrl } from '../auditoria.service';
+import { PaginacaoComponent } from '../../../shared/ui/paginacao/paginacao.component';
+import { AuditoriaService, type MudancaDeFiltro, type ParamsDaUrl } from '../auditoria.service';
 
 const igual = (a: ParamsDaUrl, b: ParamsDaUrl) => {
   const ca = Object.keys(a);
@@ -22,7 +22,7 @@ const igual = (a: ParamsDaUrl, b: ParamsDaUrl) => {
 @Component({
   selector: 'est-auditoria-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIcon, AuditoriaFiltrosComponent, AuditoriaListaComponent, AuditoriaPaginacaoComponent, AuditoriaGavetaComponent],
+  imports: [NgIcon, AuditoriaFiltrosComponent, AuditoriaListaComponent, PaginacaoComponent, AuditoriaGavetaComponent],
   providers: [provideIcons({ lucideLock })],
   styleUrl: '../../../../proto/auditoria.css',
   encapsulation: ViewEncapsulation.None,
@@ -52,12 +52,13 @@ const igual = (a: ParamsDaUrl, b: ParamsDaUrl) => {
         (tentarDeNovo)="auditoria.carregar()"
       />
 
-      <est-auditoria-paginacao
+      <est-paginacao
         [pagina]="auditoria.pagina()"
         [totalPaginas]="auditoria.totalPaginas()"
         [total]="auditoria.total()"
-        [tamanho]="tamanho"
+        [tamanho]="auditoria.tamanho()"
         (irPara)="irParaPagina($event)"
+        (mudarTamanho)="auditoria.mudarTamanho($event)"
       />
 
       <p class="obs">
@@ -83,7 +84,6 @@ export class AuditoriaPage {
   private readonly sessao = inject(AuthService);
   private primeira = true;
 
-  protected readonly tamanho = TAMANHO_DA_PAGINA;
   protected readonly registroAberto = signal<string | null>(null);
   /** O MOR vê tudo; os demais, só as Aplicações com papel (o vazio avisa). */
   protected readonly ehMor = computed(() => this.sessao.usuario()?.perfis.includes('mor') ?? false);

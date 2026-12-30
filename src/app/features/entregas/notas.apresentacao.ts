@@ -1,7 +1,7 @@
 import type { components } from '../../core/api/esteira-api';
 
 export const MOTIVO_DAS_NOTAS_SEM_PERMISSAO = 'Requer o papel Membro, Aprovador técnico (ou MOR) na Aplicação.';
-export const TEXTO_DE_ESPERA_DAS_NOTAS = 'As Notas saem quando o Fluxo chega ao HML.';
+export const TEXTO_DE_ESPERA_DAS_NOTAS = 'As Notas saem quando o QA começa.';
 
 /** Só `https` vira link; qualquer outra coisa (javascript:, data:, http:) fica como texto. */
 export const urlHttps = (url: string | null | undefined): url is string => !!url && /^https:\/\/\S+$/i.test(url);

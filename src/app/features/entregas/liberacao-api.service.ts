@@ -11,8 +11,8 @@ export class LiberacaoApiService {
   private readonly http = inject(HttpClient);
 
   /** Desliga o flag da Fatia em produção; motivo obrigatório. */
-  async desligarFlag(aplicacaoId: string, codigoFatia: string, motivo: string): Promise<void> {
-    const corpo: DesligarRequest = { motivo };
+  async desligarFlag(aplicacaoId: string, codigoFatia: string, motivo: string, projetoId: string | null = null): Promise<void> {
+    const corpo: DesligarRequest = projetoId ? { motivo, projetoId } : { motivo };
     await firstValueFrom(this.http.post<unknown>(`${urlBase(aplicacaoId, codigoFatia)}/desligar`, corpo));
   }
 

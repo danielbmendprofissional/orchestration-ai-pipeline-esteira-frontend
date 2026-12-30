@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideChevronLeft, lucideChevronRight } from '@ng-icons/lucide';
-import { janelaDePaginas } from '../fatias.apresentacao';
+import { TAMANHOS_DE_PAGINA } from './paginar';
+import { janelaDePaginas } from './paginar';
 
-export const TAMANHOS_DE_PAGINA = [5, 8, 10, 20, 50, 100];
 
-/** Paginação com janela (`1 2 … 5 6 7 … 59 60`), "Ir para" e "Por página" (DESIGN.md). Páginas começam em 1. */
+/** A paginação de toda tabela e lista: janela (`1 2 … 5 6 7 … 59 60`), "Por página" (5, 10, 20) e "Ir para" nas listas longas. Páginas começam em 1. */
 @Component({
-  selector: 'est-fatias-paginacao',
+  selector: 'est-paginacao',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgIcon],
   providers: [provideIcons({ lucideChevronLeft, lucideChevronRight })],
@@ -19,7 +19,7 @@ export const TAMANHOS_DE_PAGINA = [5, 8, 10, 20, 50, 100];
         <div class="dir2">
           <label>
             Por página
-            <select class="sel" aria-label="Fatias por página" (change)="mudarTamanho.emit(+$any($event.target).value)">
+            <select class="sel" aria-label="Itens por página" (change)="mudarTamanho.emit(+$any($event.target).value)">
               @for (t of tamanhos; track t) {
                 <option [value]="t" [selected]="t === tamanho()">{{ t }}</option>
               }
@@ -50,6 +50,7 @@ export const TAMANHOS_DE_PAGINA = [5, 8, 10, 20, 50, 100];
               </button>
             </div>
 
+            @if (totalPaginas() > 7) {
             <label>
               Ir para
               <input
@@ -62,13 +63,14 @@ export const TAMANHOS_DE_PAGINA = [5, 8, 10, 20, 50, 100];
                 (keydown.enter)="ir($any($event.target).value)"
               />
             </label>
+            }
           }
         </div>
       </nav>
     }
   `,
 })
-export class FatiasPaginacaoComponent {
+export class PaginacaoComponent {
   readonly pagina = input.required<number>();
   readonly totalPaginas = input.required<number>();
   readonly total = input.required<number>();

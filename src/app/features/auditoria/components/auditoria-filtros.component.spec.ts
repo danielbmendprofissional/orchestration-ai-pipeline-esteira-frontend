@@ -1,7 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import type { MudancaDeFiltro } from '../auditoria.service';
 import { AuditoriaFiltrosComponent } from './auditoria-filtros.component';
-import { AuditoriaPaginacaoComponent } from './auditoria-paginacao.component';
 
 describe('[X1] AuditoriaFiltrosComponent', () => {
   function montar(filtro: Record<string, unknown> = { periodoDias: 30 }) {
@@ -80,30 +79,5 @@ describe('[X1] AuditoriaFiltrosComponent', () => {
     q('chip-objeto-limpar').click();
     expect(limpar).toHaveBeenCalled();
     expect(q('chip-objeto-limpar').getAttribute('aria-label')).toBe('Tirar o filtro do objeto ENT-7');
-  });
-});
-
-describe('[X1] AuditoriaPaginacaoComponent', () => {
-  function montar(entradas: Record<string, number>) {
-    const fx = TestBed.createComponent(AuditoriaPaginacaoComponent);
-    for (const [k, v] of Object.entries({ pagina: 1, total: 30, totalPaginas: 3, tamanho: 12, ...entradas })) fx.componentRef.setInput(k, v);
-    const ir = vi.fn<(p: number) => void>();
-    fx.componentInstance.irPara.subscribe(ir);
-    fx.detectChanges();
-    return { el: fx.nativeElement as HTMLElement, ir };
-  }
-
-  it('mostra "1–12 de 30", marca a página atual e navega', () => {
-    const { el, ir } = montar({});
-    expect(el.textContent).toContain('1–12 de 30');
-    expect(el.querySelector('[aria-current="page"]')!.textContent!.trim()).toBe('1');
-    el.querySelector<HTMLButtonElement>('[aria-label="Próxima página"]')!.click();
-    expect(ir).toHaveBeenCalledWith(2);
-    expect(el.querySelector<HTMLButtonElement>('[aria-label="Página anterior"]')!.disabled).toBe(true);
-  });
-
-  it('última página fecha em "25–30 de 30"; sem registros, nada', () => {
-    expect(montar({ pagina: 3 }).el.textContent).toContain('25–30 de 30');
-    expect(montar({ total: 0, totalPaginas: 0 }).el.textContent!.trim()).toBe('');
   });
 });

@@ -37,7 +37,7 @@ export interface PedidoDeDecisao {
         </p>
       }
       @if (liberacao(f); as l) {
-        @if (l.estado === 'aguardando') {
+        @if (l.estado === 'aguardando' || l.estado === 'liberada-em-parte') {
           <span data-testid="fatia-idade" class="stat none"><ng-icon class="i" name="lucideClock" aria-hidden="true" />{{ idade(l.idadeDias) }}</span>
         }
       }
@@ -54,7 +54,7 @@ export interface PedidoDeDecisao {
 
       @if (liberacao(f); as l) {
         <div class="acoes">
-          @if (l.estado === 'aguardando') {
+          @if (l.estado === 'aguardando' || l.estado === 'liberada-em-parte') {
             @if (permissoes(f).podeLiberar) {
               <button type="button" class="btn p sm" data-testid="liberar-depois" [attr.aria-label]="'Liberar ' + f.codigo" [disabled]="enviando()" (click)="liberar.emit(f)">
                 <ng-icon class="i" name="lucideRocket" aria-hidden="true" />Liberar
@@ -80,7 +80,7 @@ export interface PedidoDeDecisao {
         @if (urlSegura(l.pipelineUrl ?? null)) {
           <a data-testid="liberacao-pipeline" class="linkr" [href]="l.pipelineUrl" target="_blank" rel="noopener noreferrer"><ng-icon class="i" name="lucideExternalLink" aria-hidden="true" />Acompanhar a pipeline<span class="sr-only"> (abre em nova aba)</span></a>
         }
-        @if (l.liberadaDepois && l.estado !== 'aguardando' && l.estado !== 'excluida') {
+        @if (l.liberadaDepois && l.estado !== 'aguardando' && l.estado !== 'liberada-em-parte' && l.estado !== 'excluida') {
           <span data-testid="liberada-depois" class="txt">liberada depois, sem smoke nem ZAP{{ l.decididaPor ? ' · por ' + l.decididaPor : '' }}</span>
         }
         @if (l.estado === 'excluida') {

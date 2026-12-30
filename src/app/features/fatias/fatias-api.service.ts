@@ -50,6 +50,11 @@ export class FatiasApiService {
     return this.decidir(aplicacaoId, codigo, 'reabrir', null);
   }
 
+  /** Prorroga o preview: roda de novo o pipeline de preview com a validade pedida (até 365 dias). 202. */
+  prorrogarPreview(aplicacaoId: string, codigo: string, dias: number): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${APLICACOES}/${aplicacaoId}/fatias/${encodeURIComponent(codigo)}/preview/prorrogar`, { dias }));
+  }
+
   private decidir(aplicacaoId: string, codigo: string, rota: string, corpo: { comentario: string } | null): Promise<AcoesPedidas> {
     return firstValueFrom(this.http.post<AcoesPedidas>(`${APLICACOES}/${aplicacaoId}/fatias/${encodeURIComponent(codigo)}/${rota}`, corpo));
   }

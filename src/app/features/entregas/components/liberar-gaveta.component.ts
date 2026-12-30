@@ -43,6 +43,7 @@ const CAMPO =
                   <li data-testid="liberar-item" class="flex items-center gap-3 rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-fg">
                     <span class="font-mono text-2xs text-fg-muted">{{ i + 1 }}</span>
                     <span class="font-mono text-2xs [overflow-wrap:anywhere]">{{ codigo }}</span>
+                    @if (soApi().includes(codigo)) { <span data-testid="liberar-so-api" class="text-2xs text-fg-muted">só a API; o front fica para depois</span> }
                   </li>
                 }
               </ol>
@@ -99,6 +100,8 @@ export class LiberarGavetaComponent {
   readonly aberta = input.required<boolean>();
   /** Códigos das Fatias a ligar, já na ordem de apresentação; vazio = concluir sem liberar nada. */
   readonly fatias = input<string[]>([]);
+  /** Fatias em que o front fica para depois. */
+  readonly soApi = input<string[]>([]);
   /** Decisão do MOR que abriu o Fluxo: pede o motivo. */
   readonly autoaprovacao = input(false);
   readonly enviando = input(false);

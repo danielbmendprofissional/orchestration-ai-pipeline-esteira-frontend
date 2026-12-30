@@ -8,7 +8,7 @@ const registro = (id: string, quando: string, extra: Partial<RegistroDaLista> = 
   id, quando, quem: { nome: 'Ana', origem: 'tela' }, categoria: 'cadastro', verbo: 'alterou',
   objeto: { codigo: 'VLT', nome: 'Valuto', entidade: 'Aplicacao', entidadeId: 'e1' }, autoaprovacao: false, resumoMudancas: '1 campo', ...extra,
 });
-const pagina = (itens: RegistroDaLista[], extra = {}) => ({ itens, total: itens.length, totalPaginas: itens.length ? 1 : 0, pagina: 1, tamanho: 12, ...extra });
+const pagina = (itens: RegistroDaLista[], extra = {}) => ({ itens, total: itens.length, totalPaginas: itens.length ? 1 : 0, pagina: 1, tamanho: 10, ...extra });
 
 describe('[X1] AuditoriaService', () => {
   let api: Record<'listar' | 'categorias' | 'filtros' | 'detalhe', ReturnType<typeof vi.fn>>;
@@ -29,11 +29,11 @@ describe('[X1] AuditoriaService', () => {
 
   afterEach(() => vi.useRealTimers());
 
-  it('sem URL, carrega 30 dias, página 1 de 12, e as opções dos seletores', async () => {
+  it('sem URL, carrega 30 dias, página 1 de 10, e as opções dos seletores', async () => {
     await servico.aplicarUrl({});
 
-    expect(TAMANHO_DA_PAGINA).toBe(12);
-    expect(api.listar).toHaveBeenCalledWith({ periodoDias: 30 }, { pagina: 1, tamanho: 12 });
+    expect(TAMANHO_DA_PAGINA).toBe(10);
+    expect(api.listar).toHaveBeenCalledWith({ periodoDias: 30 }, { pagina: 1, tamanho: 10 });
     expect(api.categorias).toHaveBeenCalledWith({ periodoDias: 30 });
     expect(servico.aplicacoes()).toEqual([{ id: 'a1', nome: 'Valuto' }]);
     expect(servico.pessoas().map((p) => p.id)).toEqual(['@bot']);
@@ -45,7 +45,7 @@ describe('[X1] AuditoriaService', () => {
 
     expect(api.listar).toHaveBeenCalledWith(
       { aplicacaoId: 'a1', quem: '@bot', categoria: 'entrega', periodoDias: 90, objeto: 'ENT-7', busca: 'teto' },
-      { pagina: 1, tamanho: 12 },
+      { pagina: 1, tamanho: 10 },
     );
     expect(servico.query()).toEqual({ app: 'a1', quem: '@bot', cat: 'entrega', periodo: '90', objeto: 'ENT-7', q: 'teto' });
     expect(servico.comFiltro()).toBe(true);
@@ -68,18 +68,18 @@ describe('[X1] AuditoriaService', () => {
 
     expect(servico.filtro().objeto).toBeUndefined();
     expect(servico.query()).toEqual({ cat: 'entrega' });
-    expect(api.listar).toHaveBeenLastCalledWith({ categoria: 'entrega', periodoDias: 30 }, { pagina: 1, tamanho: 12 });
+    expect(api.listar).toHaveBeenLastCalledWith({ categoria: 'entrega', periodoDias: 30 }, { pagina: 1, tamanho: 10 });
   });
 
   it('mudar filtro volta à página 1; a página e o filtro vão juntos na consulta', async () => {
     await servico.aplicarUrl({});
     await servico.irParaPagina(3);
-    expect(api.listar).toHaveBeenLastCalledWith({ periodoDias: 30 }, { pagina: 3, tamanho: 12 });
+    expect(api.listar).toHaveBeenLastCalledWith({ periodoDias: 30 }, { pagina: 3, tamanho: 10 });
 
     await servico.filtrar({ categoria: 'excecao', busca: '  ' });
 
     expect(servico.pagina()).toBe(1);
-    expect(api.listar).toHaveBeenLastCalledWith({ categoria: 'excecao', periodoDias: 30 }, { pagina: 1, tamanho: 12 });
+    expect(api.listar).toHaveBeenLastCalledWith({ categoria: 'excecao', periodoDias: 30 }, { pagina: 1, tamanho: 10 });
     expect(api.categorias).toHaveBeenLastCalledWith({ categoria: 'excecao', periodoDias: 30 });
   });
 

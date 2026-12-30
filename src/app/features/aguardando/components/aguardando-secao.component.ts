@@ -6,11 +6,13 @@ import { MINUTOS_PARA_ATRASADO, acaoDoItem, haQuanto, iconeDoItem, rotaDoItem, t
 import type { ItemDaCaixa } from '../aguardando.tipos';
 
 const ICONE_DA_SECAO: Record<string, string> = { 'secao-decisoes': 'lucideUserCheck', 'secao-para-corrigir': 'lucideTriangleAlert', 'secao-para-acompanhar': 'lucideClock' };
+import { PaginacaoComponent } from '../../../shared/ui/paginacao/paginacao.component';
+import { paginar } from '../../../shared/ui/paginacao/paginar';
 
 /** Uma seção da caixa (h2 + linhas). Burra: só recebe os itens. Status é texto (o título da seção e o aviso), nunca só cor. */
 @Component({
   selector: 'est-aguardando-secao',
-  imports: [NgIcon, RouterLink],
+  imports: [NgIcon, RouterLink, PaginacaoComponent],
   providers: [provideIcons({ lucideBriefcase, lucideChevronRight, lucideCircleX, lucideClock, lucideFlaskConical, lucideGitPullRequest, lucideRocket, lucideShield, lucideTriangleAlert, lucideUserCheck })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -18,7 +20,7 @@ const ICONE_DA_SECAO: Record<string, string> = { 'secao-decisoes': 'lucideUserCh
       <section [attr.aria-labelledby]="idDoTitulo()">
         <h2 [id]="idDoTitulo()" class="secao"><ng-icon [name]="iconeDaSecao()" size="14" aria-hidden="true" />{{ titulo() }}</h2>
         <ul>
-          @for (item of itens(); track item.id) {
+          @for (item of paginas.visiveis(); track item.id) {
             <li data-testid="aguardando-item">
               <a class="it" [routerLink]="rota(item).caminho" [queryParams]="rota(item).queryParams" [attr.data-item-id]="item.id" [attr.aria-describedby]="'item-' + item.id">
                 <span class="ci" [class]="tomDoIcone(item)"><ng-icon [name]="iconeDoItem(item.tipo)" size="14" aria-hidden="true" /></span>
@@ -46,6 +48,9 @@ const ICONE_DA_SECAO: Record<string, string> = { 'secao-decisoes': 'lucideUserCh
             </li>
           }
         </ul>
+          @if (paginas.total() > 5) {
+            <est-paginacao [pagina]="paginas.pagina()" [totalPaginas]="paginas.totalPaginas()" [total]="paginas.total()" [tamanho]="paginas.tamanho()" (irPara)="paginas.irPara($event)" (mudarTamanho)="paginas.mudarTamanho($event)" />
+          }
       </section>
     }
   `,
@@ -82,4 +87,6 @@ export class AguardandoSecaoComponent {
     evento.stopPropagation();
     this.abrir.emit(item);
   }
+  /** A lista vem inteira da API; a página é cortada aqui. */
+  protected readonly paginas = paginar(computed(() => this.itens()));
 }

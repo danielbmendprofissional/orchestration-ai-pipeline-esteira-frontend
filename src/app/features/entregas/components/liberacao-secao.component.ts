@@ -7,7 +7,8 @@ import {
 import type { TomDoEstado } from '../entregas.apresentacao';
 import {
   MOTIVO_DA_FATIA_EM_DOIS_FLUXOS, MOTIVO_DE_DESLIGAR_DESATIVADO, MOTIVO_DE_REAPLICAR_DESATIVADO, MOTIVO_DE_REEXECUTAR_DESATIVADO,
-  MOTIVO_DO_EXCLUIR_DESATIVADO, MOTIVO_DO_LIBERAR_DESATIVADO, fatiasDaLiberacao, podeLiberar, rotuloDaLiberacao,
+  MOTIVO_DO_EXCLUIR_DESATIVADO, MOTIVO_DO_LIBERAR_DESATIVADO, fatiasDaLiberacao, podeLiberar, podemFicarParaDepois, rotuloDaLiberacao,
+  type FatiaDaLiberacao, type ParteDaFatia,
 } from '../liberacao-secao.apresentacao';
 import type { Entrega } from '../entregas.tipos';
 import type { VisaoDasNotas } from '../notas.tipos';
@@ -18,6 +19,8 @@ export interface NotasDaSecao {
   fluxoId: string;
   visao: VisaoDasNotas;
 }
+import { PaginacaoComponent } from '../../../shared/ui/paginacao/paginacao.component';
+import { paginar } from '../../../shared/ui/paginacao/paginar';
 
 /**
  * Seção Liberação da Entrega (E7c), só apresentação: Notas em leitura, Fatias com caixa, ordem API → front e a ação de liberar.
@@ -27,7 +30,7 @@ export interface NotasDaSecao {
 @Component({
   selector: 'est-liberacao-secao',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIcon, NotasDeEntregaComponent],
+  imports: [NgIcon, NotasDeEntregaComponent, PaginacaoComponent],
   providers: [
     provideIcons({
       lucideArrowRight, lucideBriefcase, lucideCircleCheck, lucideCircleHelp, lucideCircleX, lucideClock, lucideLayers, lucideLoaderCircle, lucideLock, lucideMinus,
@@ -52,7 +55,7 @@ export interface NotasDaSecao {
 
       <div class="sub"><ng-icon name="lucideLayers" class="i" aria-hidden="true" />Fatias desta Entrega</div>
       <ul class="box" aria-live="polite">
-        @for (f of fatias(); track f.codigo) {
+        @for (f of paginas.visiveis(); track f.codigo) {
           <li data-testid="fatia-liberacao" class="fs">
             <div class="l1">
               <label>
@@ -67,7 +70,15 @@ export interface NotasDaSecao {
                 />
                 <span class="cod">{{ f.codigo }}</span>
               </label>
-              <span class="proj">@for (p of f.projetos; track p) { <span class="chip">{{ p }}</span> }</span>
+              @if (f.situacao === 'marcavel' && podeEscolher(f)) {
+                <span class="proj" role="group" [attr.aria-label]="'O que liberar de ' + f.codigo">
+                  @for (p of f.partes; track p.id) {
+                    <label class="chip"><input type="checkbox" data-testid="liberar-projeto" [attr.aria-label]="'Liberar ' + f.codigo + ' em ' + p.nome" [checked]="marcado(f.codigo, p.id)" (change)="alternarProjeto.emit({ codigo: f.codigo, projetoId: p.id, partes: f.partes })" /> {{ p.nome }}</label>
+                  }
+                </span>
+              } @else {
+                <span class="proj">@for (p of f.projetos; track p) { <span class="chip">{{ p }}</span> }</span>
+              }
               @if (f.situacao === 'sem-flag') {
                 <span data-testid="fatia-sem-flag" class="dir2"><ng-icon name="lucideMinus" class="i" aria-hidden="true" />liberada sem flag</span>
               } @else if (f.situacao === 'espera-fluxos') {
@@ -104,7 +115,7 @@ export interface NotasDaSecao {
                     <button type="button" data-testid="reaplicar-fatia" class="btn g sm" [disabled]="enviando() || !f.podeReaplicar" [attr.title]="f.podeReaplicar ? null : motivoReaplicar" [attr.aria-describedby]="f.podeReaplicar ? null : 'motivo-reaplicar-' + f.codigo" (click)="pedir('reaplicar', f.codigo)"><ng-icon name="lucideRotateCcw" class="i" aria-hidden="true" />Reaplicar</button>
                     @if (!f.podeReaplicar) { <span [id]="'motivo-reaplicar-' + f.codigo" class="sr-only">{{ motivoReaplicar }}</span> }
                   }
-                  @if (f.liberacao?.estado === 'liberada' || f.liberacao?.estado === 'falha-ao-liberar') {
+                  @if (f.liberacao?.estado === 'liberada' || f.liberacao?.estado === 'liberada-em-parte' || f.liberacao?.estado === 'falha-ao-liberar') {
                     <button type="button" data-testid="desligar-fatia" class="btn d sm" [disabled]="enviando() || !f.podeDesligar" [attr.title]="f.podeDesligar ? null : motivoDesligar" [attr.aria-describedby]="f.podeDesligar ? null : 'motivo-desligar-' + f.codigo" (click)="desligar.emit(f.codigo)"><ng-icon name="lucidePower" class="i" aria-hidden="true" />Desligar</button>
                     @if (!f.podeDesligar) { <span [id]="'motivo-desligar-' + f.codigo" class="sr-only">{{ motivoDesligar }}</span> }
                   }
@@ -124,10 +135,14 @@ export interface NotasDaSecao {
         }
       </ul>
 
+      @if (paginas.total() > 5) {
+        <est-paginacao [pagina]="paginas.pagina()" [totalPaginas]="paginas.totalPaginas()" [total]="paginas.total()" [tamanho]="paginas.tamanho()" (irPara)="paginas.irPara($event)" (mudarTamanho)="paginas.mudarTamanho($event)" />
+      }
+
       <div class="sub"><ng-icon name="lucideArrowRight" class="i" aria-hidden="true" />Ordem da Liberação</div>
       <p data-testid="ordem-liberacao" class="ordem"><span class="chip">1 · API</span><ng-icon name="lucideArrowRight" class="i" aria-hidden="true" /><span class="chip">2 · Front</span></p>
       <p class="txt" style="margin-top:8px">A Esteira liga a API e depois o front na mesma ação, e recusa ligar o flag de uma Fatia enquanto a Fatia de que ela depende não estiver liberada. Smoke e ZAP passivo rodam uma vez, depois, para o conjunto.</p>
-      <p data-testid="texto-nao-marcadas" class="txt" style="margin-top:8px">As Fatias que você não marcar ficam <strong>Aguardando liberação</strong>, em produção com o flag desligado.</p>
+      <p data-testid="texto-nao-marcadas" class="txt" style="margin-top:8px">Para publicar só a API de uma Fatia, desmarque o front dela: a Fatia fica <strong>Liberada em parte</strong> e o front vai para Aguardando liberação. As Fatias que você não marcar ficam <strong>Aguardando liberação</strong>, em produção com o flag desligado.</p>
 
       @if (erro(); as msg) {
         <p data-testid="liberacao-erro" role="alert" class="faixa bad" style="margin:12px 0 0"><ng-icon name="lucideTriangleAlert" class="i" aria-hidden="true" /><span class="[overflow-wrap:anywhere]">{{ msg }}</span></p>
@@ -159,7 +174,11 @@ export class LiberacaoSecaoComponent {
   /** Mensagem da API de Reexecutar/Reaplicar (a page só passa quando nenhuma gaveta está aberta). */
   readonly erro = input<string | null>(null);
 
+  /** O que ficou desmarcado por Projeto (o front que fica para depois). */
+  readonly retidos = input<{ fatia: string; projetoId: string }[]>([]);
+
   readonly alternar = output<string>();
+  readonly alternarProjeto = output<{ codigo: string; projetoId: string; partes: ParteDaFatia[] }>();
   readonly selecionarTodas = output<void>();
   /** Pede a gaveta de confirmação (lista cheia ou vazia, conforme a seleção). */
   readonly liberar = output<void>();
@@ -181,6 +200,12 @@ export class LiberacaoSecaoComponent {
   protected readonly confirmando = signal<{ acao: 'reexecutar' | 'reaplicar'; codigo: string } | null>(null);
   protected readonly motivoDoisFluxos = MOTIVO_DA_FATIA_EM_DOIS_FLUXOS;
 
+  protected readonly podeEscolher = (f: FatiaDaLiberacao) => podemFicarParaDepois(f.partes).length > 0;
+
+  protected marcado(codigo: string, projetoId: string): boolean {
+    return this.selecao().includes(codigo) && !this.retidos().some((r) => r.fatia === codigo && r.projetoId === projetoId);
+  }
+
   protected pedir(acao: 'reexecutar' | 'reaplicar', codigo: string): void {
     this.confirmando.set({ acao, codigo });
   }
@@ -201,4 +226,6 @@ export class LiberacaoSecaoComponent {
       .map((n) => ({ ...n, projeto: fluxos.find((f) => f.id === n.fluxoId)?.projeto.nome }))
       .filter((n): n is NotasDaSecao & { projeto: string } => !!n.projeto);
   });
+  /** A lista vem inteira da API; a página é cortada aqui. */
+  protected readonly paginas = paginar(computed(() => this.fatias()));
 }

@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-import { FatiasPaginacaoComponent } from './fatias-paginacao.component';
+import { PaginacaoComponent } from './paginacao.component';
 
-describe('[P1] FatiasPaginacaoComponent', () => {
+describe('[P1] PaginacaoComponent', () => {
   function montar(pagina: number, totalPaginas: number, total: number, tamanho = 5) {
-    const fixture = TestBed.createComponent(FatiasPaginacaoComponent);
+    const fixture = TestBed.createComponent(PaginacaoComponent);
     fixture.componentRef.setInput('pagina', pagina);
     fixture.componentRef.setInput('totalPaginas', totalPaginas);
     fixture.componentRef.setInput('total', total);
@@ -54,14 +54,14 @@ describe('[P1] FatiasPaginacaoComponent', () => {
     expect(irPara).toHaveBeenCalledWith(10);
   });
 
-  it('"Por página" oferece 5, 8, 10, 20, 50 e 100 e emite o escolhido', () => {
+  it('"Por página" oferece 5, 10 e 20 e emite o escolhido', () => {
     const { raiz, mudarTamanho } = montar(1, 10, 50, 20);
-    const seletor = raiz.querySelector<HTMLSelectElement>('[aria-label="Fatias por página"]')!;
-    expect(Array.from(seletor.options).map((o) => o.value)).toEqual(['5', '8', '10', '20', '50', '100']);
+    const seletor = raiz.querySelector<HTMLSelectElement>('[aria-label="Itens por página"]')!;
+    expect(Array.from(seletor.options).map((o) => o.value)).toEqual(['5', '10', '20']);
     expect(seletor.value).toBe('20');
-    seletor.value = '50';
+    seletor.value = '10';
     seletor.dispatchEvent(new Event('change', { bubbles: true }));
-    expect(mudarTamanho).toHaveBeenCalledWith(50);
+    expect(mudarTamanho).toHaveBeenCalledWith(10);
   });
 
   it('sem resultado não mostra nada', () => {

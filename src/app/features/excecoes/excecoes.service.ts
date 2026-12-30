@@ -36,6 +36,7 @@ export class ExcecoesService {
 
   private readonly filtro$ = signal<FiltroDeExcecoes>({ grupo: GRUPO_PADRAO });
   private readonly pagina$ = signal(1);
+  private readonly tamanho$ = signal(TAMANHO_DA_PAGINA);
   private readonly lida = signal<Pagina<Excecao> | null>(null);
   private readonly contagens$ = signal<ContagemDasAbas>(SEM_CONTAGEM);
   private readonly aplicacoes$ = signal<AplicacaoDaLista[]>([]);
@@ -46,6 +47,7 @@ export class ExcecoesService {
 
   readonly filtro = this.filtro$.asReadonly();
   readonly pagina = this.pagina$.asReadonly();
+  readonly tamanho = this.tamanho$.asReadonly();
   readonly carregando = this.emCarga.asReadonly();
   /** A última consulta falhou; é diferente de vazio. */
   readonly falhouAoCarregar = this.falhou.asReadonly();
@@ -97,6 +99,11 @@ export class ExcecoesService {
     return this.carregar();
   }
 
+  mudarTamanho(tamanho: number): Promise<void> {
+    this.tamanho$.set(tamanho);
+    return this.irParaPagina(1);
+  }
+
   irParaPagina(pagina: number): Promise<void> {
     this.pagina$.set(Math.max(1, Math.trunc(pagina)));
     return this.carregar();
@@ -110,7 +117,7 @@ export class ExcecoesService {
     try {
       const filtro = this.filtro$();
       const [pagina, contagens] = await Promise.all([
-        this.api.listar(filtro, { pagina: this.pagina$(), tamanho: TAMANHO_DA_PAGINA }),
+        this.api.listar(filtro, { pagina: this.pagina$(), tamanho: this.tamanho$() }),
         this.api.contagens(filtro),
         this.carregarOpcoes(),
       ]);

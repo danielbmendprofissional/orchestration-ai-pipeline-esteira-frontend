@@ -14,10 +14,12 @@ const BOTAO = 'btn g sm';
  * Análise. Burro: só `input()`/`output()`. Título, descrição, regra e arquivo de Achado são texto de terceiro e entram
  * só por interpolação (nunca innerHTML), com quebra de cadeia longa.
  */
+import { PaginacaoComponent } from '../../../shared/ui/paginacao/paginacao.component';
+
 @Component({
   selector: 'est-analises-aba',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIcon, NgTemplateOutlet, RouterLink],
+  imports: [NgIcon, NgTemplateOutlet, RouterLink, PaginacaoComponent],
   providers: [provideIcons({ lucideArrowLeft, lucideBot, lucideBox, lucideBug, lucideChevronRight, lucideCode, lucideFlaskConical, lucideKeyRound, lucideServer, lucideShield, lucideShieldCheck, lucideTriangleAlert })],
   template: `
     @let e = estado();
@@ -83,11 +85,14 @@ const BOTAO = 'btn g sm';
                 </li>
               }
             </ul>
-            <nav class="mt-3 flex items-center justify-between gap-3" aria-label="Paginação dos Achados">
-              <button type="button" data-testid="pagina-anterior" [class]="botao" [disabled]="p.pagina <= 1" (click)="irParaPagina.emit(p.pagina - 1)">Anterior</button>
-              <span data-testid="pagina" class="text-2xs text-fg-muted" aria-live="polite">Página {{ p.pagina }} de {{ p.totalPaginas }} · {{ p.total }} Achados</span>
-              <button type="button" data-testid="pagina-proxima" [class]="botao" [disabled]="p.pagina >= p.totalPaginas" (click)="irParaPagina.emit(p.pagina + 1)">Próxima</button>
-            </nav>
+            <est-paginacao
+              [pagina]="+p.pagina"
+              [totalPaginas]="+p.totalPaginas"
+              [total]="+p.total"
+              [tamanho]="+p.tamanho"
+              (irPara)="irParaPagina.emit($event)"
+              (mudarTamanho)="mudarTamanho.emit($event)"
+            />
           }
         }
       </div>
@@ -144,6 +149,7 @@ export class AnalisesAbaComponent {
   readonly fecharAchados = output<void>();
   readonly filtrar = output<SeveridadeDoAchado | undefined>();
   readonly irParaPagina = output<number>();
+  readonly mudarTamanho = output<number>();
   readonly tentarDeNovo = output<void>();
   readonly tentarAchadosDeNovo = output<void>();
 

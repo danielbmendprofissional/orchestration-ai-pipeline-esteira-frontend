@@ -51,7 +51,7 @@ export function fonteDaAnalise(fonte: string): { nome: string; icone: string } {
   return FONTES[fonte] ?? { nome: fonte, icone: 'lucideShieldCheck' };
 }
 
-/** Os cartões da Visão geral: a contagem do gate já exclui o que tem Exceção. */
+/** Os cartões da Visão geral: o que o gate conta (sem Exceção) mais o que uma Exceção cobre. */
 export const CARTOES_DE_SEVERIDADE: readonly { id: SeveridadeDoAchado; rotulo: string; classe: string; cor: string; icone: string }[] = SEVERIDADES.map((s) => ({
   id: s.id,
   rotulo: s.rotulo,
@@ -60,7 +60,15 @@ export const CARTOES_DE_SEVERIDADE: readonly { id: SeveridadeDoAchado; rotulo: s
   icone: s.id === 'critica' || s.id === 'alta' ? 'lucideTriangleAlert' : 'lucideBug',
 }));
 
-export function legendaDoCartao(severidade: SeveridadeDoAchado, quantos: number, decisao: string): string {
+export function cobertosPorSeveridade(liberados: readonly { severidade: string; achados: number | string }[], severidade: SeveridadeDoAchado): number {
+  return liberados.filter((l) => l.severidade === severidade).reduce((soma, l) => soma + Number(l.achados), 0);
+}
+
+export function legendaDoCartao(severidade: SeveridadeDoAchado, quantos: number, decisao: string, cobertos = 0): string {
+  if (cobertos > 0) {
+    const coberta = `${cobertos} ${cobertos === 1 ? 'coberta' : 'cobertas'} por Exceção`;
+    return quantos === 0 ? coberta : `${quantos} sem Exceção · ${coberta}`;
+  }
   if (quantos === 0) return 'nenhuma';
   if (severidade === 'baixa') return 'informativas';
   if (severidade === 'media' && decisao !== 'bloqueado' && decisao !== 'bloqueou') return 'não bloqueiam';

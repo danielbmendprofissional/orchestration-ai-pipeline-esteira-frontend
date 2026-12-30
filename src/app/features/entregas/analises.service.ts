@@ -8,7 +8,7 @@ import type { Achado, AnaliseDaEtapa, AnalisesDoDestino, DecisaoDaEtapa, Severid
 import { DEBOUNCE_ENTREGA_MS } from './entregas.service';
 
 export const FLAG_ANALISES = 'E2';
-export const TAMANHO_DA_PAGINA_DE_ACHADOS = 20;
+export const TAMANHO_DA_PAGINA_DE_ACHADOS = 10;
 
 /**
  * Estado das Análises do painel da Etapa (E2), atrás de `Features:E2` (ausente = desligado). Recarrega por
@@ -36,6 +36,7 @@ export class AnalisesService {
   private consulta = 0;
   private consultaAchados = 0;
   private pagina = 1;
+  private tamanho = TAMANHO_DA_PAGINA_DE_ACHADOS;
   private assinatura: Subscription | null = null;
 
   readonly habilitado = computed(() => this.flags.isEnabled(FLAG_ANALISES));
@@ -125,6 +126,11 @@ export class AnalisesService {
     return this.carregarAchados();
   }
 
+  mudarTamanho(tamanho: number): Promise<void> {
+    this.tamanho = tamanho;
+    return this.irParaPagina(1);
+  }
+
   irParaPagina(pagina: number): Promise<void> {
     this.pagina = pagina;
     return this.carregarAchados();
@@ -171,7 +177,7 @@ export class AnalisesService {
     this.achadosCarregando$.set(true);
     this.achadosErro$.set(false);
     try {
-      const pagina = await this.api.achados(alvo.entregaId, alvo.fluxoId, analiseId, { pagina: this.pagina, tamanho: TAMANHO_DA_PAGINA_DE_ACHADOS }, this.severidade$());
+      const pagina = await this.api.achados(alvo.entregaId, alvo.fluxoId, analiseId, { pagina: this.pagina, tamanho: this.tamanho }, this.severidade$());
       if (minha !== this.consultaAchados) return;
       this.achados$.set(pagina);
     } catch {

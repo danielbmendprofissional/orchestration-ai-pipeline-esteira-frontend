@@ -1,13 +1,15 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output, computed } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideLock, lucideMonitor, lucideServer, lucideX } from '@ng-icons/lucide';
 import type { FatiaDaAbertura, ProjetoDaAbertura } from '../abertura.tipos';
+import { PaginacaoComponent } from '../../../shared/ui/paginacao/paginacao.component';
+import { paginar } from '../../../shared/ui/paginacao/paginar';
 
 /** Tabela das Fatias da Entrega (E1a): X tira a com flag; a sem flag vem travada, com cadeado. Texto do GitLab entra só por interpolação. */
 @Component({
   selector: 'est-abertura-fatias',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIcon],
+  imports: [NgIcon, PaginacaoComponent],
   providers: [provideIcons({ lucideLock, lucideMonitor, lucideServer, lucideX })],
   template: `
     <div class="box tw">
@@ -21,7 +23,7 @@ import type { FatiaDaAbertura, ProjetoDaAbertura } from '../abertura.tipos';
           </tr>
         </thead>
         <tbody>
-          @for (f of fatias(); track f.codigo) {
+          @for (f of paginas.visiveis(); track f.codigo) {
             <tr [attr.data-testid]="'fatia-' + f.codigo">
               <td>
                 <span class="cod">{{ f.codigo }}</span>
@@ -70,6 +72,9 @@ import type { FatiaDaAbertura, ProjetoDaAbertura } from '../abertura.tipos';
           }
         </tbody>
       </table>
+      @if (paginas.total() > 5) {
+        <est-paginacao [pagina]="paginas.pagina()" [totalPaginas]="paginas.totalPaginas()" [total]="paginas.total()" [tamanho]="paginas.tamanho()" (irPara)="paginas.irPara($event)" (mudarTamanho)="paginas.mudarTamanho($event)" />
+      }
     </div>
   `,
 })
@@ -87,4 +92,6 @@ export class AberturaFatiasComponent {
   protected projetosDe(f: FatiaDaAbertura): ProjetoDaAbertura[] {
     return this.projetos().filter((p) => f.projetos.includes(p.id));
   }
+  /** A lista vem inteira da API; a página é cortada aqui. */
+  protected readonly paginas = paginar(computed(() => this.fatias()));
 }

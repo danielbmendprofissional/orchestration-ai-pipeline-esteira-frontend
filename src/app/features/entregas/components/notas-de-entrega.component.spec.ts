@@ -34,7 +34,7 @@ describe('[E5] NotasDeEntregaComponent', () => {
 
   it('indisponivel: texto de espera e nenhuma Nota (critério 15)', () => {
     const fx = montar(visao({ dados: dados({ estado: 'indisponivel', notas: [] }) }));
-    expect(q(fx, 'notas-espera')!.textContent).toContain('As Notas saem quando o Fluxo chega ao HML');
+    expect(q(fx, 'notas-espera')!.textContent).toContain('As Notas saem quando o QA começa');
     expect(q(fx, 'nota')).toBeNull();
   });
 

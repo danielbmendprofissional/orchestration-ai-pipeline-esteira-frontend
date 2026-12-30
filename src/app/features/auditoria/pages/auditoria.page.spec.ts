@@ -19,7 +19,7 @@ describe('[X1] AuditoriaPage (URL ↔ filtros, lista, filtros e gaveta)', () => 
     carregar: vi.fn(async () => undefined),
     query: vi.fn(() => ({ objeto: 'ENT-7' })),
     filtro, grupos: signal([]), aplicacoes: signal([]), pessoas: signal([]), categorias: signal([]), carregando: signal(false), falhouAoCarregar: signal(false),
-    vazio: signal(true), comFiltro: signal(false), pagina: signal(1), total: signal(0), totalPaginas: signal(0), detalhe: signal(null), carregandoDetalhe: signal(false),
+    vazio: signal(true), comFiltro: signal(false), pagina: signal(1), tamanho: signal(10), mudarTamanho: vi.fn(), total: signal(0), totalPaginas: signal(0), detalhe: signal(null), carregandoDetalhe: signal(false),
     detalheNaoEncontrado: signal(false), falhouDetalhe: signal(false),
   };
   const mocks = [servico.aplicarUrl, servico.abrir, servico.fechar, servico.filtrar, servico.limparObjeto, servico.irParaPagina, servico.carregar];

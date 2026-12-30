@@ -23,6 +23,8 @@ export class ListaDeEntregasService {
 
   private readonly consulta$ = signal<ConsultaDaLista>(CONSULTA_PADRAO);
   private readonly lida = signal<Pagina<EntregaNaLista> | null>(null);
+  private readonly tamanho$ = signal(TAMANHO_DA_PAGINA_DE_ENTREGAS);
+  readonly tamanho = this.tamanho$.asReadonly();
   private readonly contagens$ = signal<ContagemDasAbasDeEntrega | null>(null);
   private readonly aplicacoes$ = signal<AplicacaoDoPainel[]>([]);
   private readonly falhouAplicacoes$ = signal(false);
@@ -86,6 +88,11 @@ export class ListaDeEntregasService {
     }
   }
 
+  mudarTamanho(tamanho: number): Promise<void> {
+    this.tamanho$.set(tamanho);
+    return this.aplicar({ ...this.consulta$(), pagina: 1 });
+  }
+
   async carregar(): Promise<void> {
     const minha = ++this.carga;
     const consulta = this.consulta$();
@@ -95,7 +102,7 @@ export class ListaDeEntregasService {
     this.emCarga.set(true);
     try {
       const [pagina, contagens] = await Promise.all([
-        this.api.listar(consulta.grupo, { pagina: consulta.pagina, tamanho: TAMANHO_DA_PAGINA_DE_ENTREGAS, ...filtro }),
+        this.api.listar(consulta.grupo, { pagina: consulta.pagina, tamanho: this.tamanho$(), ...filtro }),
         this.api.contagens(filtro),
       ]);
       if (minha !== this.carga) return;

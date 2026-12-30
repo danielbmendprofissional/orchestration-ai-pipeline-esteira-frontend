@@ -32,7 +32,7 @@ export type FatiaLiberadaDepois = Esquemas['FatiaLiberadaDepoisDto'];
 export type FatiaExcluida = Esquemas['FatiaExcluidaDto'];
 export type ExclusaoDaFatia = Esquemas['ExclusaoDaFatiaDto'];
 export type IssueDeLimpeza = Esquemas['IssueDeLimpezaDto'];
-export type EstadoDaLiberacao = 'aguardando' | 'liberando' | 'liberada' | 'falha-ao-liberar' | 'excluida';
+export type EstadoDaLiberacao = 'aguardando' | 'liberando' | 'liberada' | 'liberada-em-parte' | 'falha-ao-liberar' | 'excluida';
 
 /** Linha sem `liberacao` (flag desligada ou outro estado) vira `null`; os campos que a API omite ficam ausentes. */
 export function liberacaoDaLinha(f: { liberacao?: LiberacaoDaLinha | null }): LiberacaoDaLinha | null {

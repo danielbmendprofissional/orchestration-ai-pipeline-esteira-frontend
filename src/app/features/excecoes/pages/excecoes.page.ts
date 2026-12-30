@@ -3,12 +3,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideShield } from '@ng-icons/lucide';
-import { janelaDePaginas } from '../../fatias/fatias.apresentacao';
+import { PaginacaoComponent } from '../../../shared/ui/paginacao/paginacao.component';
 import { ExcecaoGavetaComponent } from '../components/excecao-gaveta.component';
 import { ExcecoesFiltrosComponent } from '../components/excecoes-filtros.component';
 import { ExcecoesListaComponent } from '../components/excecoes-lista.component';
 import { PedirExcecaoGavetaComponent } from '../components/pedir-excecao-gaveta.component';
-import { ExcecoesService, TAMANHO_DA_PAGINA, type MudancaDeFiltro, type ParamsDaUrl } from '../excecoes.service';
+import { ExcecoesService, type MudancaDeFiltro, type ParamsDaUrl } from '../excecoes.service';
 import type { AchadoParaPedido, PedidoDeExcecao } from '../excecoes.tipos';
 
 const igual = (a: ParamsDaUrl, b: ParamsDaUrl) => {
@@ -26,7 +26,7 @@ const igual = (a: ParamsDaUrl, b: ParamsDaUrl) => {
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   styleUrl: '../../../../proto/excecoes.css',
-  imports: [ExcecoesFiltrosComponent, ExcecoesListaComponent, NgIcon, ExcecaoGavetaComponent, PedirExcecaoGavetaComponent],
+  imports: [ExcecoesFiltrosComponent, ExcecoesListaComponent, NgIcon, ExcecaoGavetaComponent, PedirExcecaoGavetaComponent, PaginacaoComponent],
   providers: [provideIcons({ lucideShield })],
   template: `
     <section data-testid="excecoes-page">
@@ -52,24 +52,14 @@ const igual = (a: ParamsDaUrl, b: ParamsDaUrl) => {
         (tentarDeNovo)="excecoes.carregar()"
       />
 
-      @if (excecoes.total() > 0) {
-        <nav class="pagl" aria-label="Paginação">
-          <span data-testid="paginacao-info">{{ inicio() }}–{{ fim() }} de {{ excecoes.total() }}</span>
-          @if (excecoes.totalPaginas() > 1) {
-            <div class="nums">
-              <button type="button" aria-label="Página anterior" [disabled]="excecoes.pagina() <= 1" (click)="excecoes.irParaPagina(excecoes.pagina() - 1)">‹</button>
-              @for (p of janela(); track $index) {
-                @if (p === '…') {
-                  <span aria-hidden="true">…</span>
-                } @else {
-                  <button type="button" [class.on]="p === excecoes.pagina()" [attr.aria-current]="p === excecoes.pagina() ? 'page' : null" [attr.aria-label]="'Página ' + p" (click)="excecoes.irParaPagina(+p)">{{ p }}</button>
-                }
-              }
-              <button type="button" aria-label="Próxima página" [disabled]="excecoes.pagina() >= excecoes.totalPaginas()" (click)="excecoes.irParaPagina(excecoes.pagina() + 1)">›</button>
-            </div>
-          }
-        </nav>
-      }
+      <est-paginacao
+        [pagina]="excecoes.pagina()"
+        [totalPaginas]="excecoes.totalPaginas()"
+        [total]="excecoes.total()"
+        [tamanho]="excecoes.tamanho()"
+        (irPara)="excecoes.irParaPagina($event)"
+        (mudarTamanho)="excecoes.mudarTamanho($event)"
+      />
 
       <est-excecao-gaveta
         [aberta]="excecaoAberta() !== null && !renovando()"
@@ -107,9 +97,6 @@ export class ExcecoesPage {
   private primeira = true;
 
   protected readonly destaque = signal<string | null>(null);
-  protected readonly janela = computed(() => janelaDePaginas(this.excecoes.pagina(), this.excecoes.totalPaginas()));
-  protected readonly inicio = computed(() => (this.excecoes.pagina() - 1) * TAMANHO_DA_PAGINA + 1);
-  protected readonly fim = computed(() => Math.min(this.excecoes.total(), this.excecoes.pagina() * TAMANHO_DA_PAGINA));
 
   protected marcar(): void {
     this.destaque.set(this.excecaoAberta());

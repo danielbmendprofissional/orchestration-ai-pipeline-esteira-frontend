@@ -108,8 +108,9 @@ export class EntregasApiService {
   }
 
   /** E7c: libera as Fatias marcadas (lista vazia é permitida: conclui sem liberar nada). Motivo só na autoaprovação. 202. */
-  liberar(entregaId: string, fatias: string[], motivo?: string | null): Promise<LiberacaoDecidida> {
-    return firstValueFrom(this.http.post<LiberacaoDecidida>(`${ENTREGAS}/${encodeURIComponent(entregaId)}/liberacao`, motivo ? { fatias, motivo } : { fatias }));
+  liberar(entregaId: string, fatias: string[], motivo?: string | null, retidos: { fatia: string; projetoId: string }[] = []): Promise<LiberacaoDecidida> {
+    const corpo = { fatias, ...(motivo ? { motivo } : {}), ...(retidos.length ? { retidos } : {}) };
+    return firstValueFrom(this.http.post<LiberacaoDecidida>(`${ENTREGAS}/${encodeURIComponent(entregaId)}/liberacao`, corpo));
   }
 
   /** E7c: reexecuta a Liberação da Fatia em `falha-ao-liberar`. 202. */

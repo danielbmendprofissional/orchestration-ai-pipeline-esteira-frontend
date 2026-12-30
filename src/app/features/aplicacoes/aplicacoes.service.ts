@@ -18,7 +18,7 @@ import type {
   ProjetoResumo,
 } from './aplicacoes.tipos';
 
-export const TAMANHO_DA_PAGINA = 20;
+export const TAMANHO_DA_PAGINA = 10;
 
 export type Situacao = 'ativas' | 'inativas' | 'todas';
 export type CampoDoForm = 'nome' | 'sigla' | 'grupoGitLab';
@@ -131,6 +131,8 @@ export class AplicacoesService {
   private readonly textoDeBusca = signal('');
   private readonly ordem = signal<{ sort: ColunaOrdenavel; order: 'asc' | 'desc' } | null>(null);
   private readonly paginaAtual = signal(1);
+  private readonly tamanho$ = signal(TAMANHO_DA_PAGINA);
+  readonly tamanho = this.tamanho$.asReadonly();
   private readonly lida = signal<Pagina<AplicacaoLista> | null>(null);
   private readonly emCarga = signal(false);
   private readonly falhou = signal(false);
@@ -224,7 +226,7 @@ export class AplicacoesService {
       .then((globais) => this.criar$.set(globais.podeCriar))
       .catch(() => undefined);
     try {
-      this.lida.set(await this.api.listar(this.filtroDaApi(), { pagina, tamanho: TAMANHO_DA_PAGINA }));
+      this.lida.set(await this.api.listar(this.filtroDaApi(), { pagina, tamanho: this.tamanho$() }));
     } catch (erro) {
       if (erro instanceof HttpErrorResponse && erro.status === 404) this.indisponivel$.set(true);
       else this.falhou.set(true);
@@ -246,6 +248,11 @@ export class AplicacoesService {
     } catch {
       // sem contagem, os botões ficam só com o nome
     }
+  }
+
+  mudarTamanho(tamanho: number): Promise<void> {
+    this.tamanho$.set(tamanho);
+    return this.carregarLista(1);
   }
 
   irParaPagina(pagina: number): Promise<void> {

@@ -94,7 +94,8 @@ const CAMPO =
 
             <div class="mt-5 flex flex-col gap-1.5">
               <label for="lote-ordenado-por" class="text-sm font-semibold text-fg">Quem ordenou</label>
-              <input id="lote-ordenado-por" data-testid="lote-ordenado-por" type="text" maxlength="200" [class]="campo" [value]="ordenadoPor()" (input)="ordenadoPor.set($any($event.target).value)" />
+              <input id="lote-ordenado-por" data-testid="lote-ordenado-por" type="text" maxlength="200" list="lote-pessoas" placeholder="Escolha alguém da aplicação ou digite o nome" [class]="campo" [value]="ordenadoPor()" (input)="ordenadoPor.set($any($event.target).value)" />
+              <datalist id="lote-pessoas">@for (p of pessoas(); track p) { <option [value]="p"></option> }</datalist>
             </div>
 
             <div class="mt-5 flex flex-col gap-1.5">
@@ -171,6 +172,8 @@ export class ExcecaoLoteDialogComponent {
   protected readonly ambientesDoLote = AMBIENTES;
   protected readonly daEtapa = computed(() => (this.etapa() === 'prd' ? 'producao' : this.etapa()));
   protected readonly marcados = signal<string[]>([]);
+  /** Nomes das pessoas com papel na aplicação: sugestão, o nome digitado também vale. */
+  readonly pessoas = input<string[]>([]);
   protected readonly ordenadoPor = signal('');
   protected readonly motivo = signal('');
   protected readonly validaAte = signal('');

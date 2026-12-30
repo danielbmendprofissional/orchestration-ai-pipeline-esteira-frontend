@@ -9,9 +9,22 @@ export const MOTIVO_DO_EXCLUIR_DESATIVADO = 'Excluir chega com o Cancelamento, f
 export const MOTIVO_DA_FATIA_EM_DOIS_FLUXOS = 'Uma Fatia api + frontend só é liberada quando os dois Fluxos estão em produção.';
 
 export type SituacaoDaFatia = 'marcavel' | 'sem-flag' | 'espera-fluxos' | 'decidida';
+/** Projeto que leva a Fatia com flag; `dependeDe` = ids dos Projetos que vão antes (o front depende da API, ADR-0028). */
+export interface ParteDaFatia {
+  id: string;
+  nome: string;
+  dependeDe: string[];
+  ligado: boolean;
+}
+
+/** As partes que podem ficar para depois: dependem de outra parte da mesma Fatia. */
+export const podemFicarParaDepois = (partes: readonly ParteDaFatia[]): ParteDaFatia[] =>
+  partes.filter((p) => p.dependeDe.some((id) => partes.some((q) => q.id === id)));
+
 export interface FatiaDaLiberacao {
   codigo: string;
   projetos: string[];
+  partes: ParteDaFatia[];
   situacao: SituacaoDaFatia;
   /** `liberacao` da leitura (primeiro Fluxo vivo que a traz); `null` quando a API não a expõe. */
   liberacao: LiberacaoDaFatia | null;
@@ -50,6 +63,12 @@ export function fatiasDaLiberacao(entrega: Entrega): FatiaDaLiberacao[] {
       linhas.push({
         codigo: fatia.codigo,
         projetos: [fluxo.projeto.nome],
+        partes: daFatia
+          .filter((f) => f.fatias.some((x) => x.codigo === fatia.codigo && x.comFlag))
+          .map((f) => ({
+            id: f.projeto.id, nome: f.projeto.nome, dependeDe: f.dependeDe ?? [],
+            ligado: !!f.flagsDeProducao?.some((x) => x.fatia === fatia.codigo && x.ligado),
+          })),
         situacao,
         liberacao: daFatia.flatMap((f) => f.fatias.filter((x) => x.codigo === fatia.codigo).map((x) => x.liberacao ?? null)).find((l) => !!l) ?? null,
         ambientes: estadoDoFlagPorAmbiente(comFlagDeProducao, fatia),
@@ -73,6 +92,7 @@ const LIBERACAO: Record<string, RotuloDeEstado> = {
   aguardando: { texto: 'Aguardando', icone: 'lucideClock', tom: 'ambar' },
   liberando: { texto: 'Liberando', icone: 'lucideLoaderCircle', tom: 'azul', gira: true },
   liberada: { texto: 'Liberada', icone: 'lucideCircleCheck', tom: 'verde' },
+  'liberada-em-parte': { texto: 'Liberada em parte', icone: 'lucideCircleCheck', tom: 'ambar' },
   'falha-ao-liberar': { texto: 'Falha ao liberar', icone: 'lucideCircleX', tom: 'vermelho' },
 };
 /** Estado da Liberação de uma Fatia: ícone + texto + tom (nunca só cor). */

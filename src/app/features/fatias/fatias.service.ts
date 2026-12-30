@@ -30,7 +30,7 @@ import type {
   ReviewDaFatia,
 } from './fatias.tipos';
 
-export const TAMANHO_PADRAO = 8;
+export const TAMANHO_PADRAO = 10;
 /** Flag das ações de decisão (botões e seção de Ações); a rota a declara em `data.featureAcoes`. */
 export const FLAG_DAS_ACOES = 'P2';
 /** Flag da Abertura por seleção: ligada, a aba Prontas ganha caixas e o botão Abrir Entrega. */
@@ -536,6 +536,16 @@ export class FatiasService {
 
   abrirReview(fatia: ComDecisao): Promise<ResultadoDaDecisao> {
     return this.decidir(fatia, 'abrirReview', () => this.api.abrirReview(fatia.aplicacaoId, fatia.codigo));
+  }
+
+  /** Devolve a mensagem da API quando não deu; `null` = pedido aceito. */
+  async prorrogarPreview(fatia: { aplicacaoId: string; codigo: string }, dias: number): Promise<string | null> {
+    try {
+      await this.api.prorrogarPreview(fatia.aplicacaoId, fatia.codigo, dias);
+      return null;
+    } catch (erro) {
+      return errosDaResposta(erro)[0]?.message ?? 'Não foi possível prorrogar o preview.';
+    }
   }
 
   aprovar(fatia: ComDecisao): Promise<ResultadoDaDecisao> {

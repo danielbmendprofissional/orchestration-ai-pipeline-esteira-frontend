@@ -6,7 +6,7 @@ import type {
   AplicacaoDoRegistro, CategoriaContagem, FiltroAuditoria, ObjetoDoRegistro, PeriodoEmDias, PessoaDoFiltro, RegistroDaLista, RegistroDetalhe,
 } from './auditoria.tipos';
 
-export const TAMANHO_DA_PAGINA = 12;
+export const TAMANHO_DA_PAGINA = 10;
 export const PERIODO_PADRAO: PeriodoEmDias = 30;
 const PERIODOS: readonly number[] = [7, 30, 90];
 
@@ -67,6 +67,7 @@ export class AuditoriaService {
 
   private readonly filtro$ = signal<FiltroAuditoria>({ periodoDias: PERIODO_PADRAO });
   private readonly pagina$ = signal(1);
+  private readonly tamanho$ = signal(TAMANHO_DA_PAGINA);
   private readonly lida = signal<Pagina<RegistroDaLista> | null>(null);
   private readonly contagens = signal<CategoriaContagem[]>([]);
   private readonly aplicacoes$ = signal<AplicacaoDoRegistro[]>([]);
@@ -78,6 +79,7 @@ export class AuditoriaService {
 
   readonly filtro = this.filtro$.asReadonly();
   readonly pagina = this.pagina$.asReadonly();
+  readonly tamanho = this.tamanho$.asReadonly();
   readonly carregando = this.emCarga.asReadonly();
   /** A última consulta falhou; é diferente de vazio. */
   readonly falhouAoCarregar = this.falhou.asReadonly();
@@ -157,6 +159,11 @@ export class AuditoriaService {
     return this.filtrar({ objeto: undefined });
   }
 
+  mudarTamanho(tamanho: number): Promise<void> {
+    this.tamanho$.set(tamanho);
+    return this.irParaPagina(1);
+  }
+
   irParaPagina(pagina: number): Promise<void> {
     this.pagina$.set(Math.max(1, Math.trunc(pagina)));
     return this.carregar();
@@ -170,7 +177,7 @@ export class AuditoriaService {
     try {
       const filtro = this.filtro$();
       const [pagina, contagens] = await Promise.all([
-        this.api.listar(filtro, { pagina: this.pagina$(), tamanho: TAMANHO_DA_PAGINA }),
+        this.api.listar(filtro, { pagina: this.pagina$(), tamanho: this.tamanho$() }),
         this.api.categorias(filtro),
         this.carregarOpcoes(),
       ]);

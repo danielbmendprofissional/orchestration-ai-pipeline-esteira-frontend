@@ -3,7 +3,8 @@ import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideChevronRight, lucideLayoutGrid, lucidePlus, lucideSearch } from '@ng-icons/lucide';
 import { AplicacaoGavetaComponent } from '../components/aplicacao-gaveta.component';
-import { AplicacoesService, TAMANHO_DA_PAGINA, type Situacao } from '../aplicacoes.service';
+import { PaginacaoComponent } from '../../../shared/ui/paginacao/paginacao.component';
+import { AplicacoesService, type Situacao } from '../aplicacoes.service';
 import type { ColunaOrdenavel } from '../aplicacoes.tipos';
 
 const PAPEIS: Record<string, string> = {
@@ -22,7 +23,7 @@ const SITUACOES: { valor: Situacao; rotulo: string }[] = [
   providers: [provideIcons({ lucideChevronRight, lucideLayoutGrid, lucidePlus, lucideSearch })],
   encapsulation: ViewEncapsulation.None,
   styleUrl: '../../../../proto/aplicacoes.css',
-  imports: [NgIcon, RouterLink, AplicacaoGavetaComponent],
+  imports: [NgIcon, RouterLink, AplicacaoGavetaComponent, PaginacaoComponent],
   template: `
     <div class="crumb"><ng-icon class="i" name="lucideLayoutGrid" aria-hidden="true" />Aplicações</div>
     <div class="topo">
@@ -86,20 +87,14 @@ const SITUACOES: { valor: Situacao; rotulo: string }[] = [
       }
 
       @if (dominio.pagina(); as pg) {
-        @if (pg.total) {
-          <nav class="pagl" aria-label="Paginação">
-            <span>{{ faixa(pg.pagina, pg.total) }}</span>
-            @if (pg.totalPaginas > 1) {
-              <div class="nums">
-                <button type="button" aria-label="Página anterior" [disabled]="pg.pagina <= 1" (click)="irPara(pg.pagina - 1)">‹</button>
-                @for (n of janela(pg.pagina, pg.totalPaginas); track n) {
-                  <button type="button" [class.on]="n === pg.pagina" [attr.aria-current]="n === pg.pagina ? 'page' : null" (click)="irPara(n)">{{ n }}</button>
-                }
-                <button type="button" aria-label="Próxima página" [disabled]="pg.pagina >= pg.totalPaginas" (click)="irPara(pg.pagina + 1)">›</button>
-              </div>
-            }
-          </nav>
-        }
+        <est-paginacao
+          [pagina]="pg.pagina"
+          [totalPaginas]="pg.totalPaginas"
+          [total]="pg.total"
+          [tamanho]="dominio.tamanho()"
+          (irPara)="irPara($event)"
+          (mudarTamanho)="dominio.mudarTamanho($event)"
+        />
       }
     }
 
@@ -135,14 +130,6 @@ export class AplicacoesListaPage implements OnInit {
     void this.dominio.irParaPagina(pagina);
   }
 
-  protected faixa(pagina: number, total: number): string {
-    const inicio = (pagina - 1) * TAMANHO_DA_PAGINA;
-    return `${inicio + 1}–${Math.min(total, inicio + TAMANHO_DA_PAGINA)} de ${total}`;
-  }
-
-  protected janela(atual: number, paginas: number): number[] {
-    return Array.from({ length: paginas }, (_, i) => i + 1).filter((n) => n === 1 || n === paginas || Math.abs(n - atual) <= 2);
-  }
 
   protected ordemTexto(coluna: ColunaOrdenavel): string {
     const o = this.dominio.ordenacao();

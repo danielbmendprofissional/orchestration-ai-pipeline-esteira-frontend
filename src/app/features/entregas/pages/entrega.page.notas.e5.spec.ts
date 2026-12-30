@@ -94,7 +94,7 @@ describe('[E5] EntregaPage (Notas de entrega)', () => {
     visao.set({ ...VISAO, dados: { ...VISAO.dados!, estado: 'indisponivel', notas: [] } });
     abrirHml();
     await montar();
-    expect(q('notas-espera')!.textContent).toContain('As Notas saem quando o Fluxo chega ao HML');
+    expect(q('notas-espera')!.textContent).toContain('As Notas saem quando o QA começa');
   });
 
   it('Salvar, Regenerar (depois de confirmar) e Gerar chegam ao serviço', async () => {

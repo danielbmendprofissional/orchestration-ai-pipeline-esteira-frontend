@@ -89,7 +89,7 @@ test.describe('[E5] Notas de entrega na tela da Entrega', () => {
   test('indisponivel mostra o texto de espera; flag desligada some a seção sem chamar a API', { tag: '@E5' }, async ({ page }) => {
     await comNotas(page, () => ({ estado: 'indisponivel', notas: [], mudancasTecnicas: null, permissoes: { podeEditar: false, podeGerar: false } }));
     await abrirHml(page);
-    await expect(page.getByTestId('notas-espera')).toContainText('As Notas saem quando o Fluxo chega ao HML');
+    await expect(page.getByTestId('notas-espera')).toContainText('As Notas saem quando o QA começa.');
     await semViolacoes(page);
   });
 

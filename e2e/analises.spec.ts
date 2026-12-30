@@ -111,11 +111,12 @@ test.describe('@E2 Painel da Etapa: Análises e Achados', () => {
     await expect(page.getByTestId('achado').nth(1)).toContainText('src/a11.cs:11');
     expect(await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBeUndefined();
     expect(await page.getByTestId('achado').first().locator('script, img').count()).toBe(0);
-    await expect(page.getByTestId('pagina')).toContainText('Página 1 de 2');
+    await expect(page.getByTestId('paginacao-info')).toContainText('de ');
+    await expect(page.getByRole('button', { name: 'Página 2', exact: true })).toBeVisible();
     await semViolacoes(page);
 
-    await page.getByTestId('pagina-proxima').click();
-    await expect(page.getByTestId('pagina')).toContainText('Página 2 de 2');
+    await page.getByRole('button', { name: 'Próxima página' }).click();
+    await expect(page.getByRole('button', { name: 'Página 2', exact: true })).toHaveAttribute('aria-current', 'page');
     await page.getByRole('button', { name: 'Alta', exact: true }).click();
     await expect(page.getByTestId('achado')).toHaveCount(1);
     await expect(page.getByRole('button', { name: 'Alta', exact: true })).toHaveAttribute('aria-pressed', 'true');

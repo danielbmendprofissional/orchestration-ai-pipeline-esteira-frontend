@@ -9,7 +9,7 @@ import { ExcluirGavetaComponent } from '../components/excluir-gaveta.component';
 import { LiberarDepoisGavetaComponent } from '../components/liberar-depois-gaveta.component';
 import { FatiaGavetaComponent, type AvisoDaGaveta } from '../components/fatia-gaveta.component';
 import { FatiasAvisosComponent } from '../components/fatias-avisos.component';
-import { FatiasPaginacaoComponent } from '../components/fatias-paginacao.component';
+import { PaginacaoComponent } from '../../../shared/ui/paginacao/paginacao.component';
 import { FatiaOperacoesComponent, type PedidoDeDecisao } from '../components/fatia-operacoes.component';
 import { FatiasTabelaComponent } from '../components/fatias-tabela.component';
 import { FiltroAplicacoesComponent } from '../components/filtro-aplicacoes.component';
@@ -54,7 +54,7 @@ const INTERVALO_DE_RELEITURA_MS = 60_000;
     AtualizarFatiasComponent,
     FatiaGavetaComponent,
     FatiasAvisosComponent,
-    FatiasPaginacaoComponent,
+    PaginacaoComponent,
     FatiasTabelaComponent,
     FiltroAplicacoesComponent,
     TempoRealDevComponent,
@@ -179,7 +179,7 @@ const INTERVALO_DE_RELEITURA_MS = 60_000;
       </div>
     </section>
 
-    <est-fatias-paginacao
+    <est-paginacao
       [pagina]="dominio.pagina()"
       [totalPaginas]="dominio.totalPaginas()"
       [total]="dominio.total()"

@@ -4,7 +4,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output, signal } f
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideBan, lucideBug, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideExternalLink, lucideFlag, lucideLoaderCircle, lucideRocket, lucideRotateCcw, lucideShieldCheck, lucideTriangleAlert, lucideUserCheck, lucideX, lucideBot, lucideBox, lucideFastForward, lucideFilePlus, lucideFlaskConical, lucideLayers, lucideList, lucideMonitor } from '@ng-icons/lucide';
 import { HlmTabsImports } from '@spartan-ng/helm/tabs';
-import { CARTOES_DE_SEVERIDADE, fonteDaAnalise, legendaDoCartao, resumoDaContagem, rotuloDoVeredito, textoDoGate, classeDaSeveridade, rotuloDaSeveridade } from '../analises.apresentacao';
+import { CARTOES_DE_SEVERIDADE, fonteDaAnalise, legendaDoCartao, cobertosPorSeveridade, resumoDaContagem, rotuloDoVeredito, textoDoGate, classeDaSeveridade, rotuloDaSeveridade } from '../analises.apresentacao';
 import type { EstadoDasAnalises, PedidoDoAchado, SeveridadeDoAchado } from '../analises.tipos';
 import { ICONE_DA_ETAPA, MOTIVO_DO_REEXECUTAR_DESATIVADO, MOTIVO_MINIMO_DA_APROVACAO, falhaTraduzida, motivoDoBotaoDesativado, estadoDoFlagPorAmbiente, nomeDaEtapa, rotuloDaEtapa, rotuloDoDeploy, urlSegura, type TomDoEstado } from '../entregas.apresentacao';
 import type { Entrega, EntregaEtapa, EntregaFluxo } from '../entregas.tipos';
@@ -18,10 +18,13 @@ const PILL_DO_TOM: Record<TomDoEstado, string> = { neutro: '', azul: 'blue', amb
  * `Features:E2` (input `analises` preenchido), as abas Visão geral (contadores e gate) e Análises.
  * E3: Aprovar, Reprovar e Confirmar produção, só o que `permissoes` do Fluxo autoriza (o resto fica desativado com o motivo no `title`). Todo texto entra por interpolação (escapado), nunca innerHTML.
  */
+import { PaginacaoComponent } from '../../../shared/ui/paginacao/paginacao.component';
+import { paginar } from '../../../shared/ui/paginacao/paginar';
+
 @Component({
   selector: 'est-etapa-painel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, DatePipe, NgIcon, NgTemplateOutlet, HlmTabsImports, EstadoPillComponent, AnalisesAbaComponent],
+  imports: [RouterLink, DatePipe, NgIcon, NgTemplateOutlet, HlmTabsImports, EstadoPillComponent, AnalisesAbaComponent, PaginacaoComponent],
   providers: [provideIcons({ lucideBug, lucideTriangleAlert, lucideBan, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideExternalLink, lucideFlag, lucideLoaderCircle, lucideRocket, lucideRotateCcw, lucideShieldCheck, lucideUserCheck, lucideX, lucideBot, lucideBox, lucideFastForward, lucideFilePlus, lucideFlaskConical, lucideLayers, lucideList, lucideMonitor })],
   template: `
     <section class="panel" id="detalhe" [attr.aria-label]="'Etapa ' + nome()" data-testid="etapa-painel">
@@ -43,10 +46,12 @@ const PILL_DO_TOM: Record<TomDoEstado, string> = { neutro: '', azul: 'blue', amb
             @if (a.gate; as g) {
               <div class="sev">
                 @for (s of cartoes; track s.id) {
+                  @let cobertosDaqui = cobertos(a.liberados, s.id);
+                  @let total = +g.contagem[s.id] + cobertosDaqui;
                   <button type="button" data-testid="contador" class="sv" [style.--c]="s.cor" (click)="aba.set('analises')">
                     <span class="top">{{ s.rotulo }}<ng-icon [name]="s.icone" class="i" [color]="s.cor" aria-hidden="true" /></span>
-                    <b [class]="g.contagem[s.id] ? s.classe : ''">{{ g.contagem[s.id] }}</b>
-                    <small>{{ legenda(s.id, +g.contagem[s.id], g.decisao) }}</small>
+                    <b [class]="total ? s.classe : ''">{{ total }}</b>
+                    <small>{{ legenda(s.id, +g.contagem[s.id], g.decisao, cobertosDaqui) }}</small>
                   </button>
                 }
               </div>
@@ -55,7 +60,7 @@ const PILL_DO_TOM: Record<TomDoEstado, string> = { neutro: '', azul: 'blue', amb
               <section data-testid="liberados" class="box" style="margin-top:12px" aria-labelledby="col-liberados">
                 <h3 id="col-liberados"><ng-icon name="lucideShieldCheck" class="i" aria-hidden="true" />Liberado por Exceção <small>não conta para o bloqueio</small></h3>
                 <ul class="divide-y divide-line">
-                  @for (l of a.liberados; track l.excecaoId + l.titulo) {
+                  @for (l of liberados.visiveis(); track l.excecaoId + l.titulo) {
                     <li data-testid="liberado" class="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2.5 text-sm">
                       <span class="text-2xs font-semibold uppercase tracking-wide" [class]="classeSev(l.severidade)">{{ rotuloSev(l.severidade) }}</span>
                       <span class="min-w-0 flex-1 text-fg [overflow-wrap:anywhere]">{{ l.titulo }}@if (+l.achados > 1) { <span class="text-fg-muted"> · {{ l.achados }} achados</span> }</span>
@@ -63,6 +68,16 @@ const PILL_DO_TOM: Record<TomDoEstado, string> = { neutro: '', azul: 'blue', amb
                     </li>
                   }
                 </ul>
+                @if (a.liberados.length > 5) {
+                  <est-paginacao
+                    [pagina]="liberados.pagina()"
+                    [totalPaginas]="liberados.totalPaginas()"
+                    [total]="liberados.total()"
+                    [tamanho]="liberados.tamanho()"
+                    (irPara)="liberados.irPara($event)"
+                    (mudarTamanho)="liberados.mudarTamanho($event)"
+                  />
+                }
               </section>
             }
             <ng-container [ngTemplateOutlet]="detalhes" />
@@ -76,6 +91,7 @@ const PILL_DO_TOM: Record<TomDoEstado, string> = { neutro: '', azul: 'blue', amb
               (fecharAchados)="fecharAchados.emit()"
               (filtrar)="filtrar.emit($event)"
               (irParaPagina)="irParaPagina.emit($event)"
+              (mudarTamanho)="mudarTamanhoDosAchados.emit($event)"
               (tentarDeNovo)="tentarDeNovo.emit()"
               (tentarAchadosDeNovo)="tentarAchadosDeNovo.emit()"
             />
@@ -247,6 +263,7 @@ export class EtapaPainelComponent {
   readonly fecharAchados = output<void>();
   readonly filtrar = output<SeveridadeDoAchado | undefined>();
   readonly irParaPagina = output<number>();
+  readonly mudarTamanhoDosAchados = output<number>();
   readonly tentarDeNovo = output<void>();
   readonly tentarAchadosDeNovo = output<void>();
 
@@ -295,12 +312,18 @@ export class EtapaPainelComponent {
   });
   private readonly motivoOk = computed(() => !this.autoaprovacao() || this.motivoDaDecisao().trim().length >= MOTIVO_MINIMO_DA_APROVACAO);
   protected readonly motivoEmitido = computed(() => (this.autoaprovacao() ? this.motivoDaDecisao().trim() : null));
-  protected readonly papelExigido = computed(() => motivoDoBotaoDesativado(this.etapa().etapa));
+  protected readonly papelExigido = computed(() => {
+    const antes = this.fluxo().aguardaProjeto;
+    if (!antes) return motivoDoBotaoDesativado(this.etapa().etapa);
+    return this.etapa().etapa === 'prd' ? `Publique antes o ${antes} em produção.` : `Aprove antes o ${antes} nesta etapa.`;
+  });
   protected podeDecidir = (autorizado: boolean): boolean => autorizado && this.motivoOk() && !this.decidindo();
   protected tituloDe = (autorizado: boolean): string | null =>
     !autorizado ? this.papelExigido() : !this.motivoOk() ? `Falta o motivo da autoaprovação (mínimo de ${MOTIVO_MINIMO_DA_APROVACAO} caracteres).` : null;
   protected readonly cartoes = CARTOES_DE_SEVERIDADE;
   protected readonly legenda = legendaDoCartao;
+  protected readonly cobertos = cobertosPorSeveridade;
+  protected readonly liberados = paginar(computed(() => this.analises()?.liberados ?? []));
   protected readonly textoDoGate = textoDoGate;
   protected readonly nome = computed(() => nomeDaEtapa(this.etapa().etapa));
   protected readonly rotulo = computed(() => rotuloDaEtapa(this.etapa().estado));

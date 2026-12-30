@@ -7,7 +7,7 @@ import { AplicacoesListaPage } from './aplicacoes-lista.page';
 
 const valuto: AplicacaoLista = { id: 'a1', nome: 'Valuto', sigla: 'VLT', grupo: 'valuto', quantidadeProjetos: 3, ativa: true };
 const portal: AplicacaoLista = { id: 'a2', nome: 'Portal do Cliente', sigla: 'PCL', grupo: 'portal-cliente', quantidadeProjetos: 2, ativa: true };
-const pagina = (itens: AplicacaoLista[], extra = {}) => ({ itens, total: itens.length, totalPaginas: 1, pagina: 1, tamanho: 20, ...extra });
+const pagina = (itens: AplicacaoLista[], extra = {}) => ({ itens, total: itens.length, totalPaginas: 1, pagina: 1, tamanho: 10, ...extra });
 const erroDaApi = (code: string) =>
   new HttpErrorResponse({ status: 422, error: { errors: [{ code, message: 'msg da API', type: 'Validation' }] } });
 
@@ -113,12 +113,12 @@ describe('[A1] AplicacoesListaPage', () => {
 
     botao(/^Inativas/, raiz)!.click();
     await estavel();
-    expect(api.listar).toHaveBeenLastCalledWith(expect.objectContaining({ ativa: false }), { pagina: 1, tamanho: 20 });
+    expect(api.listar).toHaveBeenLastCalledWith(expect.objectContaining({ ativa: false }), { pagina: 1, tamanho: 10 });
     expect(botao(/^Inativas/, raiz)!.getAttribute('aria-pressed')).toBe('true');
 
     botao(/^Todas/, raiz)!.click();
     await estavel();
-    expect(api.listar).toHaveBeenLastCalledWith(expect.objectContaining({ ativa: undefined }), { pagina: 1, tamanho: 20 });
+    expect(api.listar).toHaveBeenLastCalledWith(expect.objectContaining({ ativa: undefined }), { pagina: 1, tamanho: 10 });
   });
 
   it('a busca pede à API o texto digitado', async () => {
@@ -129,7 +129,7 @@ describe('[A1] AplicacoesListaPage', () => {
     busca.dispatchEvent(new Event('change', { bubbles: true }));
     await estavel();
 
-    expect(api.listar).toHaveBeenLastCalledWith(expect.objectContaining({ busca: 'port' }), { pagina: 1, tamanho: 20 });
+    expect(api.listar).toHaveBeenLastCalledWith(expect.objectContaining({ busca: 'port' }), { pagina: 1, tamanho: 10 });
   });
 
   it('pagina: "Próxima" pede a página 2', async () => {
@@ -138,7 +138,7 @@ describe('[A1] AplicacoesListaPage', () => {
     raiz.querySelector<HTMLButtonElement>('[aria-label="Próxima página"]')!.click();
     await estavel();
 
-    expect(api.listar).toHaveBeenLastCalledWith(expect.anything(), { pagina: 2, tamanho: 20 });
+    expect(api.listar).toHaveBeenLastCalledWith(expect.anything(), { pagina: 2, tamanho: 10 });
   });
 
   describe('gaveta de nova aplicação', () => {

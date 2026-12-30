@@ -63,6 +63,9 @@ const PULAVEIS = ['nao-iniciado', 'executando', 'aguardando-aprovacao', 'bloquea
       @if (naFila(); as fila) {
         <div class="faixa run" data-testid="estado-do-fluxo" aria-live="polite"><ng-icon name="lucideClock" class="i" aria-hidden="true" /><div><strong>{{ fluxo().projeto.nome }}</strong><p>{{ fila.titulo }} · posição {{ fila.posicao }}@if (fila.ocupadoPor) { · ocupado por {{ fila.ocupadoPor }} }</p></div></div>
       }
+      @if (fluxo().aguardaProjeto; as antes) {
+        <div class="faixa cinza" data-testid="fluxo-aguarda-projeto" aria-live="polite"><ng-icon name="lucideClock" class="i" aria-hidden="true" /><div><strong>{{ fluxo().projeto.nome }}</strong><p>aguardando {{ antes }}: a API sempre vai antes do front</p></div></div>
+      }
       @if (superadoPor(); as por) {
         <div class="faixa cinza" data-testid="estado-do-fluxo"><ng-icon name="lucideBan" class="i" aria-hidden="true" /><div><strong>{{ fluxo().projeto.nome }}</strong><p class="[overflow-wrap:anywhere]">Superado por {{ por }}</p></div></div>
       }

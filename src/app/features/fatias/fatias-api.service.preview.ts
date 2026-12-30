@@ -388,6 +388,10 @@ export class FatiasApiService {
   }
 
   /** Decisões em memória: mudam a linha como o backend a mudaria depois do 202 (sem GitLab e sem executor). */
+  prorrogarPreview(): Promise<void> {
+    return Promise.resolve();
+  }
+
   abrirReview(aplicacaoId: string, codigo: string): Promise<AcoesPedidas> {
     return this.decidir(aplicacaoId, codigo, 'abrir-review', null);
   }

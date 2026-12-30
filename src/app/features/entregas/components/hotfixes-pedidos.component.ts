@@ -16,6 +16,8 @@ export interface DecisaoPedida {
 
 const CAMPO =
   'w-full rounded-lg border border-line-strong bg-surface-1 px-3 py-2 text-sm text-fg shadow-edge focus-visible:border-brand-hover focus-visible:shadow-focus focus-visible:outline-none';
+import { PaginacaoComponent } from '../../../shared/ui/paginacao/paginacao.component';
+import { paginar } from '../../../shared/ui/paginacao/paginar';
 
 /**
  * Bloco "Hotfixes pedidos" da tela Entregas (E3c): estado do pedido, links da issue e da MR e as ações que a API libera por
@@ -25,7 +27,7 @@ const CAMPO =
 @Component({
   selector: 'est-hotfixes-pedidos',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIcon, RouterLink, HlmButtonImports],
+  imports: [NgIcon, RouterLink, HlmButtonImports, PaginacaoComponent],
   providers: [provideIcons({ lucideArrowUpRight, lucideClock, lucideGitBranch, lucideLayers, lucidePackage, lucideTriangleAlert })],
   template: `
     @if (carregando() && !itens().length) {
@@ -46,7 +48,7 @@ const CAMPO =
         }
         <div class="box">
         <ul>
-          @for (l of linhas(); track l.chave) {
+          @for (l of paginas.visiveis(); track l.chave) {
             <li data-testid="hotfix" class="hfl">
                 <div class="min-w-0">
                   <div class="nome"><span data-testid="hotfix-motivo-texto" class="[overflow-wrap:anywhere]">{{ l.h.motivo }}</span></div>
@@ -122,6 +124,9 @@ const CAMPO =
             </li>
           }
         </ul>
+        @if (paginas.total() > 5) {
+          <est-paginacao [pagina]="paginas.pagina()" [totalPaginas]="paginas.totalPaginas()" [total]="paginas.total()" [tamanho]="paginas.tamanho()" (irPara)="paginas.irPara($event)" (mudarTamanho)="paginas.mudarTamanho($event)" />
+        }
         </div>
       </section>
     }
@@ -194,4 +199,6 @@ export class HotfixesPedidosComponent {
     this.enviando = chaveDoHotfix(h);
     this.decidir.emit({ hotfix: h, decisao, texto: this.texto().trim() });
   }
+  /** A lista vem inteira da API; a página é cortada aqui. */
+  protected readonly paginas = paginar(computed(() => this.linhas()));
 }

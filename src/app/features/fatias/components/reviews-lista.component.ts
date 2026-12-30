@@ -47,6 +47,15 @@ export interface LinhaDeReview {
                 @if (l.review) {
                   <a data-testid="preview-link" [href]="l.review" target="_blank" rel="noopener noreferrer">Abrir review<span class="sr-only"> de {{ l.fatia.codigo }} (abre em outra aba)</span></a>
                 }
+                @if (l.review) {
+                  <select #validade class="campo2" data-testid="preview-validade" [attr.aria-label]="'Validade do preview de ' + l.fatia.codigo">
+                    <option value="30">30 dias</option>
+                    <option value="90">90 dias</option>
+                    <option value="180">6 meses</option>
+                    <option value="365">1 ano</option>
+                  </select>
+                  <button type="button" class="linkr" data-testid="preview-prorrogar" [attr.aria-label]="'Prorrogar o preview de ' + l.fatia.codigo" [disabled]="ocupado()" (click)="prorrogarPreview.emit({ fatia: l.fatia, dias: +validade.value })">Prorrogar</button>
+                }
                 @if (l.pipeline) {
                   <a data-testid="preview-pipeline" [href]="l.pipeline" target="_blank" rel="noopener noreferrer">Ver pipeline<span class="sr-only"> do preview de {{ l.fatia.codigo }} (abre em outra aba)</span></a>
                 }
@@ -88,6 +97,7 @@ export class ReviewsListaComponent {
   readonly destaque = input<{ aplicacaoId: string | null; codigo: string } | null>(null);
   readonly ocupado = input(false);
   readonly pedirPreview = output<FatiaDoPainel>();
+  readonly prorrogarPreview = output<{ fatia: FatiaDoPainel; dias: number }>();
   readonly aprovar = output<FatiaDoPainel>();
   readonly reprovar = output<FatiaDoPainel>();
 

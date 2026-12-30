@@ -4,7 +4,7 @@ import { Injectable } from '@angular/core';
 @Injectable({ providedIn: 'root' })
 export class LiberacaoApiService {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- mesma assinatura do serviço real
-  desligarFlag(_aplicacaoId: string, _codigoFatia: string, _motivo: string): Promise<void> {
+  desligarFlag(_aplicacaoId: string, _codigoFatia: string, _motivo: string, _projetoId: string | null = null): Promise<void> {
     return Promise.resolve();
   }
 

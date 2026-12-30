@@ -40,7 +40,8 @@ import type { OrdemDoAtalho } from '../entregas.tipos';
             </div>
 
             <label class="rotc" for="atalho-ordenado-por">Quem ordenou (obrigatório)</label>
-            <input id="atalho-ordenado-por" data-testid="atalho-ordenado-por" type="text" class="campo2" [attr.maxlength]="nomeMaximo" placeholder="Nome de quem deu a ordem" [value]="ordenadoPor()" (input)="ordenadoPor.set($any($event.target).value)" />
+            <input id="atalho-ordenado-por" data-testid="atalho-ordenado-por" type="text" class="campo2" list="atalho-pessoas" [attr.maxlength]="nomeMaximo" placeholder="Escolha alguém da aplicação ou digite o nome" [value]="ordenadoPor()" (input)="ordenadoPor.set($any($event.target).value)" />
+            <datalist id="atalho-pessoas">@for (p of pessoas(); track p) { <option [value]="p"></option> }</datalist>
 
             <label class="rotc" for="atalho-motivo">Motivo (obrigatório)</label>
             <textarea id="atalho-motivo" data-testid="atalho-motivo" rows="4" class="campo2" [attr.maxlength]="motivoMaximo" aria-describedby="atalho-contador" [value]="motivo()" (input)="motivo.set($any($event.target).value)"></textarea>
@@ -102,6 +103,8 @@ export class AtalhoGavetaComponent {
   protected readonly motivoMaximo = MOTIVO_MAXIMO_DO_ATALHO;
   protected readonly prazoMaximo = PRAZO_MAXIMO_DO_ATALHO;
 
+  /** Nomes das pessoas com papel na aplicação: sugestão, o nome digitado também vale. */
+  readonly pessoas = input<string[]>([]);
   protected readonly ordenadoPor = signal('');
   protected readonly motivo = signal('');
   protected readonly aceitar = signal(false);

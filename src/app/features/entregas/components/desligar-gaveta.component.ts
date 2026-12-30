@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, input, model, output, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucidePower, lucideX } from '@ng-icons/lucide';
 import { BrnDialogState } from '@spartan-ng/brain/dialog';
@@ -35,6 +35,15 @@ const CAMPO =
 
           <div class="min-h-0 flex-1 overflow-y-auto px-6 py-5">
             <div class="flex flex-col gap-1.5">
+              @if (fronts().length) {
+                <fieldset class="mb-4 flex flex-col gap-1.5 text-sm text-fg">
+                  <legend class="font-semibold">O que desligar</legend>
+                  <label><input type="radio" name="desligar-alvo" data-testid="desligar-tudo" [checked]="!projetoId()" (change)="projetoId.set(null)" /> A Fatia inteira</label>
+                  @for (f of fronts(); track f.id) {
+                    <label><input type="radio" name="desligar-alvo" data-testid="desligar-so-front" [checked]="projetoId() === f.id" (change)="projetoId.set(f.id)" /> Só {{ f.nome }} (a API fica ligada)</label>
+                  }
+                </fieldset>
+              }
               <label for="desligar-motivo" class="text-sm font-semibold text-fg">Motivo</label>
               <textarea
                 id="desligar-motivo"
@@ -77,6 +86,10 @@ const CAMPO =
 export class DesligarGavetaComponent {
   readonly aberta = input.required<boolean>();
   readonly fatia = input.required<string>();
+  /** Fronts ligados desta Fatia que podem ser desligados sozinhos. */
+  readonly fronts = input<{ id: string; nome: string }[]>([]);
+  /** `null` = desliga a Fatia inteira. */
+  readonly projetoId = model<string | null>(null);
   readonly enviando = input(false);
   /** Mensagem da API do último envio; ausente = sem erro. */
   readonly erro = input<string | null>(null);
