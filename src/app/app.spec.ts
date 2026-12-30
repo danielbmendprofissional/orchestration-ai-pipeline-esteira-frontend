@@ -16,5 +16,6 @@ describe('[F0.5] App', () => {
 
     expect(raiz.querySelector('router-outlet')).not.toBeNull();
     expect(raiz.querySelector('hlm-toaster')).not.toBeNull();
+    expect(raiz.querySelector('est-carregando')).not.toBeNull();
   });
 });

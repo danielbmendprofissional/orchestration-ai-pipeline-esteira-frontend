@@ -14,7 +14,8 @@ button:not(:disabled){cursor:pointer}
 .i{width:16px;height:16px;flex:none;vertical-align:-3px}
 :is(.i,ng-icon).lg{width:20px;height:20px}
 .spin{animation:gira 1.1s linear infinite}@keyframes gira{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+.est-girando{position:fixed;top:calc(50% - 20px);left:calc(50% - 20px);width:40px;height:40px;border-radius:50%;border:3px solid var(--ln2);border-top-color:var(--blue-tx);animation:gira .8s linear infinite;pointer-events:none;z-index:1000}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}.est-girando{animation-duration:2.4s}}
 
 /* navegação */
 nav.menu{background:#000;border-right:1px solid var(--ln);padding:16px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column}
