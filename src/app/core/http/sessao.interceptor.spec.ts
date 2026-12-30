@@ -11,7 +11,7 @@ const NAO_AUTENTICADO = 'auth.nao-autenticado';
 const SESSAO_INVALIDA = 'auth.sessao-invalida';
 const INDISPONIVEL = 'auth.provedor-indisponivel';
 const REFRESH = { method: 'POST', url: '/api/v1/auth/refresh' };
-const LOGIN = '/api/v1/auth/login?returnUrl=' + encodeURIComponent('/aplicacoes');
+const LOGIN = '/api/v1/auth/login?returnUrl=' + encodeURIComponent('/');
 
 const corpo = (code: string, type = 'Unauthorized') => ({ errors: [{ code, message: 'm', type }] });
 const NAO_AUTORIZADO = { status: 401, statusText: 'Unauthorized' };

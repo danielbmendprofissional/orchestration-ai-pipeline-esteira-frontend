@@ -14,7 +14,7 @@ describe('[F0.5] AuthService', () => {
 
   beforeEach(() => {
     irPara = vi.fn();
-    caminho = '/aplicacoes?aba=projetos';
+    caminho = '/entregas/019a0000-0000-7000-8000-0000000000e1?aba=fluxo';
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -40,7 +40,7 @@ describe('[F0.5] AuthService', () => {
   });
 
   it.each(['auth.nao-autenticado', 'auth.sessao-invalida'])(
-    'vai ao login com o returnUrl atual quando o me volta 401 %s',
+    'no link de um item, volta a ele depois do login quando o me volta 401 %s',
     async (code) => {
       const boot = servico.carregar();
       http
@@ -49,7 +49,7 @@ describe('[F0.5] AuthService', () => {
       await boot;
 
       expect(irPara).toHaveBeenCalledTimes(1);
-      expect(irPara).toHaveBeenCalledWith('/api/v1/auth/login?returnUrl=' + encodeURIComponent('/aplicacoes?aba=projetos'));
+      expect(irPara).toHaveBeenCalledWith('/api/v1/auth/login?returnUrl=' + encodeURIComponent('/entregas/019a0000-0000-7000-8000-0000000000e1?aba=fluxo'));
       expect(servico.usuario()).toBeNull();
     },
   );

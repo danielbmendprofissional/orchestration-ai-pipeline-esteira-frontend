@@ -32,3 +32,12 @@ function formaSegura(valor: string): boolean {
   if (valor.startsWith('//') || valor.startsWith('/\\')) return false;
   return !CONTROLE.test(valor);
 }
+
+/** Link para um item específico (o do e-mail, o copiado de uma gaveta): tem id no caminho ou `#item=`. */
+const DE_UM_ITEM = /\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?![0-9a-f])|#item=/i;
+
+/** Quem entra cai no Início; só o link de um item leva direto a ele. */
+export function destinoDepoisDoLogin(valor: string | null | undefined): string {
+  const seguro = returnUrlSeguro(valor);
+  return DE_UM_ITEM.test(seguro) ? seguro : '/';
+}

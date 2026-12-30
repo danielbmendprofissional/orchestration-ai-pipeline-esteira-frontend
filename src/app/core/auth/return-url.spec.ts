@@ -1,4 +1,4 @@
-import { returnUrlSeguro } from './return-url';
+import { destinoDepoisDoLogin, returnUrlSeguro } from './return-url';
 
 describe('[F0.5] returnUrlSeguro', () => {
   it.each(['/', '/aplicacoes', '/aplicacoes/42?aba=projetos', '/a#secao'])('aceita o caminho interno %s', (valor) => {
@@ -45,4 +45,16 @@ describe('[B4] returnUrlSeguro com decodificação', () => {
       expect(returnUrlSeguro(valor)).toBe(valor);
     },
   );
+});
+
+describe('destinoDepoisDoLogin', () => {
+  const ID = '019a0000-0000-7000-8000-0000000000e1';
+
+  it.each(['/fatias', '/fatias?aba=prontas', '/entregas', '/entregas/pedir-hotfix', '/aguardando', '//evil.example/' + ID, ''])('de %s cai no Início', (de) => {
+    expect(destinoDepoisDoLogin(de)).toBe('/');
+  });
+
+  it.each(['/entregas/' + ID, '/aplicacoes/' + ID + '?aba=pessoas', '/excecoes/' + ID, '/aguardando#item=aprovar-etapa:e1:qa'])('o link de um item (%s) é mantido', (de) => {
+    expect(destinoDepoisDoLogin(de)).toBe(de);
+  });
 });

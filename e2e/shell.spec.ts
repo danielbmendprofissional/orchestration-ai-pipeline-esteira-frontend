@@ -15,12 +15,12 @@ test.describe('sessão e shell', () => {
     await expect(page.getByTestId('conta')).toContainText('Dev Esteira');
   });
 
-  test('boot sem sessão vai ao login com o caminho atual', { tag: '@F0.5' }, async ({ page }) => {
+  test('boot sem sessão numa lista vai ao login e volta para o Início', { tag: '@F0.5' }, async ({ page }) => {
     await semSessao(page);
     await page.goto('/aplicacoes');
 
     await page.waitForURL(
-      (url) => url.pathname === '/api/v1/auth/login' && url.searchParams.get('returnUrl') === '/aplicacoes',
+      (url) => url.pathname === '/api/v1/auth/login' && url.searchParams.get('returnUrl') === '/',
     );
     await expect(page.getByRole('heading', { name: 'Keycloak (simulado)' })).toBeVisible();
   });
