@@ -142,7 +142,7 @@ test.describe('@E2b Exceções', () => {
 
     await page.getByTestId('aba').nth(5).click();
     await page.getByTestId('filtro-aplicacao').click();
-    await page.locator(`[data-testid="opcao-aplicacao"][value="${PORTAL.id}"]`).check();
+    await page.locator(`[data-testid="opcao-aplicacao"][value="${PORTAL.id}"]`).click();
     await expect(page).toHaveURL(/app=019a0000-0000-7000-8000-000000000002/);
     await expect(page.getByTestId('excecao')).toHaveCount(1);
     await expect(page.getByTestId('aba').last()).toHaveText(/Todas\s*1/);

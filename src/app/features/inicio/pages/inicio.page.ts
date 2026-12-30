@@ -4,7 +4,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { FeatureFlagsService } from '../../../core/config/feature-flags.service';
 import { acaoDoItem, haQuanto, rotaDoItem } from '../../aguardando/aguardando.apresentacao';
 import { EstadoPillComponent } from '../../entregas/components/estado-pill.component';
-import { PainelAmbientesComponent } from '../../entregas/components/painel-ambientes.component';
+import { MapaAmbientesComponent } from '../components/mapa-ambientes.component';
 import { PainelCartoesComponent } from '../../entregas/components/painel-cartoes.component';
 import { rotuloDaEntrega } from '../../entregas/entregas.apresentacao';
 import { PainelDeEntregasService } from '../../entregas/painel-entregas.service';
@@ -16,7 +16,7 @@ import { InicioService } from '../inicio.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   // o CSS do protótipo (escopado em .pg-inicio e .pg-entregas) precisa alcançar os cartões e a grade, que são componentes filhos
   encapsulation: ViewEncapsulation.None,
-  imports: [RouterLink, EstadoPillComponent, PainelAmbientesComponent, PainelCartoesComponent],
+  imports: [RouterLink, EstadoPillComponent, MapaAmbientesComponent, PainelCartoesComponent],
   styleUrls: ['../../../../proto/entregas.css', '../../../../proto/inicio.css'],
   template: `
     <div class="pg-entregas pg-inicio">
@@ -66,7 +66,7 @@ import { InicioService } from '../inicio.service';
 
       @if (comPainel) {
         @if (painel.dados(); as d) {
-          <est-painel-ambientes [projetos]="d.ambientes" />
+          <est-mapa-ambientes [projetos]="d.ambientes" />
         }
       }
     </div>
