@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, ViewEncapsulation, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideCircleAlert, lucideGitBranch, lucideList, lucideListChecks, lucideMonitor, lucidePlus, lucideSearch, lucideServer, lucideX } from '@ng-icons/lucide';
 import { FeatureFlagsService } from '../../../core/config/feature-flags.service';
@@ -306,6 +306,7 @@ const INTERVALO_DE_RELEITURA_MS = 60_000;
 export class FatiasPage implements OnInit {
   protected readonly dominio = inject(FatiasService);
   private readonly roteador = inject(Router);
+  private readonly rota = inject(ActivatedRoute);
   /** Só com `Features:X1` ligado a Auditoria existe: a gaveta mostra "ver na auditoria". */
   protected readonly auditoriaLigada = inject(FeatureFlagsService).isEnabled('X1');
   /** Sem a Abertura por seleção (E1a) a API não diz quem está em Entrega: a aba não existe. */
@@ -604,6 +605,16 @@ export class FatiasPage implements OnInit {
     void this.dominio.carregarContagemAguardando();
     void this.dominio.carregarContagemLimpeza();
     this.dominio.acompanharTempoReal();
+    void this.abrirDoLink();
+  }
+
+  /** `?aplicacao=&fatia=`: quem vem de outra tela (a Entrega) cai no Painel com a gaveta da Fatia aberta. */
+  private async abrirDoLink(): Promise<void> {
+    const parametros = this.rota.snapshot.queryParamMap;
+    const [aplicacao, codigo] = [parametros.get('aplicacao'), parametros.get('fatia')];
+    if (!aplicacao || !codigo) return;
+    const fatia = await this.dominio.localizar(aplicacao, codigo);
+    if (fatia) this.abrirGaveta(fatia);
   }
 
   protected escolherAplicacoes(ids: string[]): void {

@@ -288,6 +288,16 @@ export class FatiasService {
     return this.enviar(fatia, () => this.injector.get(LiberacaoApiService).reaplicarFlag(fatia.aplicacaoId, fatia.codigo));
   }
 
+  /** A Fatia de um link direto (`/fatias?aplicacao=…&fatia=…`): o filtro do servidor é por trecho, então confere o código inteiro. */
+  async localizar(aplicacaoId: string, codigo: string): Promise<FatiaDoPainel | null> {
+    try {
+      const r = await this.api.listar({ aba: 'todas', aplicacoes: [aplicacaoId], fatia: codigo }, { pagina: 1, tamanho: 100 });
+      return r.itens.find((f) => f.aplicacaoId === aplicacaoId && f.codigo.toUpperCase() === codigo.toUpperCase()) ?? null;
+    } catch {
+      return null;
+    }
+  }
+
   /** ADR-0029: os Projetos com o flag da Fatia ligado em produção; vazio quando não há o que desligar ou a leitura falha. */
   async projetosLigados(fatia: FatiaDoPainel): Promise<ProjetoLigado[]> {
     const naProducao = fatia.estado === 'liberada' || ['liberada', 'liberada-em-parte', 'falha-ao-liberar'].includes(fatia.liberacao?.estado ?? '');

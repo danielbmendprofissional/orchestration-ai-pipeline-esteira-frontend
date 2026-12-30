@@ -232,7 +232,7 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
 
         @if (secaoDaLiberacao()) {
           @if (flagsEmAcompanhamento().length) {
-            <est-liberacao-acompanhamento [flags]="flagsEmAcompanhamento()" />
+            <est-liberacao-acompanhamento [flags]="flagsEmAcompanhamento()" [aplicacaoId]="e.aplicacao.id" />
           }
           <est-liberacao-secao
             [entrega]="e"

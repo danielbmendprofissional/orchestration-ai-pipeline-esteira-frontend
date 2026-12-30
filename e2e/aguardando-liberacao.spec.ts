@@ -202,4 +202,16 @@ test.describe('[ADR-0029] Desligar pela gaveta da Fatia', () => {
     await expect(page.getByTestId('gaveta')).toBeVisible();
     expect(desligados).toEqual([{ motivo: 'erro na API em produção', projetoId: 'p-api' }]);
   });
+
+  test('link direto abre a gaveta da Fatia, e ela leva à Entrega', { tag: '@E7b' }, async ({ page }) => {
+    const fatia = linha('Q9', 'Mensagem da API', ['api'], lib({ estado: 'liberada' }));
+    fatia.estado = 'liberada';
+    await comMenu(page, [fatia]);
+    await page.goto(`/fatias?aplicacao=${fatia.aplicacaoId}&fatia=Q9`);
+    await expect(page.getByTestId('gaveta')).toContainText('Mensagem da API');
+    await semViolacoes(page);
+    await page.getByTestId('gaveta-entrega').click();
+    await expect(page).toHaveURL(new RegExp(`/entregas/${fatia.liberacao!.entregaId}$`));
+    await expect(page.getByTestId('gaveta')).toHaveCount(0);
+  });
 });

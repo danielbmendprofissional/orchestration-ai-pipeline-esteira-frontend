@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { PaginacaoComponent } from '../../../shared/ui/paginacao/paginacao.component';
 import { paginar } from '../../../shared/ui/paginacao/paginar';
 
@@ -21,7 +22,7 @@ export function situacaoDoFlag(f: Pick<FlagEmAcompanhamento, 'ligado' | 'estado'
 @Component({
   selector: 'est-liberacao-acompanhamento',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PaginacaoComponent],
+  imports: [PaginacaoComponent, RouterLink],
   template: `
     <section id="acompanhar-liberacao" data-testid="liberacao-acompanhamento" aria-labelledby="t-acompanhar" class="panel" tabindex="-1">
       <div class="ph"><h2 id="t-acompanhar">Flags em produção</h2></div>
@@ -33,6 +34,7 @@ export function situacaoDoFlag(f: Pick<FlagEmAcompanhamento, 'ligado' | 'estado'
               <th scope="col" class="px-4 py-3 font-semibold">Projeto</th>
               <th scope="col" class="px-4 py-3 font-semibold">Situação</th>
               <th scope="col" class="px-4 py-3 font-semibold">Pipeline</th>
+              <th scope="col" class="px-4 py-3"><span class="sr-only">Painel de Fatias</span></th>
             </tr>
           </thead>
           <tbody>
@@ -43,6 +45,9 @@ export function situacaoDoFlag(f: Pick<FlagEmAcompanhamento, 'ligado' | 'estado'
                 <td class="px-4 py-3"><span class="stat {{ l.situacao.tom }}">{{ l.situacao.texto }}</span></td>
                 <td class="px-4 py-3">
                   @if (l.pipeline) { <a class="lk" [href]="l.pipeline" target="_blank" rel="noopener noreferrer">ver no GitLab</a> } @else { <span class="text-fg-muted">sem pipeline</span> }
+                </td>
+                <td class="px-4 py-3 text-right">
+                  <a class="btn g sm" data-testid="abrir-fatia" routerLink="/fatias" [queryParams]="{ aplicacao: aplicacaoId(), fatia: l.fatia }" [attr.aria-label]="'Abrir Fatia ' + l.fatia + ' no Painel de Fatias'">Abrir Fatia</a>
                 </td>
               </tr>
             }
@@ -57,5 +62,6 @@ export function situacaoDoFlag(f: Pick<FlagEmAcompanhamento, 'ligado' | 'estado'
 })
 export class LiberacaoAcompanhamentoComponent {
   readonly flags = input.required<FlagEmAcompanhamento[]>();
+  readonly aplicacaoId = input.required<string>();
   protected readonly pag = paginar(computed(() => this.flags().map((f) => ({ ...f, situacao: situacaoDoFlag(f) }))));
 }

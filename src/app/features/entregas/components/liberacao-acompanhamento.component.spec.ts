@@ -1,12 +1,16 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { LiberacaoAcompanhamentoComponent, type FlagEmAcompanhamento } from './liberacao-acompanhamento.component';
 
 const flag = (fatia: string, parcial: Partial<FlagEmAcompanhamento> = {}): FlagEmAcompanhamento => ({ fatia, projeto: 'valuto-api', ligado: true, estado: 'aplicado', pipeline: null, ...parcial });
 
 describe('[ADR-0029] LiberacaoAcompanhamentoComponent', () => {
+  beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([])] }));
+
   const montar = (flags: FlagEmAcompanhamento[]) => {
     const fixture = TestBed.createComponent(LiberacaoAcompanhamentoComponent);
     fixture.componentRef.setInput('flags', flags);
+    fixture.componentRef.setInput('aplicacaoId', 'a1');
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   };
@@ -15,8 +19,13 @@ describe('[ADR-0029] LiberacaoAcompanhamentoComponent', () => {
   it('uma linha por Fatia e Projeto, com o link da pipeline quando há', () => {
     const raiz = montar([flag('B5', { pipeline: 'https://gitlab.com/g/p/-/pipelines/7' }), flag('B5', { projeto: 'valuto-web' })]);
     expect(linhas(raiz).length).toBe(2);
-    expect(linhas(raiz)[0].querySelector('a')!.getAttribute('href')).toBe('https://gitlab.com/g/p/-/pipelines/7');
-    expect(linhas(raiz)[1].querySelector('a')).toBeNull();
+    expect(linhas(raiz)[0].querySelector('a.lk')!.getAttribute('href')).toBe('https://gitlab.com/g/p/-/pipelines/7');
+    expect(linhas(raiz)[1].querySelector('a.lk')).toBeNull();
+  });
+
+  it('cada linha tem Abrir Fatia, para o Painel com a Fatia aberta', () => {
+    const link = montar([flag('B5')]).querySelector('[data-testid="abrir-fatia"]')!;
+    expect(link.getAttribute('href')).toBe('/fatias?aplicacao=a1&fatia=B5');
   });
 
   it('pagina de 5 em 5', () => {

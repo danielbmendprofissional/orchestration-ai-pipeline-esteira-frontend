@@ -20,6 +20,7 @@ import {
   lucideGitBranch,
   lucideGitPullRequest,
   lucideHistory,
+  lucideLayers,
   lucideListChecks,
   lucideLoaderCircle,
   lucideX,
@@ -49,7 +50,7 @@ const ESTADO_DE_ISSUE_OU_MR: Record<string, string> = { opened: 'aberta', closed
   providers: [
     provideIcons({
       lucideCircleCheck, lucideCircleDashed, lucideCircleDot, lucideCircleHelp, lucideCircleSlash, lucideCircleX, lucideClock, lucideExternalLink, lucideFileText,
-      lucideLayoutGrid, lucideMonitor, lucidePackage, lucideServer, lucideTriangleAlert, lucideGitBranch, lucideGitPullRequest, lucideHistory, lucideListChecks, lucideLoaderCircle, lucideX,
+      lucideLayoutGrid, lucideMonitor, lucidePackage, lucideServer, lucideTriangleAlert, lucideGitBranch, lucideGitPullRequest, lucideHistory, lucideLayers, lucideListChecks, lucideLoaderCircle, lucideX,
     }),
   ],
   template: `
@@ -120,6 +121,10 @@ const ESTADO_DE_ISSUE_OU_MR: Record<string, string> = { opened: 'aberta', closed
                     }
                   </dd>
                 }
+              }
+              @if (f.liberacao?.entregaId ?? f.entregaId; as entrega) {
+                <dt><ng-icon name="lucideLayers" size="16" aria-hidden="true" />Entrega</dt>
+                <dd><a class="linkr" data-testid="gaveta-entrega" [routerLink]="['/entregas', entrega]">Abrir a Entrega</a></dd>
               }
             </dl>
           }

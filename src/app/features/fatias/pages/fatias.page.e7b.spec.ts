@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { FeatureFlagsService } from '../../../core/config/feature-flags.service';
 import { EntregasApiService } from '../../entregas/entregas-api.service';
 import { LiberacaoApiService } from '../../entregas/liberacao-api.service';
@@ -27,10 +27,10 @@ describe('[E7b] FatiasPage: Aguardando liberação', () => {
   let entregas: Record<string, ReturnType<typeof vi.fn>>;
   let fixture: ComponentFixture<FatiasPage>;
 
-  async function montar(opcoes: { flag?: boolean; itens?: FatiaDoPainel[]; total?: number } = {}) {
+  async function montar(opcoes: { flag?: boolean; itens?: FatiaDoPainel[]; total?: number; link?: Record<string, string> } = {}) {
     const itens = opcoes.itens ?? [linha('Q1'), linha('Q2', { repositorios: ['api', 'frontend'] })];
     api = {
-      listar: vi.fn(async (filtro: { aba: string }) => (filtro.aba === 'aguardando' ? lista(itens, opcoes.total ?? itens.length) : lista([]))),
+      listar: vi.fn(async (filtro: { aba: string; fatia?: string }) => (filtro.aba === 'aguardando' || filtro.fatia ? lista(itens, opcoes.total ?? itens.length) : lista([]))),
       atualizar: vi.fn(),
       gaveta: vi.fn(),
       hotfixes: vi.fn(async () => ({ aplicacaoId: 'a1', itens: [], aviso: null })),
@@ -52,6 +52,7 @@ describe('[E7b] FatiasPage: Aguardando liberação', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
+        ...(opcoes.link ? [{ provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(opcoes.link) } } }] : []),
         { provide: FatiasApiService, useValue: api },
         { provide: LiberacaoApiService, useValue: liberacao },
         { provide: EntregasApiService, useValue: entregas },
@@ -258,6 +259,14 @@ describe('[E7b] FatiasPage: Aguardando liberação', () => {
     await estavel();
     expect(q('gaveta')).not.toBeNull();
     expect(q('desligar-flag')).not.toBeNull();
+  });
+
+  it('link da Entrega (?aplicacao=&fatia=) abre a gaveta da Fatia, com o link de volta para a Entrega', async () => {
+    await montar({ itens: [linha('Q80'), linha('Q8', { estado: 'liberada', liberacao: lib({ estado: 'liberada' }) })], link: { aplicacao: 'a1', fatia: 'Q8' } });
+    expect(q('gaveta')!.textContent).toContain('Q8');
+    expect(q('gaveta')!.textContent).not.toContain('Q80');
+    expect(q<HTMLAnchorElement>('gaveta-entrega')!.getAttribute('href')).toBe('/entregas/e1');
+    expect(api['listar']).toHaveBeenCalledWith({ aba: 'todas', aplicacoes: ['a1'], fatia: 'Q8' }, { pagina: 1, tamanho: 100 });
   });
 
   it('[ADR-0029] Fatia liberada: Desligar… abre o diálogo e desliga só o Projeto marcado, sem botões de review', async () => {
