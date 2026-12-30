@@ -26,6 +26,15 @@ export class AprovacoesDaEntregaService {
   private readonly alvoDoAtalho$ = signal<{ entregaId: string; fluxoId: string } | null>(null);
   private readonly alvoDaReprovacao$ = signal<{ entregaId: string; fluxoId: string; etapa: string } | null>(null);
 
+  private readonly producaoBarrada$ = signal(false);
+  /** O último Confirmar foi recusado pelo que o QA achou: a tela oferece a Exceção para a produção. */
+  readonly producaoBarrada = this.producaoBarrada$.asReadonly();
+
+  limparErro(): void {
+    this.erro$.set(null);
+    this.producaoBarrada$.set(false);
+  }
+
   readonly decidindo = this.decidindo$.asReadonly();
   /** Mensagem da API do último erro (ou texto genérico); `null` sem erro. */
   readonly erro = this.erro$.asReadonly();
@@ -85,7 +94,7 @@ export class AprovacoesDaEntregaService {
   private async decidir(chamada: () => Promise<unknown>): Promise<boolean> {
     if (this.decidindo$()) return false;
     this.decidindo$.set(true);
-    this.erro$.set(null);
+    this.limparErro();
     try {
       await chamada();
       await this.injector.get(EntregasService).recarregar();
@@ -93,6 +102,7 @@ export class AprovacoesDaEntregaService {
     } catch (erro) {
       const erros = errosDaResposta(erro);
       this.erro$.set(erros[0]?.message || GENERICO);
+      this.producaoBarrada$.set(erros[0]?.code === 'aprovacao.producao-bloqueada');
       // Estado mudado por outra pessoa ou pelo bot: a tela mostra o estado real, não o que ficou velho.
       if (erros[0]?.code === 'aprovacao.estado-invalido' || erros[0]?.code === 'atalho.etapa-ja-decidida') await this.injector.get(EntregasService).recarregar();
       return false;

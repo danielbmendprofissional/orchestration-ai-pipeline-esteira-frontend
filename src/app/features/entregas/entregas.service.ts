@@ -77,6 +77,11 @@ export class EntregasService {
     return this.carregar(false);
   }
 
+  /** Consulta de fundo enquanto se espera o GitLab. */
+  acompanharEspera(): Promise<void> {
+    return this.carregar(false, true);
+  }
+
   abrirEtapa(fluxoId: string, etapa: string): void {
     this.aberta$.set({ fluxoId, etapa });
   }
@@ -90,7 +95,7 @@ export class EntregasService {
   }
 
   /** `visivel`: primeira carga ou "tentar de novo" (mostra carregando e erro); recarga ao vivo é silenciosa e mantém o que está em tela. */
-  private async carregar(visivel: boolean): Promise<void> {
+  private async carregar(visivel: boolean, silenciosa = false): Promise<void> {
     if (!this.id) return;
     const minha = ++this.consulta;
     if (visivel) {
@@ -98,7 +103,7 @@ export class EntregasService {
       this.erro$.set(null);
     }
     try {
-      const nova = await this.api.obter(this.id);
+      const nova = await (silenciosa ? this.api.obter(this.id, true) : this.api.obter(this.id));
       if (minha !== this.consulta) return;
       this.entrega$.set(nova);
       this.erro$.set(null);

@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
+import { AuthService } from '../../../core/auth/auth.service';
 import { AplicacoesApiService } from '../aplicacoes-api.service';
 import type { AplicacaoDetalhe, PermissoesAplicacao } from '../aplicacoes.tipos';
 import { AplicacaoDetalhePage } from './aplicacao-detalhe.page';
@@ -114,6 +115,19 @@ describe('[A1] AplicacaoDetalhePage — abas Política de segurança e Pessoas e
       expect(maximo('Crítica', 'Review').disabled).toBe(true);
       await bloquearReview();
       expect(maximo('Crítica', 'Review').disabled).toBe(false);
+    });
+
+    it('o admin (MOR) muda Crítica e Alta em produção, e o Ambiente aparece como afrouxada', async () => {
+      TestBed.configureTestingModule({ providers: [{ provide: AuthService, useValue: { usuario: () => ({ perfis: ['mor'] }) } }] });
+      await montar();
+      await abrirAba('Política');
+
+      digitar(maximo('Alta', 'PRD'), '2');
+      await estavel();
+      expect(painel().textContent).toContain('afrouxada');
+      await salvar('Salvar política');
+
+      expect(api['alterarPolitica']).toHaveBeenCalledWith('a1', 'producao', { critica: 0, alta: 2, media: 5, baixa: null, modo: 'bloqueia' });
     });
 
     it('salva os limites digitados (vazio = null) e o modo', async () => {

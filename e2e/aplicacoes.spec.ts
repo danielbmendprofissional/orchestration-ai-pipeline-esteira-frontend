@@ -159,7 +159,8 @@ test.describe('cadastro de Aplicação (A1)', () => {
     await page.getByRole('button', { name: 'Salvar política' }).click();
     await expect(page.getByRole('button', { name: 'Salvar política' })).toBeDisabled();
     await expect(page.getByLabel('Máximo de Média sem exceção em Review')).toHaveValue('5');
-    await expect(page.getByLabel('Máximo de Crítica sem exceção em QA')).toHaveCount(0);
+    // esta sessão é do MOR: só ele muda Crítica fora do review (ADR-0030)
+    await expect(page.getByLabel('Máximo de Crítica sem exceção em QA')).toHaveValue('0');
     await semViolacoes(page);
 
     await aba(page, 'Pessoas e papéis').click();

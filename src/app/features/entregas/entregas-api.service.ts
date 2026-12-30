@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { emSilencio } from '../../core/http/silenciosa';
 import type { AtalhoDecidido, Entrega, EntregaEtapa, EtapaDecidida, LiberacaoDecidida, OrdemDoAtalho, PedidoDeCancelamentoDeEntrega, PedidoDeCancelamentoDeFluxo, PedidoDeRollback, PermissoesDoFluxo } from './entregas.tipos';
 
 const ENTREGAS = '/api/v1/entregas';
@@ -11,8 +12,9 @@ const SEM_PERMISSAO: PermissoesDoFluxo = { podeAprovar: false, podeReprovar: fal
 export class EntregasApiService {
   private readonly http = inject(HttpClient);
 
-  async obter(id: string): Promise<Entrega> {
-    const corpo = await firstValueFrom(this.http.get<Entrega>(`${ENTREGAS}/${encodeURIComponent(id)}`));
+  /** `silenciosa`: consulta de fundo, sem o carregando global nem toast. */
+  async obter(id: string, silenciosa = false): Promise<Entrega> {
+    const corpo = await firstValueFrom(this.http.get<Entrega>(`${ENTREGAS}/${encodeURIComponent(id)}`, silenciosa ? { context: emSilencio() } : {}));
     return {
       ...corpo,
       vezDe: corpo.vezDe ?? null,

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ViewEncapsulation, computed, inject, signal, viewChild } from '@angular/core';
+import { AuthService } from '../../../core/auth/auth.service';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideBox, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideFilePen, lucideGitCommitHorizontal, lucideLayoutGrid, lucidePlus, lucideServer, lucideSettings, lucideShield, lucideUsers } from '@ng-icons/lucide';
 import { BrnTabsImports } from '@spartan-ng/brain/tabs';
@@ -101,6 +102,7 @@ const ABAS = [
               [politicas]="a.politicas ?? []"
               [podeEditar]="dominio.permissoes()?.podeEditarPolitica ?? false"
               [erro]="dominio.erroDePolitica()"
+              [ehAdmin]="ehAdmin()"
               [salvar]="salvarPolitica"
               [aplicacaoId]="a.id ?? ''"
               [auditoria]="flags.isEnabled('X1')"
@@ -172,6 +174,8 @@ const ABAS = [
 export class AplicacaoDetalhePage {
   protected readonly dominio = inject(AplicacoesService);
   protected readonly flags = inject(FeatureFlagsService);
+  private readonly sessao = inject(AuthService);
+  protected readonly ehAdmin = computed(() => this.sessao.usuario()?.perfis.includes('mor') ?? false);
   protected readonly definirWorkspace = (projeto: ProjetoGitLabItem | null) =>
     this.dominio.definirWorkspace(this.dominio.detalhe()?.id ?? '', projeto);
   protected readonly definirTetoCusto = (valor: number | null) => this.dominio.definirTetoCusto(this.dominio.detalhe()?.id ?? '', valor);

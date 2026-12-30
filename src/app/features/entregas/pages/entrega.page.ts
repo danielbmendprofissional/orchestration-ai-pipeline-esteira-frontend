@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, Injector, OnDestroy, ViewEncapsulat
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AplicacoesApiService } from '../../aplicacoes/aplicacoes-api.service';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideBan, lucideBriefcase, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleX, lucideClock, lucideExternalLink, lucideFilePlus, lucideGitBranch, lucideHistory, lucideLayoutGrid, lucideList, lucideLock, lucideTag, lucideTriangleAlert, lucideUndo2, lucideX } from '@ng-icons/lucide';
+import { lucideBan, lucideBriefcase, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleX, lucideClock, lucideExternalLink, lucideFilePlus, lucideGitBranch, lucideHistory, lucideLayoutGrid, lucideList, lucideLoaderCircle, lucideLock, lucideTag, lucideTriangleAlert, lucideUndo2, lucideX } from '@ng-icons/lucide';
 import { FeatureFlagsService } from '../../../core/config/feature-flags.service';
 import { EntregaTempoRealDevComponent } from '../components/tempo-real-dev.component';
 import { EstadoPillComponent } from '../components/estado-pill.component';
@@ -25,6 +25,7 @@ import { ReversaoDaEntregaService } from '../reversao-da-entrega.service';
 import { ReexecutarGavetaComponent } from '../components/reexecutar-gaveta.component';
 import { OrquestracaoDaEntregaService } from '../orquestracao-da-entrega.service';
 import { ExcecoesDaEntregaService } from '../excecoes-da-entrega.service';
+import type { OrdemDeLote } from '../../excecoes/excecoes.tipos';
 import { NotasDoFluxoService } from '../notas.service';
 import { NotasDeEntregaComponent } from '../components/notas-de-entrega.component';
 import { LiberacaoDaEntregaService } from '../liberacao-da-entrega.service';
@@ -43,6 +44,8 @@ import type { VisaoDasNotas } from '../notas.tipos';
 import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-excecao-gaveta.component';
 
 /** Tela da Entrega (E1b): estado no topo, uma faixa por Fluxo, painel da Etapa. Com `Features:E3`, as decisões da Etapa (aprovar, reprovar, confirmar produção). */
+const INTERVALO_DA_ESPERA_MS = 3000;
+
 @Component({
   selector: 'est-entrega-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,7 +53,7 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
   encapsulation: ViewEncapsulation.None,
   styleUrl: '../../../../proto/entrega.css',
   imports: [DatePipe, NgIcon, RouterLink, EstadoPillComponent, FluxoFaixaComponent, RollbackExecucaoComponent, EtapaPainelComponent, EntregaTempoRealDevComponent, PedirExcecaoGavetaComponent, ExcecaoLoteDialogComponent, ReprovarEtapaGavetaComponent, AtalhoGavetaComponent, SubstituirGavetaComponent, ReexecutarGavetaComponent, NotasDeEntregaComponent, LiberacaoSecaoComponent, ExcluirGavetaComponent, LiberarGavetaComponent, DesligarDialogoComponent, LiberacaoAcompanhamentoComponent, CancelarGavetaComponent, RollbackGavetaComponent, BackupsDaEntregaComponent],
-  providers: [provideIcons({ lucideBan, lucideBriefcase, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleX, lucideClock, lucideExternalLink, lucideFilePlus, lucideGitBranch, lucideHistory, lucideLayoutGrid, lucideList, lucideLock, lucideTag, lucideTriangleAlert, lucideUndo2, lucideX })],
+  providers: [provideIcons({ lucideBan, lucideBriefcase, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleX, lucideClock, lucideExternalLink, lucideFilePlus, lucideGitBranch, lucideHistory, lucideLayoutGrid, lucideList, lucideLoaderCircle, lucideLock, lucideTag, lucideTriangleAlert, lucideUndo2, lucideX })],
   template: `
     <section data-testid="entrega-page">
       @if (entregas.erro() === 'nao-encontrada') {
@@ -106,6 +109,9 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
             }
           </div>
         <div class="faixas">
+          @if (aguardandoGitLab()) {
+            <div class="faixa cinza" role="status" data-testid="aguardando-gitlab"><ng-icon name="lucideLoaderCircle" class="i spin" aria-hidden="true" /><div><p>Aguardando o GitLab. A tela atualiza sozinha.</p></div></div>
+          }
           @if (orquestracao.habilitado() && e.estado === 'superada') {
             <div class="faixa cinza"><ng-icon name="lucideTriangleAlert" class="i" aria-hidden="true" /><div><p data-testid="entrega-superada">{{ textoDaSuperada }}</p></div></div>
           }
@@ -194,6 +200,7 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
               [analises]="estadoDasAnalises()"
               [podePedirExcecao]="excecoes.habilitado() && excecoes.podePedir()"
               [podeAceitarEmLote]="excecoes.habilitado() && excecoes.podeLote()"
+              [producaoBarrada]="aprovacoes.producaoBarrada()"
               [acoesHabilitadas]="aprovacoes.habilitado()"
               [decidindo]="aprovacoes.decidindo()"
               [orquestracaoHabilitada]="orquestracao.habilitado()"
@@ -307,7 +314,7 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
             [erroDosTipos]="excecoes.loteErroDosTipos()"
             [enviando]="excecoes.loteEnviando()"
             [erro]="excecoes.loteErro()"
-            (confirmar)="excecoes.confirmarLote($event)"
+            (confirmar)="confirmarLote($event)"
             (cancelar)="excecoes.fecharLote()"
           />
         }
@@ -480,6 +487,19 @@ export class EntregaPage implements OnDestroy {
     });
   });
   protected readonly rotuloDaVez = rotuloDaVez;
+
+  // --- espera do GitLab: a API diz; enquanto durar, consulta a cada 3 s além do tempo real ---
+  protected readonly aguardandoGitLab = computed(() => !!this.entregas.entrega()?.fluxos.some((f) => f.aguardandoGitLab));
+  private readonly efeitoDaEspera = effect((aoLimpar) => {
+    if (!this.aguardandoGitLab()) return;
+    const consulta = setInterval(() => void this.entregas.acompanharEspera(), INTERVALO_DA_ESPERA_MS);
+    aoLimpar(() => clearInterval(consulta));
+  });
+
+  /** Exceção aceita: o aviso de produção barrada deixa de valer. */
+  protected async confirmarLote(ordem: OrdemDeLote): Promise<void> {
+    if (await this.excecoes.confirmarLote(ordem)) this.aprovacoes.limparErro();
+  }
   protected readonly atalhoSemHml = computed(() => {
     const fluxo = this.entregas.entrega()?.fluxos.find((f) => f.id === this.aprovacoes.fluxoDoAtalho());
     return !!fluxo && !etapasVisiveis([fluxo]).includes('hml');
@@ -852,6 +872,7 @@ export class EntregaPage implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.aprovacoes.limparErro();
     this.entregas.parar();
     this.analises.fechar();
     this.notas.fechar();

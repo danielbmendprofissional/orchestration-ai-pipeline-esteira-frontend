@@ -67,7 +67,7 @@ const ERROS_GERAIS: Record<string, string> = {
   'webhook.nao-reexecutavel': 'O registro do webhook só pode ser reexecutado quando falhou. Atualize a página para ver o estado atual.',
   'politica.limite-negativo': 'O limite não pode ser negativo. Deixe em branco para não ter limite.',
   'politica.abaixo-do-minimo':
-    'Isso fica abaixo do mínimo fixo: em qa, hml e produção o modo é bloqueia e Crítica e Alta ficam em 0. Só dá para endurecer.',
+    'Isso fica abaixo do mínimo: em qa, hml e produção o modo é sempre bloqueia, e só o admin aumenta o limite de Crítica e Alta.',
   'papel.pessoa-desconhecida': 'Essa pessoa nunca entrou na Esteira: ela precisa fazer login uma vez antes de receber um papel.',
   'papel.duplicado': 'Essa pessoa já tem esse papel.',
   'papel.usuario-grande': 'O identificador da pessoa passou do tamanho máximo.',

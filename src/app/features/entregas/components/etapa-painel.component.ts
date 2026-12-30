@@ -131,6 +131,11 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
         }
       </div>
     }
+    @if (etapa().etapa === 'prd' && etapa().estado === 'aguardando-aprovacao' && producaoBarrada() && podeAceitarEmLote()) {
+      <div class="barra-acao">
+        <button type="button" data-testid="excecao-para-producao" class="btn g" (click)="aceitarTodos.emit()"><ng-icon name="lucideShieldCheck" class="i" aria-hidden="true" />Abrir exceção para produção</button>
+      </div>
+    }
     @if (etapa().estado === 'bloqueada' && podeAceitarEmLote()) {
       <div class="barra-acao">
         <button type="button" data-testid="aceitar-todos" class="btn g" (click)="aceitarTodos.emit()"><ng-icon name="lucideShieldCheck" class="i" aria-hidden="true" />Aceitar todos os bloqueantes</button>
@@ -241,6 +246,8 @@ export class EtapaPainelComponent {
   /** `Features:E2b` ligada e a pessoa pode pedir Exceção / aceitar o lote nesta Aplicação. */
   readonly podePedirExcecao = input(false);
   readonly podeAceitarEmLote = input(false);
+  /** A produção foi recusada pelo que o QA achou. */
+  readonly producaoBarrada = input(false);
   /** `Features:E3` ligada: sem ela nenhum botão de decisão aparece. */
   readonly acoesHabilitadas = input(false);
   readonly decidindo = input(false);

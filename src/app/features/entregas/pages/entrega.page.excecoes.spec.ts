@@ -21,6 +21,7 @@ describe('[E2b] EntregaPage (Exceções)', () => {
   const entregas = {
     entrega: signal(entrega), carregando: signal(false), erro: signal(null), etapaAberta: aberta, estadoTempoReal: signal('ao-vivo'),
     acompanhar: vi.fn(async () => undefined), parar: vi.fn(), tentarDeNovo: vi.fn(),
+    acompanharEspera: vi.fn(async () => undefined),
     abrirEtapa: vi.fn((_f: string, nome: string) => aberta.set(entrega.fluxos[0].etapas.find((e) => e.etapa === nome) ?? null)),
     fecharEtapa: vi.fn(() => aberta.set(null)),
   };
@@ -108,5 +109,22 @@ describe('[E2b] EntregaPage (Exceções)', () => {
     await fx.whenStable();
     fx.detectChanges();
     expect(document.querySelector('[data-testid="lote-confirmar"]')).not.toBeNull();
+  });
+
+  it('enquanto a API disser que espera o GitLab, avisa e consulta de 3 em 3 s; depois para', async () => {
+    vi.useFakeTimers();
+    entregas.entrega.set({ ...entrega, fluxos: [{ ...entrega.fluxos[0], aguardandoGitLab: true }] });
+    const fx = TestBed.createComponent(EntregaPage);
+    fx.detectChanges();
+    expect(fx.nativeElement.querySelector('[data-testid="aguardando-gitlab"]')).not.toBeNull();
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(entregas.acompanharEspera).toHaveBeenCalledTimes(1);
+
+    entregas.entrega.set(entrega);
+    fx.detectChanges();
+    await vi.advanceTimersByTimeAsync(9000);
+    expect(entregas.acompanharEspera).toHaveBeenCalledTimes(1);
+    expect(fx.nativeElement.querySelector('[data-testid="aguardando-gitlab"]')).toBeNull();
+    vi.useRealTimers();
   });
 });

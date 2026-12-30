@@ -41,6 +41,21 @@ describe('[E1b] EtapaPainelComponent', () => {
     expect(el(montar({ pipelineUrl: 'javascript:alert(1)' })).querySelector('[data-testid="pipeline-link"]')).toBeNull();
   });
 
+  it('produção recusada pelo que o QA achou oferece a exceção para produção', () => {
+    const fx = montar({ etapa: 'prd', estado: 'aguardando-aprovacao' });
+    const botao = () => el(fx).querySelector<HTMLButtonElement>('[data-testid="excecao-para-producao"]');
+    fx.componentRef.setInput('podeAceitarEmLote', true);
+    fx.detectChanges();
+    expect(botao()).toBeNull();
+
+    let pediu = 0;
+    fx.componentInstance.aceitarTodos.subscribe(() => pediu++);
+    fx.componentRef.setInput('producaoBarrada', true);
+    fx.detectChanges();
+    botao()!.click();
+    expect(pediu).toBe(1);
+  });
+
   it('traduz o código da falha', () => {
     expect(el(montar({ estado: 'falhou', codigoFalha: 'pipeline.falhou' })).querySelector('[data-testid="falha"]')!.textContent).toContain('A pipeline falhou.');
     expect(el(montar({ estado: 'falhou', codigoFalha: 'pipeline.cancelada' })).querySelector('[data-testid="falha"]')!.textContent).toContain('A pipeline foi cancelada.');

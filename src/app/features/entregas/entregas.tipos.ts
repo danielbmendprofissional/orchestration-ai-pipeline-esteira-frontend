@@ -23,6 +23,8 @@ export type EntregaFluxo = Opcional<Omit<Esquemas['FluxoDaEntregaDto'], 'fatias'
   rollback?: RollbackDoFluxo | null;
   /** E6 (só com `Features:E6`; omitido sem alvo): o Artefato para onde o Rollback do Fluxo volta. */
   alvoDoRollback?: AlvoDoRollback | null;
+  /** Há Ação na fila do bot, ou o GitLab ainda não avisou a Etapa. */
+  aguardandoGitLab?: boolean;
 };
 export type CancelamentoDoFluxo = Esquemas['CancelamentoDoFluxoDto'];
 export type RollbackDoFluxo = Esquemas['RollbackDoFluxoDto'];

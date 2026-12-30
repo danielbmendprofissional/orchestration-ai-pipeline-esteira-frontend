@@ -30,8 +30,8 @@ interface Linha {
 
 /**
  * Aba Política de segurança: limites de achados por severidade e o modo (avisa/bloqueia) de cada Ambiente.
- * Em `qa`, `hml` e `producao` o piso fixo aparece travado (modo `bloqueia`, Crítica e Alta em 0): só `review`
- * é livre e os demais só endurecem em Média e Baixa. Quem recusa o que abaixa o piso é a API.
+ * Em `qa`, `hml` e `producao` o modo é sempre `bloqueia` e Crítica e Alta nascem em 0; só o admin (MOR) muda esses
+ * dois limites. Quem recusa o que não pode é a API.
  */
 @Component({
   selector: 'est-politica-aba',
@@ -51,7 +51,7 @@ interface Linha {
           <tr>
             <th><span class="dic" title="Número = quantas passam sem exceção (0 = nenhuma). Vazio = sem limite.">Máximo sem exceção</span></th>
             @for (a of ambientes; track a.id) {
-              <th>{{ a.rotulo }}<small [class.endu]="endurecida(a.id)">{{ endurecida(a.id) ? 'endurecida' : 'padrão' }}</small></th>
+              <th>{{ a.rotulo }}<small [class.endu]="alterada(a.id)">{{ afrouxada(a.id) ? 'afrouxada' : alterada(a.id) ? 'endurecida' : 'padrão' }}</small></th>
             }
           </tr>
         </thead>
@@ -78,7 +78,7 @@ interface Linha {
               @for (a of ambientes; track a.id) {
                 <td>
                   @if (travado(a.id, s.id)) {
-                    <span class="travado" [title]="'Piso fixo: ' + s.rotulo + ' em ' + a.rotulo + ' só passa com exceção'">0 <ng-icon class="i" name="lucideLock" aria-hidden="true" /></span>
+                    <span class="travado" [title]="'Só o admin muda o limite de ' + s.rotulo + ' em ' + a.rotulo">{{ valor(a.id, s.id) || 'sem limite' }} <ng-icon class="i" name="lucideLock" aria-hidden="true" /></span>
                   } @else {
                     <input
                       class="inp"
@@ -99,7 +99,7 @@ interface Linha {
       </table>
     </div>
     <div class="links">
-      <p class="obs"><ng-icon class="i" name="lucideLock" aria-hidden="true" /><span class="dic" title="Em QA, HML e produção, crítica e alta só não bloqueiam com exceção; no review só avisa. A aplicação pode endurecer, nunca afrouxar.">Piso fixo da Esteira</span>: dá para endurecer, nunca afrouxar.</p>
+      <p class="obs"><ng-icon class="i" name="lucideLock" aria-hidden="true" /><span class="dic" title="Em QA, HML e produção o padrão é nenhuma crítica nem alta sem exceção; no review só avisa.">Limites de crítica e alta</span>: qualquer um com acesso endurece; só o admin aumenta crítica e alta.</p>
       @if (excecoes()) {
         <a class="link-aud" routerLink="/excecoes"><ng-icon class="i" name="lucideShield" aria-hidden="true" />Exceções<ng-icon class="i" name="lucideChevronRight" aria-hidden="true" /></a>
       }
@@ -112,6 +112,7 @@ interface Linha {
 export class PoliticaAbaComponent {
   readonly politicas = input.required<Politica[]>();
   readonly podeEditar = input(false);
+  readonly ehAdmin = input(false);
   readonly erro = input<string | null>(null);
   readonly salvar = input.required<(ambiente: string, pedido: AlterarPoliticaRequest) => Promise<ResultadoComando>>();
   /** Links da tela; ausentes quando a área está desligada. */
@@ -133,9 +134,9 @@ export class PoliticaAbaComponent {
       .map(([ambiente]) => ambiente);
   }
 
-  /** Piso fixo: fora de `review`, Crítica e Alta ficam em 0 (e o modo em bloqueia). */
+  /** Fora de `review`, só o admin muda Crítica e Alta. */
   protected travado(ambiente: string, severidade: Severidade): boolean {
-    return ambiente !== 'review' && (severidade === 'critica' || severidade === 'alta');
+    return !this.ehAdmin() && ambiente !== 'review' && (severidade === 'critica' || severidade === 'alta');
   }
 
   private original(ambiente: string, campo: keyof Linha): string {
@@ -147,8 +148,13 @@ export class PoliticaAbaComponent {
     return this.edicoes()[ambiente]?.[campo] ?? this.original(ambiente, campo);
   }
 
-  /** O padrão da Esteira; qualquer diferença aparece como "endurecida". */
-  protected endurecida(ambiente: string): boolean {
+  /** Crítica ou Alta acima do padrão fora do review. */
+  protected afrouxada(ambiente: string): boolean {
+    return ambiente !== 'review' && (['critica', 'alta'] as const).some((c) => this.valor(ambiente, c) !== '0');
+  }
+
+  /** Qualquer diferença do padrão da Esteira. */
+  protected alterada(ambiente: string): boolean {
     const review = ambiente === 'review';
     const padrao: Linha = { modo: review ? 'avisa' : 'bloqueia', critica: review ? '' : '0', alta: review ? '' : '0', media: '', baixa: '' };
     return (Object.keys(padrao) as (keyof Linha)[]).some((c) => this.valor(ambiente, c) !== padrao[c]);
