@@ -487,8 +487,8 @@ export class FatiasPage implements OnInit {
   protected readonly pedeMotivo = signal(false);
 
   protected abrirLiberacao(tipo: 'liberar' | 'excluir' | 'desligar', fatia: FatiaDoPainel): void {
-    // como no protótipo, a gaveta da ação toma o lugar da gaveta da Fatia
-    this.fecharGaveta();
+    // como no protótipo, a gaveta da ação toma o lugar da gaveta da Fatia; o desligar é um pop-up por cima dela, e cancelar volta para ela
+    if (tipo !== 'desligar') this.fecharGaveta();
     this.avisoDeDecisao.set(null);
     this.erroDaLiberacao.set(null);
     this.pedeMotivo.set(false);
@@ -564,8 +564,11 @@ export class FatiasPage implements OnInit {
     if (!r.ok) this.avisar(r.mensagem ?? 'Não foi possível concluir a ação. Tente de novo.');
   }
 
-  protected desligar(pedido: PedidoDeDesligar): Promise<void> {
-    return this.concluir((f) => this.dominio.desligar(f, pedido.motivo, pedido.projetos));
+  protected async desligar(pedido: PedidoDeDesligar): Promise<void> {
+    await this.concluir((f) => this.dominio.desligar(f, pedido.motivo, pedido.projetos));
+    // a gaveta continua aberta: relê onde o flag segue ligado
+    const aberta = this.fatiaAberta();
+    if (this.gavetaDeLiberacao() === null && aberta) await this.carregarProjetosLigados(aberta);
   }
 
   /** Reexecutar e Reaplicar saem direto da gaveta da Fatia; o erro vira aviso, como texto. */

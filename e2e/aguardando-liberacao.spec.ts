@@ -156,3 +156,50 @@ test.describe('[E7b] Aguardando liberação', () => {
     await expect(page.getByRole('tab', { name: 'Liberadas' })).toHaveCount(0);
   });
 });
+
+test.describe('[ADR-0029] Desligar pela gaveta da Fatia', () => {
+  test('o pop-up abre por cima da gaveta; Cancelar, Esc e Desligar voltam para ela', { tag: '@E7b' }, async ({ page }) => {
+    const fatia = linha('Q9', 'Mensagem da API', ['api', 'frontend'], lib({ estado: 'liberada' }));
+    fatia.estado = 'liberada';
+    await comMenu(page, [fatia]);
+    const desligados: unknown[] = [];
+    await page.route(/\/api\/v1\/aplicacoes\/[^/]+\/fatias\/[^/]+\/flag(\/desligar)?$/, (rota) => {
+      if (rota.request().method() === 'POST') {
+        desligados.push(rota.request().postDataJSON());
+        return json(rota, 202, {});
+      }
+      return json(rota, 200, { podeDesligar: true, projetos: [{ projetoId: 'p-api', nome: 'contracts-api', stack: 'api', ligado: true }, { projetoId: 'p-web', nome: 'contracts-web', stack: 'front', ligado: true }] });
+    });
+    await page.goto('/fatias');
+    await page.getByRole('tab', { name: 'Liberadas' }).click();
+    await abrirFatia(page, 'Q9');
+
+    await page.getByTestId('desligar-flag').click();
+    await expect(page.getByTestId('desligar-dialogo')).toBeVisible();
+    await expect(page.getByTestId('gaveta')).toBeVisible();
+    await semViolacoes(page);
+    // clicar e digitar no pop-up não fecha a gaveta
+    await page.getByTestId('desligar-projeto').first().check();
+    await page.getByTestId('desligar-motivo').fill('erro na API em produção');
+    await expect(page.getByTestId('gaveta')).toBeVisible();
+
+    await page.getByTestId('desligar-cancelar').click();
+    await expect(page.getByTestId('desligar-dialogo')).toHaveCount(0);
+    await expect(page.getByTestId('gaveta')).toBeVisible();
+
+    // Esc fecha só o pop-up
+    await page.getByTestId('desligar-flag').click();
+    await expect(page.getByTestId('desligar-dialogo')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('desligar-dialogo')).toHaveCount(0);
+    await expect(page.getByTestId('gaveta')).toBeVisible();
+
+    await page.getByTestId('desligar-flag').click();
+    await page.getByTestId('desligar-projeto').first().check();
+    await page.getByTestId('desligar-motivo').fill('erro na API em produção');
+    await page.getByTestId('desligar-confirmar').click();
+    await expect(page.getByTestId('desligar-dialogo')).toHaveCount(0);
+    await expect(page.getByTestId('gaveta')).toBeVisible();
+    expect(desligados).toEqual([{ motivo: 'erro na API em produção', projetoId: 'p-api' }]);
+  });
+});

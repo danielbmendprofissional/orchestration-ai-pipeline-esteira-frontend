@@ -247,6 +247,19 @@ describe('[E7b] FatiasPage: Aguardando liberação', () => {
     expect(liberacao['desligarFlag']).toHaveBeenCalledExactlyOnceWith('a1', 'Q7', 'flag causando erro em produção', null);
   });
 
+  it('[ADR-0029] Cancelar o Desligar volta para a gaveta da Fatia, que não fecha', async () => {
+    await montar({ itens: [linha('Q8', { estado: 'liberada', liberacao: lib({ estado: 'liberada' }) })] });
+    await irParaAguardando();
+    await abrirLinha('Q8');
+    q('desligar-flag')!.click();
+    await estavel();
+    expect(q('gaveta')).not.toBeNull();
+    q('desligar-cancelar')!.click();
+    await estavel();
+    expect(q('gaveta')).not.toBeNull();
+    expect(q('desligar-flag')).not.toBeNull();
+  });
+
   it('[ADR-0029] Fatia liberada: Desligar… abre o diálogo e desliga só o Projeto marcado, sem botões de review', async () => {
     await montar({ itens: [linha('Q8', { estado: 'liberada', liberacao: lib({ estado: 'liberada' }) })] });
     await irParaAguardando();
