@@ -31,6 +31,8 @@ import { LiberacaoDaEntregaService } from '../liberacao-da-entrega.service';
 import { HotfixesPedidosService } from '../hotfixes-pedidos.service';
 import { LiberacaoSecaoComponent, type NotasDaSecao } from '../components/liberacao-secao.component';
 import { LiberarGavetaComponent } from '../components/liberar-gaveta.component';
+import { ExcluirGavetaComponent, type PedidoDeExcluir } from '../components/excluir-gaveta.component';
+import { fatiasExcluiveis } from '../liberacao-secao.apresentacao';
 import { DesligarDialogoComponent, type PedidoDeDesligar, type ProjetoLigado } from '../../../shared/ui/desligar/desligar-dialogo.component';
 import { LiberacaoAcompanhamentoComponent, type FlagEmAcompanhamento } from '../components/liberacao-acompanhamento.component';
 import { fatiasDaLiberacao, seraAutoaprovacaoDaLiberacao } from '../liberacao-secao.apresentacao';
@@ -47,7 +49,7 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
   // As regras do protótipo desta tela são globais (`.map`, `.fs`…), prefixadas por `est-entrega-page`; carregam com a rota.
   encapsulation: ViewEncapsulation.None,
   styleUrl: '../../../../proto/entrega.css',
-  imports: [DatePipe, NgIcon, RouterLink, EstadoPillComponent, FluxoFaixaComponent, RollbackExecucaoComponent, EtapaPainelComponent, EntregaTempoRealDevComponent, PedirExcecaoGavetaComponent, ExcecaoLoteDialogComponent, ReprovarEtapaGavetaComponent, AtalhoGavetaComponent, SubstituirGavetaComponent, ReexecutarGavetaComponent, NotasDeEntregaComponent, LiberacaoSecaoComponent, LiberarGavetaComponent, DesligarDialogoComponent, LiberacaoAcompanhamentoComponent, CancelarGavetaComponent, RollbackGavetaComponent, BackupsDaEntregaComponent],
+  imports: [DatePipe, NgIcon, RouterLink, EstadoPillComponent, FluxoFaixaComponent, RollbackExecucaoComponent, EtapaPainelComponent, EntregaTempoRealDevComponent, PedirExcecaoGavetaComponent, ExcecaoLoteDialogComponent, ReprovarEtapaGavetaComponent, AtalhoGavetaComponent, SubstituirGavetaComponent, ReexecutarGavetaComponent, NotasDeEntregaComponent, LiberacaoSecaoComponent, ExcluirGavetaComponent, LiberarGavetaComponent, DesligarDialogoComponent, LiberacaoAcompanhamentoComponent, CancelarGavetaComponent, RollbackGavetaComponent, BackupsDaEntregaComponent],
   providers: [provideIcons({ lucideBan, lucideBriefcase, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleX, lucideClock, lucideExternalLink, lucideFilePlus, lucideGitBranch, lucideHistory, lucideLayoutGrid, lucideList, lucideLock, lucideTag, lucideTriangleAlert, lucideUndo2, lucideX })],
   template: `
     <section data-testid="entrega-page">
@@ -239,13 +241,14 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
             [notas]="notasDaSecao()"
             [selecao]="liberacao.selecao()"
             [enviando]="liberacao.enviando()"
-            [erro]="liberarAberta() || fatiaADesligar() ? null : liberacao.erro()"
+            [erro]="liberarAberta() || excluirAberta() || fatiaADesligar() ? null : liberacao.erro()"
             (alternar)="liberacao.alternar($event)"
             [retidos]="liberacao.retidos()"
             (alternarProjeto)="liberacao.alternarProjeto($event.codigo, $event.projetoId, $event.partes)"
             (selecionarTodas)="liberacao.selecionarTodas(e)"
             (liberar)="abrirLiberar()"
             (desligar)="abrirDesligar($event)"
+            (excluir)="abrirExcluir()"
             (reexecutar)="liberacao.limparErro(); liberacao.reexecutar(e.id, $event)"
             (reaplicar)="liberacao.limparErro(); liberacao.reaplicar(e.aplicacao.id, $event)"
           />
@@ -258,6 +261,14 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
             [erro]="liberarAberta() ? liberacao.erro() : null"
             (confirmar)="liberar(e.id, $event)"
             (cancelar)="fecharLiberar()"
+          />
+          <est-excluir-gaveta
+            [aberta]="excluirAberta()"
+            [fatias]="fatiasExcluiveis(e)"
+            [enviando]="liberacao.enviando()"
+            [erro]="excluirAberta() ? liberacao.erro() : null"
+            (confirmado)="excluir(e.aplicacao.id, $event)"
+            (cancelar)="fecharExcluir()"
           />
           <est-desligar-dialogo
             [aberto]="!!fatiaADesligar()"
@@ -696,6 +707,23 @@ export class EntregaPage implements OnDestroy {
 
   protected async liberar(entregaId: string, motivo: string | null): Promise<void> {
     if (await this.liberacao.liberar(entregaId, this.fatiasParaLiberar(), motivo)) this.fecharLiberar();
+  }
+
+  protected readonly excluirAberta = signal(false);
+  protected readonly fatiasExcluiveis = fatiasExcluiveis;
+
+  protected abrirExcluir(): void {
+    this.liberacao.limparErro();
+    this.excluirAberta.set(true);
+  }
+
+  protected fecharExcluir(): void {
+    this.excluirAberta.set(false);
+    this.liberacao.limparErro();
+  }
+
+  protected async excluir(aplicacaoId: string, pedido: PedidoDeExcluir): Promise<void> {
+    if (await this.liberacao.excluir(aplicacaoId, pedido.fatias, pedido.motivo)) this.fecharExcluir();
   }
 
   protected abrirDesligar(codigo: string): void {

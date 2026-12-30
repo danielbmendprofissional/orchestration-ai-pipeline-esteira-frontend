@@ -7,6 +7,7 @@ import { EntregasApiService } from './entregas-api.service';
 import { EntregasService } from './entregas.service';
 import type { Entrega } from './entregas.tipos';
 import { LiberacaoApiService } from './liberacao-api.service';
+import { FatiasApiService } from '../fatias/fatias-api.service';
 
 export const FLAG_LIBERACAO = 'E7c';
 const GENERICO = 'Não foi possível concluir a ação. Tente de novo.';
@@ -98,6 +99,16 @@ export class LiberacaoDaEntregaService {
 
   reaplicar(aplicacaoId: string, codigoFatia: string): Promise<boolean> {
     return this.enviar(() => this.injector.get(LiberacaoApiService).reaplicarFlag(aplicacaoId, codigoFatia));
+  }
+
+  /** Uma chamada por Fatia; parou na primeira recusada e a Entrega recarrega para mostrar o que já saiu. */
+  async excluir(aplicacaoId: string, fatias: string[], motivo: string): Promise<boolean> {
+    for (const codigo of fatias) {
+      if (await this.enviar(() => this.injector.get(FatiasApiService).excluir(aplicacaoId, codigo, motivo))) continue;
+      await this.recarregarSemFalhar();
+      return false;
+    }
+    return true;
   }
 
   private async enviar(chamada: () => Promise<unknown>): Promise<boolean> {

@@ -388,7 +388,8 @@ export class FatiasApiService {
   }
 
   /** Decisões em memória: mudam a linha como o backend a mudaria depois do 202 (sem GitLab e sem executor). */
-  prorrogarPreview(): Promise<void> {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- mesma assinatura do serviço real
+  prorrogarPreview(_aplicacaoId: string, _codigo: string, _dias: number): Promise<void> {
     return Promise.resolve();
   }
 

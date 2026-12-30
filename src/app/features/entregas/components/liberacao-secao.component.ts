@@ -7,7 +7,7 @@ import {
 import type { TomDoEstado } from '../entregas.apresentacao';
 import {
   MOTIVO_DA_FATIA_EM_DOIS_FLUXOS, MOTIVO_DE_DESLIGAR_DESATIVADO, MOTIVO_DE_REAPLICAR_DESATIVADO, MOTIVO_DE_REEXECUTAR_DESATIVADO,
-  MOTIVO_DO_EXCLUIR_DESATIVADO, MOTIVO_DO_LIBERAR_DESATIVADO, fatiasDaLiberacao, podeLiberar, podemFicarParaDepois, rotuloDaLiberacao,
+  MOTIVO_DO_LIBERAR_DESATIVADO, fatiasDaLiberacao, motivoDeNaoExcluir, podeLiberar, podemFicarParaDepois, rotuloDaLiberacao,
   type FatiaDaLiberacao, type ParteDaFatia,
 } from '../liberacao-secao.apresentacao';
 import type { Entrega } from '../entregas.tipos';
@@ -150,8 +150,8 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
     </section>
 
     <div class="barra-acao">
-      <button type="button" data-testid="excluir-liberacao" class="btn d" disabled [attr.title]="motivoExcluir" aria-describedby="motivo-excluir"><ng-icon name="lucideTrash2" class="i" aria-hidden="true" />Excluir</button>
-      <span id="motivo-excluir" class="sr-only">{{ motivoExcluir }}</span>
+      <button type="button" data-testid="excluir-liberacao" class="btn d" [disabled]="!!motivoExcluir() || enviando()" [attr.title]="motivoExcluir()" [attr.aria-describedby]="motivoExcluir() ? 'motivo-excluir' : null" (click)="excluir.emit()"><ng-icon name="lucideTrash2" class="i" aria-hidden="true" />Excluir</button>
+      @if (motivoExcluir(); as motivo) { <span id="motivo-excluir" class="sr-only">{{ motivo }}</span> }
       @if (aguardando()) {
         <button type="button" data-testid="selecionar-todas" class="btn g" [disabled]="!temMarcaveis()" (click)="selecionarTodas.emit()"><ng-icon name="lucideLayers" class="i" aria-hidden="true" />Selecionar todas</button>
         <button type="button" data-testid="liberar-selecionadas" class="btn p" [disabled]="!pode()" [attr.title]="pode() ? null : motivoDesativado" [attr.aria-describedby]="pode() ? null : 'motivo-liberar'" (click)="liberar.emit()"><ng-icon name="lucideRocket" class="i" aria-hidden="true" />{{ selecao().length ? 'Liberar selecionadas' : 'Concluir sem liberar nada' }}</button>
@@ -182,6 +182,8 @@ export class LiberacaoSecaoComponent {
   readonly selecionarTodas = output<void>();
   /** Pede a gaveta de confirmação (lista cheia ou vazia, conforme a seleção). */
   readonly liberar = output<void>();
+  /** Pede a gaveta de Excluir. */
+  readonly excluir = output<void>();
   /** Pedem a ação sobre a Fatia (a page abre a gaveta de Desligar e chama o serviço com `entrega.aplicacao.id`). */
   readonly desligar = output<string>();
   /** Reexecutar já confirmado na própria seção. */
@@ -193,7 +195,7 @@ export class LiberacaoSecaoComponent {
   protected readonly motivoDesligar = MOTIVO_DE_DESLIGAR_DESATIVADO;
   protected readonly motivoReaplicar = MOTIVO_DE_REAPLICAR_DESATIVADO;
   protected readonly motivoReexecutar = MOTIVO_DE_REEXECUTAR_DESATIVADO;
-  protected readonly motivoExcluir = MOTIVO_DO_EXCLUIR_DESATIVADO;
+  protected readonly motivoExcluir = computed(() => motivoDeNaoExcluir(this.entrega()));
   protected readonly rotulo = rotuloDaLiberacao;
   protected readonly pill = (tom: TomDoEstado) => ({ neutro: '', azul: 'blue', ambar: 'run', verde: 'ok', vermelho: 'bad' })[tom];
   /** Confirmação simples de Reexecutar/Reaplicar, na própria Fatia. */

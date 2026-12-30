@@ -24,7 +24,7 @@ describe('[X2] preview do painel de Entregas', () => {
     expect(p.publicacoesPorSemana).toHaveLength(8);
     expect(p.gatePorSemana).toHaveLength(8);
     expect(p.tempoPorEtapa.map((t) => t.etapa)).toEqual(['abertura', 'qa', 'hml', 'prd', 'liberacao']);
-    const estados = new Set(p.ambientes.flatMap((a) => [a.qa.estado, a.hml.estado, a.prd.estado]));
+    const estados = new Set(p.ambientes.flatMap((a) => [a.qa.estado, a.hml!.estado, a.prd.estado]));
     for (const estado of ['livre', 'ocupado', 'bloqueado', 'em-fila']) expect(estados).toContain(estado);
     expect(p.indicadores.aguardandoVoce).toBeTruthy();
     expect(p.indicadores.bloqueadasOuComFalha.entregas.length).toBe(Number(p.indicadores.bloqueadasOuComFalha.total));

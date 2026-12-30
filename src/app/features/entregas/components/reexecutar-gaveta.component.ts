@@ -7,7 +7,7 @@ import { HlmSheetImports } from '@spartan-ng/helm/sheet';
 import { nomeDaEtapa } from '../entregas.apresentacao';
 
 /**
- * Confirmação de Reexecutar a Etapa que falhou (E4c), com a opção "Reconstruir a imagem". Burra: não chama a API; emite
+ * Confirmação de Reexecutar a Etapa que falhou (E4c), com a opção "Rodar o fluxo inteiro de novo". Burra: não chama a API; emite
  * `reconstruir` (falso por padrão, e então a API decide entre reaproveitar e reconstruir). A tela não decide papel:
  * se a API recusar (403), a mensagem dela chega em `erro` (`role="alert"`) e a gaveta segue aberta.
  */
@@ -23,7 +23,7 @@ import { nomeDaEtapa } from '../entregas.apresentacao';
           <header class="flex items-start justify-between gap-3 border-b border-line px-6 py-5">
             <div class="flex min-w-0 flex-col gap-2">
               <h2 hlmSheetTitle class="text-xl font-semibold text-fg">Reexecutar {{ nome() }}</h2>
-              <p hlmSheetDescription class="text-sm text-fg-muted">A Etapa que falhou roda de novo, uma vez, com o mesmo Artefato.</p>
+              <p hlmSheetDescription class="text-sm text-fg-muted">A Etapa que falhou roda de novo, uma vez, com o mesmo Artefato. A imagem não é construída de novo.</p>
             </div>
             <button hlmBtn type="button" variant="ghost" size="icon-sm" data-testid="reexecutar-fechar" aria-label="Fechar" (click)="cancelar.emit()">
               <ng-icon name="lucideX" size="16" aria-hidden="true" />
@@ -41,11 +41,11 @@ import { nomeDaEtapa } from '../entregas.apresentacao';
                 [checked]="reconstruir()"
                 (change)="reconstruir.set($any($event.target).checked)"
               />
-              <label for="reexecutar-reconstruir" class="text-sm font-semibold text-fg">Reconstruir a imagem</label>
+              <label for="reexecutar-reconstruir" class="text-sm font-semibold text-fg">Rodar o fluxo inteiro de novo</label>
             </div>
             <p id="reexecutar-explicacao" data-testid="reexecutar-explicacao" class="mt-1.5 pl-6 text-xs text-fg-muted">
-              Sem marcar, a API reaproveita a imagem já construída ou a reconstrói, conforme a causa da falha. Reconstruir à força pode exigir o papel
-              Aprovador técnico (ou MOR); se não tiver, a API recusa e a mensagem aparece aqui.
+              Sem marcar, a Esteira repete só o que a Etapa precisa. Marcado, refaz também os scans. Pode exigir o papel Aprovador técnico (ou MOR);
+              se não tiver, a API recusa e a mensagem aparece aqui.
             </p>
 
             @if (erro(); as mensagem) {

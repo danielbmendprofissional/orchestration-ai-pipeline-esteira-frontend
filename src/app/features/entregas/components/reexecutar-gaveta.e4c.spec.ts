@@ -17,12 +17,12 @@ describe('[E4c] ReexecutarGavetaComponent', () => {
   const q = <T extends HTMLElement>(id: string) => document.querySelector<T>(`[data-testid="${id}"]`)!;
   beforeEach(() => { enviar.mockClear(); cancelar.mockClear(); });
 
-  it('título com a Etapa, caixa Reconstruir a imagem desmarcada e explicação da API', async () => {
+  it('título com a Etapa, caixa Rodar o fluxo inteiro de novo desmarcada e explicação da API', async () => {
     await montar();
     expect(document.body.textContent).toContain('Reexecutar HML');
     expect(q<HTMLInputElement>('reexecutar-reconstruir').checked).toBe(false);
-    expect(document.querySelector('label[for="reexecutar-reconstruir"]')!.textContent).toContain('Reconstruir a imagem');
-    expect(q('reexecutar-explicacao').textContent).toMatch(/reaproveita/i);
+    expect(document.querySelector('label[for="reexecutar-reconstruir"]')!.textContent).toContain('Rodar o fluxo inteiro de novo');
+    expect(q('reexecutar-explicacao').textContent).toMatch(/scans/i);
   });
 
   it('confirmar sem marcar emite false; marcado emite true', async () => {

@@ -35,7 +35,7 @@ import type { EstadoDoPainel, PainelDeEntregas } from '../painel-entregas.tipos'
         @case ('ok') {
           @if (dados(); as d) {
             <div data-testid="painel-ok" class="flex flex-col gap-4">
-              <est-painel-cartoes [indicadores]="d.indicadores" />
+              <est-painel-cartoes [indicadores]="d.indicadores" [filtrado]="filtrado()" />
               <div class="grade2">
                 <section data-testid="grafico-publicacoes" aria-labelledby="g-pub" class="panel">
                   <div class="ph"><h2 id="g-pub">Publicações em produção por semana</h2></div>
@@ -69,6 +69,7 @@ export class PainelEntregasComponent {
   readonly estado = input.required<EstadoDoPainel>();
   /** Painel já lido; só existe no estado `ok` (e `vazio`). */
   readonly dados = input<PainelDeEntregas | null>(null);
+  readonly filtrado = input(false);
   protected readonly seriePublicacoes: SerieDoGrafico[] = [{ nome: 'Publicações', cor: 'var(--color-chart-a)' }];
   protected readonly serieGate: SerieDoGrafico[] = [{ nome: 'Liberado', cor: 'var(--color-chart-a)' }, { nome: 'Bloqueado', cor: 'var(--color-chart-b)' }];
   protected publicacoes = (d: PainelDeEntregas): PontoDoGrafico[] => d.publicacoesPorSemana.map((p) => ({ semana: p.semana, valores: [+p.total] }));

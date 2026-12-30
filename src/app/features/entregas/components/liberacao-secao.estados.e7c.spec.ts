@@ -129,13 +129,20 @@ describe('[E7c] LiberacaoSecaoComponent: estado da Liberação e do flag', () =>
     for (const id of ['desligar-fatia', 'reaplicar-fatia', 'reexecutar-fatia']) expect(q<HTMLButtonElement>(el, id)!.disabled).toBe(true);
   });
 
-  it('Excluir fica desativado com o motivo no title, sem emitir nada (critério 15)', () => {
-    const { el } = montar(so(lib('liberada')));
-    const b = q<HTMLButtonElement>(el, 'excluir-liberacao')!;
-    expect(b.disabled).toBe(true);
-    expect(b.getAttribute('title')).toBe('Excluir chega com o Cancelamento, fatia E6');
-    expect(b.getAttribute('aria-describedby')).toBeTruthy();
-    expect(q(montar(entrega(fluxo([fatia('E7', lib('aguardando'))]), 'concluida')).el, 'excluir-liberacao')).not.toBeNull();
+  it('Excluir fica desativado, com o motivo no title, quando não há Fatia aguardando ou falta a decisão', () => {
+    const semFatia = q<HTMLButtonElement>(montar(so(lib('liberada'))).el, 'excluir-liberacao')!;
+    expect(semFatia.disabled).toBe(true);
+    expect(semFatia.getAttribute('aria-describedby')).toBeTruthy();
+    const semDecisao = q<HTMLButtonElement>(montar(entrega(fluxo([fatia('E7', lib('aguardando'))]), 'publicada-aguardando-liberacao')).el, 'excluir-liberacao')!;
+    expect(semDecisao.getAttribute('title')).toContain('Decida a Liberação primeiro');
+  });
+
+  it('Excluir: aguardando depois da decisão exige o papel', () => {
+    const dados = entrega(fluxo([fatia('E7', lib('aguardando'))]), 'concluida');
+    const botao = () => q<HTMLButtonElement>(montar(dados).el, 'excluir-liberacao')!;
+    expect(botao().getAttribute('title')).toContain('Aprovador de negócio');
+    for (const f of dados.fluxos) f.permissoes = { ...f.permissoes!, podeExcluir: true };
+    expect(botao().disabled).toBe(false);
   });
 
   it('sem sujeira: Fatia sem liberação na leitura não mostra estado nem ações', () => {

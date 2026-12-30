@@ -27,7 +27,7 @@ const TIPOS: Record<string, string> = {
         <a data-testid="cartao-aguardando" routerLink="/aguardando" class="kpi">
           <h2 class="top">Aguardando você</h2>
           <p class="v text-brand-fg">{{ aguardando.total }}</p>
-          <p class="sm">em todas as suas Aplicações</p>
+          <p class="sm">{{ filtrado() ? 'nas Aplicações filtradas' : 'em todas as suas Aplicações' }}</p>
           <p class="sm">{{ porTipo() }}</p>
         </a>
       }
@@ -50,6 +50,7 @@ const TIPOS: Record<string, string> = {
 })
 export class PainelCartoesComponent {
   readonly indicadores = input.required<IndicadoresDoPainel>();
+  readonly filtrado = input(false);
 
   protected readonly bloqueadas = computed(() => this.indicadores().bloqueadasOuComFalha.entregas.slice(0, 3));
   protected readonly porTipo = computed(() => {

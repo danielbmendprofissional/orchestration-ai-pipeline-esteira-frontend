@@ -5,7 +5,9 @@ export const MOTIVO_DO_LIBERAR_DESATIVADO = 'Requer o papel Aprovador de negóci
 export const MOTIVO_DE_DESLIGAR_DESATIVADO = 'Requer o papel Aprovador de negócio ou Publicador (ou MOR).';
 export const MOTIVO_DE_REAPLICAR_DESATIVADO = 'Requer o papel Aprovador de negócio ou Publicador (ou MOR).';
 export const MOTIVO_DE_REEXECUTAR_DESATIVADO = MOTIVO_DO_LIBERAR_DESATIVADO;
-export const MOTIVO_DO_EXCLUIR_DESATIVADO = 'Excluir chega com o Cancelamento, fatia E6';
+export const MOTIVO_DO_EXCLUIR_SEM_DECISAO = 'Decida a Liberação primeiro: liberar as selecionadas ou concluir sem liberar.';
+export const MOTIVO_DO_EXCLUIR_SEM_FATIA = 'Não há Fatia aguardando liberação nesta Entrega.';
+export const MOTIVO_DO_EXCLUIR_SEM_PAPEL = 'Requer o papel Aprovador de negócio (ou MOR).';
 export const MOTIVO_DA_FATIA_EM_DOIS_FLUXOS = 'Uma Fatia api + frontend só é liberada quando os dois Fluxos estão em produção.';
 
 export type SituacaoDaFatia = 'marcavel' | 'sem-flag' | 'espera-fluxos' | 'decidida';
@@ -97,3 +99,15 @@ const LIBERACAO: Record<string, RotuloDeEstado> = {
 };
 /** Estado da Liberação de uma Fatia: ícone + texto + tom (nunca só cor). */
 export const rotuloDaLiberacao = (estado: string): RotuloDeEstado => LIBERACAO[estado] ?? { texto: estado, icone: 'lucideCircleHelp', tom: 'neutro' };
+
+/** Fatias que dá para excluir: com flag, aguardando liberação (liberada em parte não entra, ADR-0029). */
+export const fatiasExcluiveis = (entrega: Entrega): string[] =>
+  entrega.estado === 'publicada-aguardando-liberacao'
+    ? []
+    : fatiasDaLiberacao(entrega).filter((f) => f.situacao !== 'sem-flag' && f.liberacao?.estado === 'aguardando').map((f) => f.codigo);
+
+export const motivoDeNaoExcluir = (entrega: Entrega): string | null => {
+  if (entrega.estado === 'publicada-aguardando-liberacao') return MOTIVO_DO_EXCLUIR_SEM_DECISAO;
+  if (!fatiasExcluiveis(entrega).length) return MOTIVO_DO_EXCLUIR_SEM_FATIA;
+  return vivos(entrega).some((f) => f.permissoes?.podeExcluir) ? null : MOTIVO_DO_EXCLUIR_SEM_PAPEL;
+};

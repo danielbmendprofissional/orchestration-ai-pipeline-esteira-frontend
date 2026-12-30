@@ -1,5 +1,7 @@
 import { Injectable } from '@angular/core';
-import type { FlagsDaFatia } from './liberacao-api.service';
+import type { components } from '../../core/api/esteira-api';
+
+export type FlagsDaFatia = components['schemas']['FlagsDaFatiaDto'];
 
 /** Dados falsos do build `preview`: a mesma superfície do serviço real; o estado da Entrega de exemplo vem de `EntregasApiService` (preview). */
 @Injectable({ providedIn: 'root' })

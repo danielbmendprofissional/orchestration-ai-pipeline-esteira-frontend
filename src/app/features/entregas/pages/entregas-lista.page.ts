@@ -126,7 +126,7 @@ const VISOES: { id: VisaoDasEntregas; rotulo: string }[] = [
           />
         </div>
       } @else {
-        <est-painel-entregas [estado]="painel.estado()" [dados]="painel.dados()" (atualizar)="recarregarPainel()" (tentarDeNovo)="recarregarPainel()" />
+        <est-painel-entregas [estado]="painel.estado()" [dados]="painel.dados()" [filtrado]="comFiltro()" (atualizar)="recarregarPainel()" (tentarDeNovo)="recarregarPainel()" />
       }
     </section>
   

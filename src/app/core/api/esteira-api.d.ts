@@ -9531,6 +9531,7 @@ export interface components {
             podeLiberar?: boolean;
             podeDesligar?: boolean;
             podeReaplicar?: boolean;
+            podeExcluir?: boolean;
             podeCancelar?: boolean;
             podeReverter?: boolean;
             podeVoltarEntrega?: boolean;
@@ -9605,7 +9606,7 @@ export interface components {
             projeto: components["schemas"]["IdNomeDto"];
             aplicacao: components["schemas"]["IdNomeDto"];
             qa: components["schemas"]["AmbienteDoPainelDto"];
-            hml: components["schemas"]["AmbienteDoPainelDto"];
+            hml?: components["schemas"]["AmbienteDoPainelDto"];
             prd: components["schemas"]["AmbienteDoPainelDto"];
         };
         ProjetoGitLabItemDto: {
