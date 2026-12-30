@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideChevronRight, lucideFilePlus, lucideFlaskConical, lucideMonitor, lucideRocket, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideClock, lucideLoaderCircle, lucideLock, lucideSkipForward, lucideBan, lucideFastForward, lucideReplace, lucideFlag, lucideRotateCcw, lucideTriangleAlert, lucideUndo2, lucideCheck, lucideGitBranch, lucideX } from '@ng-icons/lucide';
-import { ambienteDaFila, ETAPAS_PENDENTES, etapasVisiveis, ICONE_DA_ETAPA, MOTIVO_DO_ATALHO_DESATIVADO, MOTIVO_DO_CANCELAR_DESATIVADO, MOTIVO_DO_ROLLBACK_DESATIVADO, MOTIVO_DO_SUBSTITUIR_DESATIVADO, motivoDoBotao, nomeDaEtapa, rotuloDaEtapa, textoDoCancelamento } from '../entregas.apresentacao';
+import { lucideChevronRight, lucideFilePlus, lucideFlaskConical, lucideMonitor, lucideRocket, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideClock, lucideLoaderCircle, lucideLock, lucideSkipForward, lucideBan, lucideFastForward, lucideReplace, lucideFlag, lucideRotateCcw, lucideTriangleAlert, lucideUndo2, lucideCheck, lucideGitBranch, lucideX, lucideExternalLink } from '@ng-icons/lucide';
+import { ambienteDaFila, ETAPAS_PENDENTES, etapasVisiveis, ICONE_DA_ETAPA, MOTIVO_DO_ATALHO_DESATIVADO, MOTIVO_DO_CANCELAR_DESATIVADO, MOTIVO_DO_ROLLBACK_DESATIVADO, MOTIVO_DO_SUBSTITUIR_DESATIVADO, motivoDoBotao, nomeDaEtapa, rotuloDaEtapa, textoDoCancelamento, urlSegura } from '../entregas.apresentacao';
 import type { EntregaEtapa, EntregaFluxo } from '../entregas.tipos';
 
 /** Quem decidiu (reprovada) ou ordenou (pulada), e o motivo, na faixa: o texto vem de pessoa, entra só por interpolação. */
@@ -21,7 +21,7 @@ const PULAVEIS = ['nao-iniciado', 'executando', 'aguardando-aprovacao', 'bloquea
   selector: 'est-fluxo-faixa,est-fluxo-avisos,est-fluxo-acoes',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgIcon],
-  providers: [provideIcons({ lucideChevronRight, lucideFilePlus, lucideFlaskConical, lucideMonitor, lucideRocket, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideClock, lucideLoaderCircle, lucideLock, lucideSkipForward, lucideBan, lucideFastForward, lucideReplace, lucideFlag, lucideRotateCcw, lucideTriangleAlert, lucideUndo2, lucideCheck, lucideGitBranch, lucideX })],
+  providers: [provideIcons({ lucideChevronRight, lucideFilePlus, lucideFlaskConical, lucideMonitor, lucideRocket, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideClock, lucideLoaderCircle, lucideLock, lucideSkipForward, lucideBan, lucideFastForward, lucideReplace, lucideFlag, lucideRotateCcw, lucideTriangleAlert, lucideUndo2, lucideCheck, lucideGitBranch, lucideX, lucideExternalLink })],
   template: `
     @if (parte() === 'tudo' || parte() === 'mapa') {
       @if (parte() === 'mapa') {
@@ -54,6 +54,9 @@ const PULAVEIS = ['nao-iniciado', 'executando', 'aguardando-aprovacao', 'bloquea
             @if (e.detalhe; as d) { <span data-testid="detalhe-da-etapa" class="det" [title]="d">{{ d }}</span> }
           </span>
         </button>
+        @if (e.pipeline; as url) {
+          <a data-testid="etapa-pipeline" class="st-pl" [style.grid-row]="linha()" [style.grid-column]="coluna(e.etapa)" [href]="url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'Pipeline de ' + e.nome + ' de ' + fluxo().projeto.nome + ' (abre em nova aba)'" title="Abrir a pipeline no GitLab"><ng-icon name="lucideExternalLink" aria-hidden="true" /></a>
+        }
       }
     }
     @if (parte() === 'tudo' || parte() === 'avisos') {
@@ -200,7 +203,7 @@ export class FluxoFaixaComponent {
       const dados = this.fluxo().etapas.find((x) => x.etapa === nome);
       const estado = dados?.estado ?? 'nao-iniciado';
       const rotulo = rotuloDaEtapa((this.superado() || this.cancelado()) && ETAPAS_PENDENTES.includes(estado) ? 'cancelada' : estado);
-      const base = { etapa: nome, nome: nomeDaEtapa(nome), icone: ICONE_DA_ETAPA[nome], detalhe: detalheDaEtapa(dados) };
+      const base = { etapa: nome, nome: nomeDaEtapa(nome), icone: ICONE_DA_ETAPA[nome], detalhe: detalheDaEtapa(dados), pipeline: urlSegura(dados?.pipelineUrl ?? null) ? dados!.pipelineUrl : null };
       const volta = nome === 'prd' ? this.comRollback() : null;
       if (volta) {
         const texto = volta.estado === 'concluido' ? 'Revertido' : volta.estado === 'falhou' ? 'Rollback falhou' : 'Em rollback';

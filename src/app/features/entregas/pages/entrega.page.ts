@@ -106,7 +106,7 @@ import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-exc
             <div class="faixa cinza"><ng-icon name="lucideTriangleAlert" class="i" aria-hidden="true" /><div><p data-testid="entrega-superada">{{ textoDaSuperada }}</p></div></div>
           }
           @for (a of alertas(); track a.chave) {
-            <div class="faixa bad"><ng-icon [name]="a.icone" class="i" aria-hidden="true" /><div><strong>{{ a.titulo }}</strong><p>{{ a.texto }}</p></div></div>
+            <div class="faixa bad"><ng-icon [name]="a.icone" class="i" aria-hidden="true" /><div><strong>{{ a.titulo }}</strong><p>{{ a.texto }}</p>@if (a.link; as url) { <a data-testid="alerta-pipeline" class="link-aud" style="margin:0" [href]="url" target="_blank" rel="noopener noreferrer">Abrir a pipeline no GitLab<span class="sr-only"> do {{ a.onde }} (abre em nova aba)</span></a> }</div></div>
           }
           @for (f of e.fluxos; track f.id) {
             <est-fluxo-avisos parte="avisos" [fluxo]="f" [orquestracaoHabilitada]="orquestracao.habilitado()" [reversaoHabilitada]="reversao.habilitado()" />
@@ -466,6 +466,8 @@ export class EntregaPage implements OnDestroy {
         const onde = `${nomeDaEtapa(x.etapa)} de ${f.projeto.nome}`;
         return {
           chave: `${f.id}|${x.etapa}`,
+          onde,
+          link: urlSegura(x.pipelineUrl ?? null) ? x.pipelineUrl : null,
           icone: gate ? 'lucideLock' : 'lucideCircleX',
           titulo: gate ? `O gate de segurança bloqueou o ${onde}` : `Falha no ${onde}`,
           texto: gate ? x.codigoFalha?.startsWith('gate.') ? 'Veja os Achados na Etapa: corrigir ou pedir uma Exceção e depois Reexecutar. O Publicador pode usar o Atalho.' : 'Veja os Achados na Etapa: corrigir, pedir uma Exceção ou, o Publicador, usar o Atalho.' : x.codigoFalha ? falhaTraduzida(x.codigoFalha) : 'Abra a Etapa para ver a pipeline.',

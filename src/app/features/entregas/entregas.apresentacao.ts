@@ -99,6 +99,16 @@ export function falhaTraduzida(codigo: string): string {
       return 'A pipeline falhou.';
     case 'pipeline.cancelada':
       return 'A pipeline foi cancelada.';
+    case 'gitlab.pipeline-recusada':
+      return 'O GitLab recusou criar a pipeline. No projeto, confira Settings › CI/CD › Variables › “Minimum role to use pipeline variables” (Maintainer) e o .gitlab-ci.yml.';
+    case 'gitlab.indisponivel':
+      return 'A Esteira não conseguiu falar com o GitLab. Reexecute a Etapa.';
+    case 'gitlab.sem-permissao':
+      return 'O bot do GitLab não tem permissão no projeto.';
+    case 'gitlab.bot-nao-configurado':
+      return 'O grupo não tem o token do bot configurado na Esteira.';
+    case 'acao-bot.sem-trigger-token':
+      return 'O bot não conseguiu criar o trigger token no projeto.';
     default:
       return `Falha: ${codigo}`;
   }
