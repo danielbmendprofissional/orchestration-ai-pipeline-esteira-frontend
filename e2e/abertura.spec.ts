@@ -139,3 +139,18 @@ test.describe('[E1a] Abertura por seleção', () => {
     await expect(page.getByRole('heading', { name: 'Página não encontrada' })).toBeVisible();
   });
 });
+
+test('main fora do verde: a Abertura avisa antes, com o link da pipeline; axe', { tag: '@E1a' }, async ({ page }) => {
+  await preparar(page, abertura());
+  await page.route(`**/api/v1/aplicacoes/${APP}/main`, (r) =>
+    r.fulfill(json([
+      { projetoId: API, nome: 'valuto-api', repositorio: 'api', estado: 'rodando', link: 'https://gitlab.test/valuto/api/-/pipelines/7' },
+      { projetoId: FRONT, nome: 'valuto-frontend', repositorio: 'frontend', estado: 'verde', link: null },
+    ])),
+  );
+  await page.goto(`/entregas/abrir?aplicacao=${APP}&fatias=V7`);
+
+  await expect(page.getByTestId('main-do-projeto')).toHaveText(/valuto-api: a pipeline da main está rodando/);
+  await expect(page.getByRole('link', { name: /Ver pipeline/ })).toHaveAttribute('href', 'https://gitlab.test/valuto/api/-/pipelines/7');
+  await semViolacoes(page);
+});

@@ -3,6 +3,7 @@ import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
 import { Notificador } from '../notificacao/notificador.service';
 import { ehDaApi, errosDaResposta } from './erro-api';
+import { SILENCIOSA } from './silenciosa';
 
 export const MENSAGEM_GENERICA = 'Algo deu errado. Tente de novo.';
 
@@ -23,7 +24,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(req).pipe(
     catchError((erro: unknown) => {
-      if (!(erro instanceof HttpErrorResponse) || erro.status === 401 || !ehDaApi(req.url)) return throwError(() => erro);
+      if (!(erro instanceof HttpErrorResponse) || erro.status === 401 || !ehDaApi(req.url) || req.context.get(SILENCIOSA)) return throwError(() => erro);
 
       const erros = errosDaResposta(erro);
       // 404 sem errors[] é rota que não existe neste ambiente (ex.: flag desligado), não falha de quem usa:

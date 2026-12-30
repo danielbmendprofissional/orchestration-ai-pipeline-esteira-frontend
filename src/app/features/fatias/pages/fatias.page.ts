@@ -4,6 +4,7 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideCircleAlert, lucideGitBranch, lucideList, lucideListChecks, lucideMonitor, lucidePlus, lucideSearch, lucideServer, lucideX } from '@ng-icons/lucide';
 import { FeatureFlagsService } from '../../../core/config/feature-flags.service';
 import { DesligarDialogoComponent, type PedidoDeDesligar, type ProjetoLigado } from '../../../shared/ui/desligar/desligar-dialogo.component';
+import { AvisoDaMainComponent } from '../../entregas/components/aviso-da-main.component';
 import { AtualizarFatiasComponent } from '../components/atualizar-fatias.component';
 import { ExcluirGavetaComponent } from '../components/excluir-gaveta.component';
 import { LiberarDepoisGavetaComponent } from '../components/liberar-depois-gaveta.component';
@@ -47,7 +48,7 @@ const INTERVALO_DE_RELEITURA_MS = 60_000;
   styleUrl: '../../../../proto/painel.css',
   host: { class: 'pf' },
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [AvisoDaMainComponent, 
     NgIcon,
     RouterLink,
     FatiaOperacoesComponent,
@@ -142,6 +143,10 @@ const INTERVALO_DE_RELEITURA_MS = 60_000;
         <ng-icon name="lucideCircleAlert" size="16" class="shrink-0" aria-hidden="true" />
         <span>{{ aviso }}</span>
       </div>
+    }
+
+    @if (aplicacoesComProntas().length) {
+      <est-aviso-da-main [aplicacoes]="aplicacoesComProntas()" />
     }
 
     <section class="box" aria-label="Fatias">
@@ -305,6 +310,10 @@ const INTERVALO_DE_RELEITURA_MS = 60_000;
 })
 export class FatiasPage implements OnInit {
   protected readonly dominio = inject(FatiasService);
+  /** Aplicações com Fatia Pronta na tela: é delas que importa saber se a main está verde. */
+  protected readonly aplicacoesComProntas = computed(() =>
+    this.comEntregas ? [...new Set(this.dominio.itens().filter((f) => f.estado === 'pronta-para-entrega').map((f) => f.aplicacaoId))] : [],
+  );
   private readonly roteador = inject(Router);
   private readonly rota = inject(ActivatedRoute);
   /** Só com `Features:X1` ligado a Auditoria existe: a gaveta mostra "ver na auditoria". */

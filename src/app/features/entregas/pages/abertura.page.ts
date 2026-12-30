@@ -8,6 +8,7 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { AberturaConferenciaComponent } from '../components/abertura-conferencia.component';
 import { AberturaFatiasComponent } from '../components/abertura-fatias.component';
 import { AberturaFluxosComponent } from '../components/abertura-fluxos.component';
+import { AvisoDaMainComponent } from '../components/aviso-da-main.component';
 import { AberturaService } from '../abertura.service';
 import { versaoPatch } from '../abertura.apresentacao';
 import { AberturaDeHotfixService } from '../abertura-hotfix.service';
@@ -23,7 +24,7 @@ const MOTIVO_DO_HOTFIX = 'Hotfix é aberto pela tela de Entregas, quando a MR ch
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   styleUrl: '../../../../proto/abrir-entrega.css',
-  imports: [RouterLink, NgIcon, HlmButtonImports, AberturaFatiasComponent, AberturaFluxosComponent, AberturaConferenciaComponent],
+  imports: [RouterLink, NgIcon, HlmButtonImports, AberturaFatiasComponent, AberturaFluxosComponent, AberturaConferenciaComponent, AvisoDaMainComponent],
   providers: [AberturaService, AberturaDeHotfixService, provideIcons({ lucideArrowRight, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideFileText, lucideGitBranch, lucideLayers, lucideLayoutGrid, lucideList, lucideLock, lucidePackage, lucideTag, lucideTriangleAlert })],
   template: `
     <section data-testid="abertura-page" class="pg-abrir">
@@ -46,6 +47,9 @@ const MOTIVO_DO_HOTFIX = 'Hotfix é aberto pela tela de Entregas, quando a MR ch
           <button hlmBtn variant="outline" size="sm" type="button" class="mt-3" data-testid="tentar-de-novo" (click)="abertura.tentarDeNovo()">Tentar de novo</button>
         </div>
       } @else if (abertura.abertura()) {
+        @if (abertura.aplicacaoId(); as aplicacao) {
+          <est-aviso-da-main [aplicacoes]="[aplicacao]" [projetos]="projetosDaEntrega()" />
+        }
         @if (abertura.erroDeDominio(); as mensagem) {
           <div data-testid="erro-dominio" role="alert" class="faixa bad"><ng-icon class="i" name="lucideTriangleAlert" size="16" aria-hidden="true" /><div><b>Não deu para abrir a Entrega</b><p>{{ mensagem }}</p><p>O formulário continua como estava.</p></div></div>
         }
@@ -245,6 +249,12 @@ export class AberturaPage implements OnInit {
   protected readonly comHotfix = inject(FeatureFlagsService).isEnabled('E3c');
   protected readonly tipo = signal<'normal' | 'hotfix'>('normal');
   private carregouHotfix = false;
+
+  /** Projetos que a Entrega vai tocar; antes de haver algum (e no hotfix), todos. */
+  protected readonly projetosDaEntrega = computed(() => {
+    const ids = this.tipo() === 'normal' ? this.abertura.fluxos().map((f) => f.projeto.id) : [];
+    return ids.length ? ids : null;
+  });
 
   constructor() {
     effect(() => this.hotfix.aplicacaoId.set(this.abertura.aplicacaoId()));
