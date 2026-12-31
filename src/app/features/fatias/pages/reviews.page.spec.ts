@@ -20,7 +20,7 @@ const lista = (itens: FatiaDoPainel[]): PainelLista => ({
 });
 
 describe('[P2] ReviewsPage', () => {
-  let api: Record<'listar' | 'abrirReview' | 'aprovar' | 'reprovar', ReturnType<typeof vi.fn>>;
+  let api: Record<'listar' | 'abrirReview' | 'aprovar' | 'reprovar' | 'prorrogarPreview' | 'apagarPreview', ReturnType<typeof vi.fn>>;
   let fixture: ComponentFixture<ReviewsPage>;
   let raiz: HTMLElement;
 
@@ -30,6 +30,8 @@ describe('[P2] ReviewsPage', () => {
       abrirReview: vi.fn(async () => ({ acoes: [] })),
       aprovar: vi.fn(async () => ({ acoes: [] })),
       reprovar: vi.fn(async () => ({ acoes: [] })),
+      prorrogarPreview: vi.fn(async () => undefined),
+      apagarPreview: vi.fn(async () => undefined),
     };
     TestBed.configureTestingModule({
       providers: [
@@ -71,15 +73,15 @@ describe('[P2] ReviewsPage', () => {
       fatia('R3', { review: { estado: 'falhou', link: null }, pipelineDoReview: 'javascript:alert(1)' }),
       fatia('R4'),
     ]);
-    expect(em('R1', 'preview-estado')!.textContent!.trim()).toBe('Preview pronto');
+    expect(em('R1', 'preview-estado')!.textContent!.trim()).toBe('Preview no ar');
     expect(em('R1', 'preview-link')!.getAttribute('href')).toBe('https://review.exemplo.local/r1');
-    expect(em('R2', 'preview-estado')!.textContent!.trim()).toBe('Preparando');
+    expect(em('R2', 'preview-estado')!.textContent!.trim()).toBe('Montando o preview');
     expect(em('R2', 'preview-pipeline')!.getAttribute('href')).toBe('https://gitlab.exemplo.local/api/-/pipelines/1');
     expect(em('R2', 'preview-pedir')).toBeNull();
     expect(em('R3', 'preview-pipeline')).toBeNull();
     expect(em('R3', 'preview-pedir')!.textContent!.trim()).toBe('Tentar de novo');
     expect(em('R4', 'preview-pedir')!.textContent!.trim()).toBe('Pedir preview');
-    expect(raiz.querySelector('[data-testid="reviews-resumo"]')!.textContent).toContain('4 em revisão · 1 com preview pronto');
+    expect(raiz.querySelector('[data-testid="reviews-resumo"]')!.textContent).toContain('4 em revisão · 1 com preview no ar');
   });
 
   it('Pedir preview chama a API; Aprovar abre o diálogo com as MRs da linha', async () => {
@@ -94,6 +96,33 @@ describe('[P2] ReviewsPage', () => {
     document.querySelector<HTMLButtonElement>('[data-testid="aprovar-confirmar"]')!.click();
     await estavel();
     expect(api.aprovar).toHaveBeenCalledWith('a1', 'R1');
+  });
+
+  it('com preview no ar, Prorrogar e Apagar ficam à vista e pedem confirmação', async () => {
+    const noAr = () => fatia('R1', { repositorios: ['frontend'], review: { estado: 'aberto', link: 'https://review.exemplo.local/r1' } });
+    await montar([noAr()]);
+    const dialogo = <T extends HTMLElement = HTMLElement>(id: string) => document.querySelector<T>(`[data-testid="${id}"]`)!;
+
+    em<HTMLButtonElement>('R1', 'preview-prorrogar')!.click();
+    await estavel();
+    document.querySelectorAll<HTMLInputElement>('[data-testid="preview-prazo"]')[2].click();
+    dialogo<HTMLButtonElement>('preview-confirmar').click();
+    await estavel();
+    expect(api.prorrogarPreview).toHaveBeenCalledWith('a1', 'R1', 90);
+
+    em<HTMLButtonElement>('R1', 'preview-apagar')!.click();
+    await estavel();
+    expect(api.apagarPreview).not.toHaveBeenCalled();
+    dialogo<HTMLButtonElement>('preview-confirmar').click();
+    await estavel();
+    expect(api.apagarPreview).toHaveBeenCalledWith('a1', 'R1');
+    expect(raiz.querySelector('[data-testid="preview-aviso"]')!.textContent).toContain('preview apagado');
+  });
+
+  it('sem preview no ar não há o que prorrogar nem apagar', async () => {
+    await montar([fatia('R1')]);
+    expect(em('R1', 'preview-apagar')).toBeNull();
+    expect(em('R1', 'preview-prorrogar')).toBeNull();
   });
 
   it('CI vermelho desativa Aprovar e diz o motivo; sem Fatias mostra o vazio', async () => {

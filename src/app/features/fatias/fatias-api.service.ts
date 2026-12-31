@@ -55,6 +55,11 @@ export class FatiasApiService {
     return firstValueFrom(this.http.post<void>(`${APLICACOES}/${aplicacaoId}/fatias/${encodeURIComponent(codigo)}/preview/prorrogar`, { dias }));
   }
 
+  /** Apaga o preview agora (pipeline preview-destroy); a MR continua aberta. 202. */
+  apagarPreview(aplicacaoId: string, codigo: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${APLICACOES}/${aplicacaoId}/fatias/${encodeURIComponent(codigo)}/preview/apagar`, null));
+  }
+
   private decidir(aplicacaoId: string, codigo: string, rota: string, corpo: { comentario: string } | null): Promise<AcoesPedidas> {
     return firstValueFrom(this.http.post<AcoesPedidas>(`${APLICACOES}/${aplicacaoId}/fatias/${encodeURIComponent(codigo)}/${rota}`, corpo));
   }

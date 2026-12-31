@@ -8881,6 +8881,7 @@ export interface components {
             tentativas: number;
             deploys: components["schemas"]["DeployDto"][];
             podeReexecutar: boolean;
+            linkDaAplicacao?: null | string;
         };
         EtapaNaListaDto: {
             etapa: string;

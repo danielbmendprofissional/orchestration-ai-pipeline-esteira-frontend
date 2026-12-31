@@ -202,6 +202,9 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
         @if (etapa().pulada; as pulada) {
         <div class="linha"><span class="rot"><ng-icon name="lucideFastForward" class="i" aria-hidden="true" />Atalho</span><span class="val" data-testid="pulada">Pulada por {{ pulada.por ?? 'não informado' }} — {{ pulada.motivo ?? 'sem motivo informado' }}</span></div>
         }
+        @if (aplicacaoNoAr(); as url) {
+        <div class="linha"><span class="rot"><ng-icon name="lucideMonitor" class="i" aria-hidden="true" />Aplicação</span><span class="val"><a data-testid="aplicacao-link" [href]="url" target="_blank" rel="noopener noreferrer" class="link-aud" style="margin:0">Abrir a aplicação<ng-icon name="lucideExternalLink" class="i" aria-hidden="true" /><span class="sr-only"> (abre em nova aba)</span></a></span></div>
+        }
         @if (link(); as url) {
         <div class="linha"><span class="rot"><ng-icon name="lucideExternalLink" class="i" aria-hidden="true" />Pipeline</span><span class="val"><a data-testid="pipeline-link" [href]="url" target="_blank" rel="noopener noreferrer" class="link-aud" style="margin:0">Abrir no GitLab<ng-icon name="lucideExternalLink" class="i" aria-hidden="true" /><span class="sr-only"> (abre em nova aba)</span></a></span></div>
         }
@@ -334,6 +337,7 @@ export class EtapaPainelComponent {
   protected readonly textoDoGate = textoDoGate;
   protected readonly nome = computed(() => nomeDaEtapa(this.etapa().etapa));
   protected readonly rotulo = computed(() => rotuloDaEtapa(this.etapa().estado));
+  protected readonly aplicacaoNoAr = computed(() => (urlSegura(this.etapa().linkDaAplicacao ?? null) ? this.etapa().linkDaAplicacao : null));
   protected readonly link = computed(() => (urlSegura(this.etapa().pipelineUrl) ? this.etapa().pipelineUrl : null));
   protected falha = falhaTraduzida;
 }

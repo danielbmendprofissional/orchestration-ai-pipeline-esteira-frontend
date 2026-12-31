@@ -5,6 +5,7 @@ import { lucideCircleAlert, lucideGitBranch, lucideGitPullRequest } from '@ng-ic
 import { AprovarDialogoComponent } from '../components/aprovar-dialogo.component';
 import type { ErroDaDecisao, MrParaAprovar } from '../components/decisao-dialogo.tipos';
 import { FatiasAvisosComponent } from '../components/fatias-avisos.component';
+import { PreviewDialogoComponent, type AcaoDoPreview } from '../components/preview-dialogo.component';
 import { PaginacaoComponent } from '../../../shared/ui/paginacao/paginacao.component';
 import { FiltroAplicacoesComponent } from '../components/filtro-aplicacoes.component';
 import { ReprovarDialogoComponent } from '../components/reprovar-dialogo.component';
@@ -27,7 +28,7 @@ const MAXIMO_RECENTES = 5;
   styleUrls: ['../../../../proto/painel.css', '../../../../proto/reviews.css'],
   host: { class: 'pf rv' },
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIcon, FiltroAplicacoesComponent, FatiasAvisosComponent, PaginacaoComponent, ReviewsListaComponent, AprovarDialogoComponent, ReprovarDialogoComponent],
+  imports: [NgIcon, FiltroAplicacoesComponent, FatiasAvisosComponent, PaginacaoComponent, ReviewsListaComponent, AprovarDialogoComponent, ReprovarDialogoComponent, PreviewDialogoComponent],
   providers: [FatiasService, provideIcons({ lucideCircleAlert, lucideGitBranch, lucideGitPullRequest })],
   template: `
     <div class="crumb"><ng-icon name="lucideGitBranch" size="16" aria-hidden="true" />Painel de Fatias / Reviews</div>
@@ -62,7 +63,7 @@ const MAXIMO_RECENTES = 5;
       </div>
     }
 
-    <section class="box" aria-label="Fatias em revisão" [attr.aria-busy]="dominio.carregando()">
+    <section aria-label="Fatias em revisão" [attr.aria-busy]="dominio.carregando()">
       @if (dominio.falhouAoCarregar()) {
         <div data-testid="reviews-erro" role="alert" class="faixa bad !m-4">
           <ng-icon name="lucideCircleAlert" size="16" class="shrink-0" aria-hidden="true" />
@@ -80,7 +81,8 @@ const MAXIMO_RECENTES = 5;
           [destaque]="destaque"
           [ocupado]="dominio.enviando() !== null || enviando()"
           (pedirPreview)="pedirPreview($event)"
-          (prorrogarPreview)="prorrogarPreview($event)"
+          (prorrogarPreview)="abrirDialogoDoPreview('prorrogar', $event)"
+          (apagarPreview)="abrirDialogoDoPreview('apagar', $event)"
           (aprovar)="abrirDialogo('aprovar', $event)"
           (reprovar)="abrirDialogo('reprovar', $event)"
         />
@@ -102,8 +104,16 @@ const MAXIMO_RECENTES = 5;
       (mudarTamanho)="dominio.mudarTamanho($event)"
     />
 
-    <p class="obs">O preview sobe quando alguém pede o review e some quando a merge request é fechada ou aprovada.</p>
+    <p class="obs">O preview sobe quando alguém pede o review e some quando a merge request é fechada ou aprovada, ou quando alguém apaga.</p>
 
+    <est-preview-dialogo
+      [acao]="acaoDoPreview()"
+      [codigo]="alvo()?.codigo ?? ''"
+      [enviando]="enviando()"
+      (prorrogar)="prorrogarPreview($event)"
+      (apagar)="apagarPreview()"
+      (cancelar)="fecharDialogoDoPreview()"
+    />
     <est-reprovar-dialogo
       [aberto]="dialogo() === 'reprovar'"
       [codigo]="alvo()?.codigo ?? ''"
@@ -136,11 +146,12 @@ export class ReviewsPage implements OnInit {
     const total = this.dominio.total();
     if (this.dominio.totalPaginas() > 1) return `${total} em revisão`;
     const prontos = this.dominio.itens().filter((f) => f.review?.estado === 'aberto').length;
-    return `${total} em revisão · ${prontos} com preview pronto`;
+    return `${total} em revisão · ${prontos} com preview no ar`;
   });
 
   protected readonly dialogo = signal<'aprovar' | 'reprovar' | null>(null);
   protected readonly alvo = signal<FatiaDoPainel | null>(null);
+  protected readonly acaoDoPreview = signal<AcaoDoPreview | null>(null);
   protected readonly enviando = signal(false);
   protected readonly erroDoDialogo = signal<ErroDaDecisao | null>(null);
   protected readonly avisoDeDecisao = signal<string | null>(null);
@@ -171,12 +182,43 @@ export class ReviewsPage implements OnInit {
     if (!r.ok) this.avisoDeDecisao.set(r.mensagem ?? 'Não foi possível pedir o preview.');
   }
 
-  protected async prorrogarPreview(pedido: { fatia: FatiaDoPainel; dias: number }): Promise<void> {
+  protected abrirDialogoDoPreview(acao: AcaoDoPreview, fatia: FatiaDoPainel): void {
     this.avisoDeDecisao.set(null);
     this.avisoDoPreview.set(null);
-    const erro = await this.dominio.prorrogarPreview(pedido.fatia, pedido.dias);
-    if (erro) this.avisoDeDecisao.set(erro);
-    else this.avisoDoPreview.set(`${pedido.fatia.codigo}: preview prorrogado por ${pedido.dias} dias. A nova data vale quando a pipeline terminar.`);
+    this.alvo.set(fatia);
+    this.acaoDoPreview.set(acao);
+  }
+
+  protected fecharDialogoDoPreview(): void {
+    if (!this.enviando()) this.acaoDoPreview.set(null);
+  }
+
+  protected prorrogarPreview(dias: number): Promise<void> {
+    return this.mexerNoPreview(
+      (f) => this.dominio.prorrogarPreview(f, dias),
+      (f) => `${f.codigo}: preview prorrogado por ${dias} dias. A nova data vale quando a pipeline terminar.`,
+    );
+  }
+
+  protected apagarPreview(): Promise<void> {
+    return this.mexerNoPreview(
+      (f) => this.dominio.apagarPreview(f),
+      (f) => `${f.codigo}: preview apagado. O endereço sai do ar quando a pipeline terminar.`,
+    );
+  }
+
+  private async mexerNoPreview(pedir: (f: FatiaDoPainel) => Promise<string | null>, deuCerto: (f: FatiaDoPainel) => string): Promise<void> {
+    const f = this.alvo();
+    if (!f || this.enviando()) return;
+    this.enviando.set(true);
+    try {
+      const erro = await pedir(f);
+      if (erro) this.avisoDeDecisao.set(erro);
+      else this.avisoDoPreview.set(deuCerto(f));
+    } finally {
+      this.enviando.set(false);
+      this.acaoDoPreview.set(null);
+    }
   }
 
   protected abrirDialogo(tipo: 'aprovar' | 'reprovar', fatia: FatiaDoPainel): void {

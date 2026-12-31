@@ -576,6 +576,18 @@ export class FatiasService {
     }
   }
 
+  /** Devolve a mensagem da API quando não deu; `null` = apagado. A lista relê para mostrar "sem preview". */
+  async apagarPreview(fatia: { aplicacaoId: string; codigo: string }): Promise<string | null> {
+    try {
+      await this.api.apagarPreview(fatia.aplicacaoId, fatia.codigo);
+      this.marcar(fatia, { review: { estado: 'nenhum', link: null } });
+      void this.carregar();
+      return null;
+    } catch (erro) {
+      return errosDaResposta(erro)[0]?.message ?? 'Não foi possível apagar o preview.';
+    }
+  }
+
   aprovar(fatia: ComDecisao): Promise<ResultadoDaDecisao> {
     return this.decidir(fatia, 'aprovar', () => this.api.aprovar(fatia.aplicacaoId, fatia.codigo));
   }

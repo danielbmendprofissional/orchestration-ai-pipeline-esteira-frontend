@@ -16,6 +16,8 @@ export default defineConfig({
   use: {
     baseURL: url,
     trace: 'on-first-retry',
+    // sem animação: o axe media o contraste de um toast ainda entrando e o teste falhava de vez em quando
+    contextOptions: { reducedMotion: 'reduce' },
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {

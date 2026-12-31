@@ -126,14 +126,14 @@ test.describe('@P2 Review e aprovação da Fatia', () => {
     expect(sim.decisoes).toEqual([{ codigo: 'R1', rota: 'review', corpo: null }]);
     const r1 = page.locator('[data-testid="review-linha"][data-codigo="R1"]');
     await expect(r1).toHaveClass(/foco/);
-    await expect(r1.getByTestId('preview-estado')).toHaveText('Preparando');
+    await expect(r1.getByTestId('preview-estado')).toHaveText('Montando o preview');
     await expect(page.getByRole('link', { name: 'Reviews' })).toHaveAttribute('aria-current', 'page');
     await semViolacoes(page);
 
     // Sem tempo real (T1): o humano usa Atualizar e o executor da P2b já abriu o review.
     sim.estado['R1'].review = { estado: 'aberto', link: LINK_REVIEW };
     await page.reload();
-    await expect(r1.getByTestId('preview-estado')).toHaveText('Preview pronto');
+    await expect(r1.getByTestId('preview-estado')).toHaveText('Preview no ar');
     await expect(r1.getByTestId('preview-link')).toHaveAttribute('href', LINK_REVIEW);
   });
 

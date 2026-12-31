@@ -393,6 +393,11 @@ export class FatiasApiService {
     return Promise.resolve();
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- mesma assinatura do serviço real
+  apagarPreview(_aplicacaoId: string, _codigo: string): Promise<void> {
+    return Promise.resolve();
+  }
+
   abrirReview(aplicacaoId: string, codigo: string): Promise<AcoesPedidas> {
     return this.decidir(aplicacaoId, codigo, 'abrir-review', null);
   }

@@ -14,7 +14,7 @@ export type PermissoesDoFluxo = Opcional<Esquemas['PermissoesDoFluxoDto'], 'pode
 export type LiberacaoDaFatia = Esquemas['LiberacaoDaFatiaDto'];
 export type FlagDeProducao = Esquemas['FlagDeProducaoDto'];
 export type EntregaFatia = Opcional<Omit<Esquemas['FatiaDaEntregaDto'], 'liberacao'>, 'flagLigadoNoQaAteOProximoDeploy'> & { liberacao?: LiberacaoDaFatia | null };
-export type EntregaEtapa = Opcional<Esquemas['EtapaDto'], 'decididaPor' | 'decididaEm' | 'motivoDaDecisao' | 'autoaprovacao' | 'confirmadaEm' | 'tentativas' | 'deploys' | 'podeReexecutar'>;
+export type EntregaEtapa = Opcional<Esquemas['EtapaDto'], 'decididaPor' | 'decididaEm' | 'motivoDaDecisao' | 'autoaprovacao' | 'confirmadaEm' | 'tentativas' | 'deploys' | 'podeReexecutar' | 'linkDaAplicacao'>;
 export type EntregaFluxo = Opcional<Omit<Esquemas['FluxoDaEntregaDto'], 'fatias' | 'etapas' | 'permissoes' | 'cancelamento' | 'rollback'>, 'estado' | 'posicaoNaFila' | 'ocupadoPor' | 'superadoPor'> & {
   fatias: EntregaFatia[];
   etapas: EntregaEtapa[];

@@ -1,35 +1,34 @@
-/* Reviews: o <style> de prototipo-reviews.html, sob .rv (usa junto o painel.css, sob .pf). */
+/* Reviews em cartões (proposta-reviews-cartoes.html), sob .rv (usa junto o painel.css, sob .pf). */
 @layer components {
-.rv .rvs{width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px}
-.rv .rvs col.c-fatia{width:25%}.rv .rvs col.c-mr{width:232px}.rv .rvs col.c-ac{width:232px}
-.rv .box .rvs th,.rv .box .rvs td{padding:14px 16px;white-space:normal;vertical-align:middle;overflow-wrap:anywhere}
-.rv .box .rvs th{padding-block:10px}
-.rv .rvs tbody tr:last-child td{border-bottom:0}
-.rv .rvs tr.foco td{background:var(--blue-bg)}
-.rv .rvs tr.foco td:first-child{box-shadow:inset 3px 0 0 var(--blue2)}
-.rv .rvs .tt{display:block;font-size:14px}
-.rv .rvs .app{display:block;margin-top:2px}
-.rv .rvs a,.rv .rvs .linkr{color:var(--blue-tx);font-size:13px}
-.rv .rvs .linkr{background:none;border:0;padding:0;cursor:pointer}
-.rv .rvs .linkr:disabled{color:var(--di);cursor:not-allowed}
-.rv .rvs a:hover,.rv .rvs .linkr:not(:disabled):hover{text-decoration:underline}
-.rv .rvs a:focus-visible,.rv .rvs .linkr:focus-visible{outline:2px solid var(--blue-tx);outline-offset:2px;border-radius:4px}
-.rv .mr{display:grid;grid-template-columns:44px 36px max-content;align-items:center;gap:10px;min-height:34px}
-.rv .pv{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
-.rv .pv .pill{min-width:112px;justify-content:center}
-.rv .ac{display:flex;gap:8px;justify-content:flex-end}
-.rv .ac .btn{width:96px;height:32px;justify-content:center;padding:0}
-.rv .dec,.rv .porque{display:block;text-align:right;margin-top:6px}
+.rv .cartao{border:1px solid var(--ln);border-radius:14px;background:var(--s1);margin-bottom:14px}
+.rv .cartao.foco{border-color:var(--blue2);box-shadow:inset 3px 0 0 var(--blue2)}
+.rv .cab{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:14px 18px;border-bottom:1px solid var(--ln)}
+.rv .cab .chip{font-family:var(--mono);font-size:12.5px;color:var(--blue-tx);background:var(--blue-bg);border-radius:6px;padding:3px 8px}
+.rv .cab .nome{min-width:0;overflow-wrap:anywhere}
+.rv .cab h2{font-size:16px;font-weight:600;margin:0}
+.rv .cab .app{display:block;color:var(--mu);font-size:12.5px}
+.rv .cab .ac{margin-left:auto;display:flex;gap:8px}
+.rv .cab .ac .btn{min-width:96px;justify-content:center}
+.rv .dec,.rv .porque{flex-basis:100%;text-align:right}
 .rv .porque{color:var(--mu);font-size:12px}
-@media (max-width:1180px){
-  .rv .rvs,.rv .rvs tbody,.rv .rvs tr,.rv .rvs td{display:block;width:100%}
-  .rv .rvs thead,.rv .rvs colgroup{display:none}
-  .rv .rvs tr{padding:14px 16px;border-bottom:1px solid var(--ln)}
-  .rv .rvs tbody tr:last-child{border-bottom:0}
-  .rv .box .rvs td{padding:4px 0;border:0}
-  .rv .rvs tr.foco{background:var(--blue-bg);box-shadow:inset 3px 0 0 var(--blue2)}
-  .rv .rvs tr.foco td,.rv .rvs tr.foco td:first-child{background:none;box-shadow:none}
-  .rv .ac{justify-content:flex-start;margin-top:8px}
+.rv .corpo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+.rv .bloco{padding:14px 18px;min-width:0}
+.rv .bloco+.bloco{border-left:1px solid var(--ln)}
+.rv .bloco h3{font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);margin:0 0 10px}
+.rv .mr{display:grid;grid-template-columns:48px 40px minmax(0,1fr);gap:10px;align-items:center;min-height:30px;font-size:13.5px}
+.rv .bloco a:not(.btn){color:var(--blue-tx);font-size:13px}
+.rv .bloco a:not(.btn):hover{text-decoration:underline}
+.rv .bloco a:focus-visible{outline:2px solid var(--blue-tx);outline-offset:2px;border-radius:4px}
+.rv .ci,.rv .estado{display:flex;align-items:center;gap:8px}
+.rv .ci{color:var(--tx2)}
+.rv .estado{margin:0 0 12px;font-weight:600;font-size:14px}
+.rv .pt{width:8px;height:8px;border-radius:50%;background:var(--mu);flex:none}
+.rv .pt.ok{background:var(--ok)}.rv .pt.run{background:var(--run)}.rv .pt.bad{background:var(--bad)}
+.rv .pv{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+@media (max-width:860px){
+  .rv .corpo{grid-template-columns:minmax(0,1fr)}
+  .rv .bloco+.bloco{border-left:0;border-top:1px solid var(--ln)}
+  .rv .cab .ac{margin-left:0;width:100%}
   .rv .dec,.rv .porque{text-align:left}
 }
 }

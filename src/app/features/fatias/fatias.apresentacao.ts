@@ -218,12 +218,12 @@ export function rotuloDoCi(status: string | null | undefined): { tom: string; te
 export function rotuloDoPreview(estado: string | null | undefined): { tom: string; texto: string } {
   switch (estado) {
     case 'aberto':
-      return { tom: 'ok', texto: 'Preview pronto' };
+      return { tom: 'ok', texto: 'Preview no ar' };
     case 'pedido':
-      return { tom: 'run', texto: 'Preparando' };
+      return { tom: 'run', texto: 'Montando o preview' };
     case 'falhou':
-      return { tom: 'bad', texto: 'Preview falhou' };
+      return { tom: 'bad', texto: 'O preview falhou' };
     default:
-      return { tom: '', texto: 'Não pedido' };
+      return { tom: '', texto: 'Sem preview' };
   }
 }
