@@ -18,6 +18,13 @@ export function situacaoDoFlag(f: Pick<FlagEmAcompanhamento, 'ligado' | 'estado'
   return f.ligado ? { texto: 'Ligado', tom: 'ok' } : { texto: 'Desligado', tom: 'none' };
 }
 
+/** Sem pipeline porque a do outro Projeto da mesma Fatia ainda está rodando (ela é a primeira da fila). */
+function esperaDe(f: FlagEmAcompanhamento, todos: readonly FlagEmAcompanhamento[]): string | null {
+  if (f.estado !== 'aplicando' || f.pipeline) return null;
+  const antes = todos.find((o) => o.fatia === f.fatia && o.estado === 'aplicando' && !!o.pipeline);
+  return antes ? `Aguardando o ${antes.projeto} para ${f.ligado ? 'ligar' : 'desligar'}` : null;
+}
+
 /** Quadro que acompanha a Liberação: a situação e a pipeline de cada Fatia em cada Projeto. */
 @Component({
   selector: 'est-liberacao-acompanhamento',
@@ -44,7 +51,7 @@ export function situacaoDoFlag(f: Pick<FlagEmAcompanhamento, 'ligado' | 'estado'
                 <td class="px-4 py-3">{{ l.projeto }}</td>
                 <td class="px-4 py-3"><span class="stat {{ l.situacao.tom }}">{{ l.situacao.texto }}</span></td>
                 <td class="px-4 py-3">
-                  @if (l.pipeline) { <a class="lk" [href]="l.pipeline" target="_blank" rel="noopener noreferrer">ver no GitLab</a> } @else { <span class="text-fg-muted">sem pipeline</span> }
+                  @if (l.pipeline) { <a class="lk" [href]="l.pipeline" target="_blank" rel="noopener noreferrer">ver no GitLab</a> } @else { <span class="text-fg-muted">{{ l.espera ?? 'sem pipeline' }}</span> }
                 </td>
                 <td class="px-4 py-3 text-right">
                   <a class="btn g sm" data-testid="abrir-fatia" routerLink="/fatias" [queryParams]="{ aplicacao: aplicacaoId(), fatia: l.fatia }" [attr.aria-label]="'Abrir Fatia ' + l.fatia + ' no Painel de Fatias'">Abrir Fatia</a>
@@ -63,5 +70,5 @@ export function situacaoDoFlag(f: Pick<FlagEmAcompanhamento, 'ligado' | 'estado'
 export class LiberacaoAcompanhamentoComponent {
   readonly flags = input.required<FlagEmAcompanhamento[]>();
   readonly aplicacaoId = input.required<string>();
-  protected readonly pag = paginar(computed(() => this.flags().map((f) => ({ ...f, situacao: situacaoDoFlag(f) }))));
+  protected readonly pag = paginar(computed(() => this.flags().map((f) => ({ ...f, situacao: situacaoDoFlag(f), espera: esperaDe(f, this.flags()) }))));
 }
