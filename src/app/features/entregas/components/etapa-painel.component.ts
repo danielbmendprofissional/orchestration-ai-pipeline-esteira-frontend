@@ -1,4 +1,3 @@
-import { RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -24,7 +23,7 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
 @Component({
   selector: 'est-etapa-painel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, DatePipe, NgIcon, HlmTabsImports, EstadoPillComponent, AnalisesAbaComponent, PaginacaoComponent],
+  imports: [DatePipe, NgIcon, HlmTabsImports, EstadoPillComponent, AnalisesAbaComponent, PaginacaoComponent],
   providers: [provideIcons({ lucideBug, lucideTriangleAlert, lucideBan, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideExternalLink, lucideFlag, lucideLoaderCircle, lucideRocket, lucideRotateCcw, lucideShieldCheck, lucideUserCheck, lucideX, lucideBot, lucideBox, lucideFastForward, lucideFilePlus, lucideFlaskConical, lucideLayers, lucideList, lucideMonitor })],
   template: `
     <section class="panel" id="detalhe" [attr.aria-label]="'Etapa ' + nome()" data-testid="etapa-painel">
@@ -104,7 +103,7 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
                           <tr data-testid="liberado">
                             <td data-l="Severidade"><span class="text-2xs font-semibold uppercase tracking-wide" [class]="classeSev(l.severidade)">{{ rotuloSev(l.severidade) }}</span></td>
                             <td data-l="Achado">{{ l.titulo }}@if (+l.achados > 1) { <span class="text-fg-muted"> · {{ l.achados }} achados</span> }</td>
-                            <td data-l="Exceção"><a [routerLink]="['/excecoes', l.excecaoId]" class="text-2xs text-brand-fg underline underline-offset-4 hover:text-fg">ver a exceção</a></td>
+                            <td data-l="Exceção"><button type="button" data-testid="ver-excecao" class="text-2xs text-brand-fg underline underline-offset-4 hover:text-fg" (click)="verExcecao.emit(l.excecaoId)">ver a exceção</button></td>
                           </tr>
                         }
                       </tbody>
@@ -150,6 +149,7 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
                 [podePedirExcecao]="podePedirExcecao()"
                 (pedirExcecao)="pedirExcecao.emit($event)"
                 (abrirAchados)="abrirAchados.emit($event)"
+                (verExcecao)="verExcecao.emit($event)"
                 (fecharAchados)="fecharAchados.emit()"
                 (filtrar)="filtrar.emit($event)"
                 (irParaPagina)="irParaPagina.emit($event)"
@@ -264,6 +264,7 @@ export class EtapaPainelComponent {
   readonly aceitarTodos = output<void>();
   readonly fechar = output<void>();
   readonly abrirAchados = output<string>();
+  readonly verExcecao = output<string>();
   readonly fecharAchados = output<void>();
   readonly filtrar = output<SeveridadeDoAchado | undefined>();
   readonly irParaPagina = output<number>();

@@ -46,6 +46,15 @@ describe('[E2b] ExcecaoGavetaComponent', () => {
   beforeEach(() => Object.values(saidas).forEach((f) => f.mockClear()));
   afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach((o) => (o.innerHTML = '')));
 
+  it('mostra onde está no código: arquivo, linha, projeto e trecho', async () => {
+    await montar({ detalhe: detalhe({ locais: [{ projeto: 'valuto-api', arquivo: 'src/Repo.cs', linha: 42, trecho: 'var sql = "a" + id;', descricao: null }] }) });
+
+    const local = painel().querySelector<HTMLElement>('[data-testid="local"]')!.textContent!;
+    expect(local).toContain('src/Repo.cs:42');
+    expect(local).toContain('valuto-api');
+    expect(local).toContain('var sql = "a" + id;');
+  });
+
   it('é um diálogo com Achado, tipo, Ambientes, validade, quem pediu e o motivo', async () => {
     await montar();
 

@@ -47,6 +47,10 @@ body:has(.gaveta.exc-gav) .cdk-overlay-backdrop{background:color-mix(in srgb,bla
 .gaveta .kv{margin-bottom:6px}
 .gaveta .kv dd{min-width:0;overflow-wrap:anywhere}
 .gaveta .ondes{border:1px solid var(--ln);border-radius:10px;overflow:hidden}
+.gaveta .locais{border:1px solid var(--ln);border-radius:10px;overflow:hidden}
+.gaveta .locais li{padding:10px 14px;border-bottom:1px solid var(--ln);font-size:12.5px;overflow-wrap:anywhere}
+.gaveta .locais li:last-child{border-bottom:0}
+.gaveta .locais .sub2{white-space:normal}
 .gaveta .onde{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--ln);color:inherit;text-decoration:none;font-size:13px}
 .gaveta li:last-child>.onde{border-bottom:0}
 .gaveta .onde:hover{background:var(--s2)}

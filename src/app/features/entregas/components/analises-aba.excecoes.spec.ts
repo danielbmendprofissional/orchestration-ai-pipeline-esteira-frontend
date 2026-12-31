@@ -44,10 +44,13 @@ describe('[E2b] AnalisesAbaComponent (Exceção no Achado)', () => {
   });
 
   it('Achado coberto mostra "Coberto" com link e sem o botão de pedir (texto, não só cor)', () => {
-    montar([achado({ coberto: true, excecaoId: 'x1' })]);
+    const fx = montar([achado({ coberto: true, excecaoId: 'x1' })]);
+    const abertas: string[] = [];
+    fx.componentInstance.verExcecao.subscribe((id) => abertas.push(id));
     const marca = document.querySelector<HTMLElement>('[data-testid="coberto"]')!;
     expect(marca.textContent).toContain('Coberto');
-    expect(marca.querySelector('a')?.getAttribute('href')).toBe('/excecoes/x1');
+    marca.querySelector<HTMLButtonElement>('[data-testid="ver-excecao"]')!.click();
+    expect(abertas).toEqual(['x1']);
     expect(document.querySelector('[data-testid="pedir-excecao"]')).toBeNull();
   });
 

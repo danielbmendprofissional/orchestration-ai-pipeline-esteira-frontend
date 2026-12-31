@@ -56,12 +56,15 @@ describe('[E2] EtapaPainelComponent (Análises)', () => {
     expect(gate).toContain('28/11/2026');
   });
 
-  it('o que passou por Exceção aparece na Visão geral com o link até ela', () => {
+  it('o que passou por Exceção aparece na Visão geral e pede para abrir a Exceção ali mesmo', () => {
     const fx = montar(estado({ liberados: [{ excecaoId: 'x1', severidade: 'media', titulo: 'postMessage sem origem', achados: 2 }] }));
     const linha = q(fx, 'liberado')!;
     expect(linha.textContent).toContain('postMessage sem origem');
     expect(linha.textContent).toContain('2 achados');
-    expect(linha.querySelector('a')!.getAttribute('href')).toBe('/excecoes/x1');
+    const abertas: string[] = [];
+    fx.componentInstance.verExcecao.subscribe((id) => abertas.push(id));
+    linha.querySelector<HTMLButtonElement>('[data-testid="ver-excecao"]')!.click();
+    expect(abertas).toEqual(['x1']);
   });
 
   it('sem nada liberado, não há o aviso', () => {

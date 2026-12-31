@@ -270,3 +270,4 @@ est-filtro-aplicacoes .cbi:hover{background:var(--s2)}est-filtro-aplicacoes .cbi
 est-filtro-aplicacoes .cbi .c{margin-left:auto;color:var(--mu);font-size:12px}
 est-filtro-aplicacoes .cbf{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 14px;border-top:1px solid var(--ln);color:var(--mu);font-size:12px;background:var(--s2)}
 est-filtro-aplicacoes .cbf button{background:none;border:0;color:var(--blue-tx);font-size:12px}
+.trecho{margin:6px 0 0;padding:8px 10px;max-height:140px;overflow:auto;background:var(--s2);border:1px solid var(--ln);border-radius:8px;font-family:var(--font-mono,ui-monospace,monospace);font-size:12px;line-height:1.5;color:var(--tx2);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}

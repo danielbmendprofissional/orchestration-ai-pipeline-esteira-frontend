@@ -26,7 +26,10 @@ import { ReversaoDaEntregaService } from '../reversao-da-entrega.service';
 import { ReexecutarGavetaComponent } from '../components/reexecutar-gaveta.component';
 import { OrquestracaoDaEntregaService } from '../orquestracao-da-entrega.service';
 import { ExcecoesDaEntregaService } from '../excecoes-da-entrega.service';
-import type { OrdemDeLote } from '../../excecoes/excecoes.tipos';
+import type { OrdemDeLote, PedidoDeExcecao } from '../../excecoes/excecoes.tipos';
+import { ExcecaoGavetaComponent } from '../../excecoes/components/excecao-gaveta.component';
+import { ExcecoesService } from '../../excecoes/excecoes.service';
+import { achadoParaRenovar } from '../../excecoes/excecoes.apresentacao';
 import { NotasDoFluxoService } from '../notas.service';
 import { NotasDeEntregaComponent } from '../components/notas-de-entrega.component';
 import { LiberacaoDaEntregaService } from '../liberacao-da-entrega.service';
@@ -51,7 +54,7 @@ const INTERVALO_DA_ESPERA_MS = 3000;
   // As regras do protótipo desta tela são globais (`.map`, `.fs`…), prefixadas por `est-entrega-page`; carregam com a rota.
   encapsulation: ViewEncapsulation.None,
   styleUrl: '../../../../proto/entrega.css',
-  imports: [DatePipe, NgIcon, RouterLink, EstadoPillComponent, FluxoFaixaComponent, RollbackExecucaoComponent, EtapaPainelComponent, EntregaTempoRealDevComponent, PedirExcecaoGavetaComponent, ExcecaoLoteDialogComponent, ReprovarEtapaGavetaComponent, AtalhoGavetaComponent, SubstituirGavetaComponent, ReexecutarGavetaComponent, NotasDeEntregaComponent, LiberacaoSecaoComponent, ExcluirGavetaComponent, LiberarGavetaComponent, DesligarDialogoComponent, LiberacaoAcompanhamentoComponent, CancelarGavetaComponent, RollbackGavetaComponent],
+  imports: [DatePipe, NgIcon, RouterLink, EstadoPillComponent, FluxoFaixaComponent, RollbackExecucaoComponent, EtapaPainelComponent, EntregaTempoRealDevComponent, PedirExcecaoGavetaComponent, ExcecaoLoteDialogComponent, ReprovarEtapaGavetaComponent, AtalhoGavetaComponent, SubstituirGavetaComponent, ReexecutarGavetaComponent, NotasDeEntregaComponent, LiberacaoSecaoComponent, ExcluirGavetaComponent, LiberarGavetaComponent, DesligarDialogoComponent, LiberacaoAcompanhamentoComponent, CancelarGavetaComponent, RollbackGavetaComponent, ExcecaoGavetaComponent],
   providers: [provideIcons({ lucideBan, lucideBriefcase, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleX, lucideClock, lucideExternalLink, lucideFilePlus, lucideGitBranch, lucideHistory, lucideLayoutGrid, lucideList, lucideLoaderCircle, lucideLock, lucideTag, lucideTriangleAlert, lucideUndo2, lucideX })],
   template: `
     <section data-testid="entrega-page">
@@ -214,6 +217,7 @@ const INTERVALO_DA_ESPERA_MS = 3000;
               (aceitarTodos)="excecoes.abrirLote(e.id, p.fluxo.id, p.etapa.etapa)"
               (fechar)="entregas.fecharEtapa()"
               (abrirAchados)="analises.abrirAchados($event)"
+              (verExcecao)="abrirExcecao($event)"
               (fecharAchados)="analises.fecharAchados()"
               (filtrar)="analises.filtrarPorSeveridade($event)"
               (irParaPagina)="analises.irParaPagina($event)"
@@ -321,6 +325,34 @@ const INTERVALO_DA_ESPERA_MS = 3000;
             [erro]="excecoes.loteErro()"
             (confirmar)="confirmarLote($event)"
             (cancelar)="excecoes.fecharLote()"
+          />
+        }
+        <!-- "ver a exceção" abre por cima da Entrega, sem sair dela -->
+        @if (excecoes.habilitado()) {
+          <est-excecao-gaveta
+            [aberta]="!!excecaoNaGaveta() && !renovando()"
+            [detalhe]="gaveta.detalhe()"
+            [carregando]="gaveta.carregandoDetalhe()"
+            [naoEncontrado]="gaveta.detalheNaoEncontrado()"
+            [falhou]="gaveta.falhouDetalhe()"
+            [acoes]="gaveta.acoes()"
+            [executando]="gaveta.executando()"
+            [falhouAcao]="gaveta.falhouAcao()"
+            (fechar)="fecharExcecao()"
+            (tentarDeNovo)="abrirExcecao(excecaoNaGaveta()!)"
+            (aprovar)="decidirExcecao(gaveta.aprovar($event))"
+            (reprovar)="decidirExcecao(gaveta.reprovar($event))"
+            (revogar)="decidirExcecao(gaveta.revogar($event))"
+            (cancelar)="decidirExcecao(gaveta.cancelar())"
+            (renovar)="renovando.set(true)"
+          />
+          <est-pedir-excecao-gaveta
+            [aberta]="renovando()"
+            [achado]="renovacao()"
+            [enviando]="gaveta.pedindo()"
+            [erro]="gaveta.erroDoPedido()"
+            (enviar)="enviarRenovacao($event)"
+            (cancelar)="renovando.set(false)"
           />
         }
         @if (aprovacoes.habilitado()) {
@@ -528,6 +560,36 @@ export class EntregaPage implements OnDestroy {
       this.carregando.terminar();
     });
   });
+
+  // --- "ver a exceção": a gaveta das Exceções, aqui mesmo ---
+  protected readonly gaveta = inject(ExcecoesService);
+  protected readonly excecaoNaGaveta = signal<string | null>(null);
+  protected readonly renovando = signal(false);
+  protected readonly renovacao = computed(() => {
+    const d = this.gaveta.detalhe();
+    return d && this.renovando() ? achadoParaRenovar(d) : null;
+  });
+
+  protected abrirExcecao(id: string): void {
+    this.renovando.set(false);
+    this.excecaoNaGaveta.set(id);
+    void this.gaveta.abrir(id);
+  }
+
+  protected fecharExcecao(): void {
+    this.excecaoNaGaveta.set(null);
+    this.renovando.set(false);
+    this.gaveta.fechar();
+  }
+
+  /** Decidida a Exceção, a Entrega é relida (o que ela libera muda). */
+  protected async decidirExcecao(decisao: Promise<boolean>): Promise<void> {
+    if (await decisao) await this.entregas.acompanharEspera();
+  }
+
+  protected async enviarRenovacao(pedido: PedidoDeExcecao): Promise<void> {
+    if (await this.gaveta.pedir(pedido)) this.fecharExcecao();
+  }
 
   /** Exceção aceita: o aviso de produção barrada deixa de valer. */
   protected async confirmarLote(ordem: OrdemDeLote): Promise<void> {
@@ -832,6 +894,7 @@ export class EntregaPage implements OnDestroy {
   constructor() {
     this.rota.paramMap.subscribe((p) => {
       const id = p.get('id');
+      this.fecharExcecao();
       if (id) void this.entregas.acompanhar(id);
     });
     effect(() => {
@@ -896,6 +959,7 @@ export class EntregaPage implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.fecharExcecao();
     this.aprovacoes.limparErro();
     this.entregas.parar();
     this.analises.fechar();

@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { BrnDialogState } from '@spartan-ng/brain/dialog';
 import { HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -19,7 +18,7 @@ const BOTAO = 'btn g sm';
 @Component({
   selector: 'est-analises-aba',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIcon, RouterLink, PaginacaoComponent, HlmDialogImports],
+  imports: [NgIcon, PaginacaoComponent, HlmDialogImports],
   providers: [provideIcons({ lucideBot, lucideBox, lucideBug, lucideCode, lucideFlaskConical, lucideKeyRound, lucideServer, lucideShield, lucideShieldCheck, lucideTriangleAlert, lucideEye, lucideX })],
   template: `
     @let e = estado();
@@ -88,12 +87,15 @@ const BOTAO = 'btn g sm';
                     @if (a.regraId) { <span class="mono nota">{{ a.regraId }}</span> }
                     @if (a.descricao) { <span class="nota line-clamp-2" [attr.title]="a.descricao">{{ a.descricao }}</span> }
                   </td>
-                  <td data-l="Arquivo"><span class="mono">{{ a.arquivo }}{{ a.arquivo && a.linha ? ':' + a.linha : '' }}</span></td>
+                  <td data-l="Arquivo">
+                    <span class="mono">{{ a.arquivo }}{{ a.arquivo && a.linha ? ':' + a.linha : '' }}</span>
+                    @if (a.trecho) { <pre data-testid="trecho" class="trecho" tabindex="0" aria-label="Trecho do código">{{ a.trecho }}</pre> }
+                  </td>
                   <td data-l="Exceção">
                     @if (a.coberto) {
                       <span data-testid="coberto" class="inline-flex flex-wrap items-center gap-2 text-2xs font-semibold text-ok-fg">
                         <ng-icon name="lucideShieldCheck" size="14" aria-hidden="true" />Coberto
-                        @if (a.excecaoId) { <a [routerLink]="['/excecoes', a.excecaoId]" class="font-normal text-brand-fg underline underline-offset-4 hover:text-fg">ver a exceção</a> }
+                        @if (a.excecaoId) { <button type="button" data-testid="ver-excecao" class="font-normal text-brand-fg underline underline-offset-4 hover:text-fg" (click)="verExcecao.emit(a.excecaoId)">ver a exceção</button> }
                       </span>
                     } @else if (podePedirExcecao()) {
                       <button type="button" data-testid="pedir-excecao" [class]="botao" (click)="pedir(a)">Pedir exceção</button>
@@ -130,6 +132,8 @@ export class AnalisesAbaComponent {
   readonly podePedirExcecao = input(false);
   readonly pedirExcecao = output<PedidoDoAchado>();
   readonly abrirAchados = output<string>();
+  /** Abre a Exceção por cima da tela em que se está. */
+  readonly verExcecao = output<string>();
   readonly fecharAchados = output<void>();
   readonly filtrar = output<SeveridadeDoAchado | undefined>();
   readonly irParaPagina = output<number>();

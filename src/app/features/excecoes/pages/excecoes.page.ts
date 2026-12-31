@@ -8,6 +8,7 @@ import { ExcecaoGavetaComponent } from '../components/excecao-gaveta.component';
 import { ExcecoesFiltrosComponent } from '../components/excecoes-filtros.component';
 import { ExcecoesListaComponent } from '../components/excecoes-lista.component';
 import { ExcecoesLoteGavetaComponent } from '../components/excecoes-lote-gaveta.component';
+import { achadoParaRenovar } from '../excecoes.apresentacao';
 import { PedirExcecaoGavetaComponent } from '../components/pedir-excecao-gaveta.component';
 import type { OrdemEmLote, ResultadoDoItem } from '../excecoes.lote';
 import { ExcecoesService, type MudancaDeFiltro, type ParamsDaUrl } from '../excecoes.service';
@@ -179,12 +180,7 @@ export class ExcecoesPage {
   /** Renovar é um pedido novo, com o tipo e os Ambientes da Exceção, ligado a ela. */
   protected readonly renovacao = computed<AchadoParaPedido | null>(() => {
     const d = this.excecoes.detalhe();
-    if (!d || !this.renovando()) return null;
-    return {
-      aplicacaoId: d.aplicacaoId, aplicacaoNome: d.aplicacaoNome, chaveDoTipo: d.chaveDoTipo, titulo: d.achadoTitulo, fonte: d.achadoFonte,
-      regraId: d.achadoRegraId, severidade: d.achadoSeveridade, entregaId: d.entregaId, fluxoId: d.fluxoId,
-      renova: { id: d.id, tipo: d.tipo, ambientes: d.ambientes },
-    };
+    return d && this.renovando() ? achadoParaRenovar(d) : null;
   });
 
   constructor() {

@@ -28,7 +28,7 @@ est-entrega-page .lname small{font-size:12px}
 textarea.campo2{min-height:64px}
 .rotc{display:block;font-size:12px;color:var(--mu);margin:10px 0 4px}
 .vers{font-family:var(--mono);font-size:13px}
-est-entrega-page .barra-acao{margin:0 0 12px}
+est-entrega-page .barra-acao{margin:0 0 12px;flex-direction:column;align-items:flex-end}
 est-entrega-page .barra-acao .grupo{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 est-entrega-page .panel{display:block}
 est-entrega-page .ph h3{font-size:15px;font-weight:600;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -94,6 +94,7 @@ est-analises-aba .destino{font-family:var(--mono);font-size:12px;color:var(--tx2
 .olho:disabled{opacity:.35;cursor:not-allowed}
 /* diálogo de achados: tamanho fixo; a tabela rola por dentro. Fora do @layer para vencer os utilitários do hlm */
 hlm-dialog-content.achados-dlg{display:flex;flex-direction:column;gap:14px;width:min(960px,calc(100vw - 24px));max-width:none;height:min(620px,calc(100dvh - 32px));overflow:hidden}
+.achados-dlg .trecho{max-width:340px}
 .achados-dlg .cabeca{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .achados-dlg .rola{flex:1;min-height:0;overflow:auto}
 .achados-dlg .tb.vazia table{height:100%}

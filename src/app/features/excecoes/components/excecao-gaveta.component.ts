@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, effect, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCheck, lucideChevronRight, lucideClock, lucideServer, lucideTriangleAlert, lucideX } from '@ng-icons/lucide';
+import { lucideCheck, lucideChevronRight, lucideClock, lucideCode, lucideServer, lucideTriangleAlert, lucideX } from '@ng-icons/lucide';
 import { BrnDialogState } from '@spartan-ng/brain/dialog';
 import { HlmSheetImports } from '@spartan-ng/helm/sheet';
 import { rotuloDaSeveridade } from '../../entregas/analises.apresentacao';
@@ -35,7 +35,7 @@ const MOTIVO_DA_DECISAO: Record<string, string> = { reprovada: 'Motivo da reprov
   encapsulation: ViewEncapsulation.None,
   styleUrl: '../../../../proto/excecoes.css',
   imports: [NgIcon, RouterLink, HlmSheetImports, ExcecaoEstadoComponent],
-  providers: [provideIcons({ lucideCheck, lucideChevronRight, lucideClock, lucideServer, lucideTriangleAlert, lucideX })],
+  providers: [provideIcons({ lucideCheck, lucideChevronRight, lucideClock, lucideCode, lucideServer, lucideTriangleAlert, lucideX })],
   template: `
     <hlm-sheet side="right" [state]="aberta() ? 'open' : 'closed'" (stateChanged)="aoMudarEstado($event)">
       <hlm-sheet-content *hlmSheetPortal [showCloseButton]="false" class="gap-0 border-line bg-surface-1 p-0 shadow-drawer data-[side=right]:w-[min(540px,100%)] data-[side=right]:sm:max-w-none">
@@ -92,6 +92,21 @@ const MOTIVO_DA_DECISAO: Record<string, string> = { reprovada: 'Motivo da reprov
                 </dd>
               }
             </dl>
+
+            <h3 class="sub"><ng-icon class="i" name="lucideCode" size="16" aria-hidden="true" />Onde está no código</h3>
+            @if (d.locais?.length) {
+              <ul class="locais" data-testid="locais">
+                @for (l of d.locais; track $index) {
+                  <li data-testid="local">
+                    <span class="mono">{{ l.arquivo }}{{ l.linha ? ':' + l.linha : '' }}</span>
+                    <span class="sub2">{{ l.projeto }}@if (l.descricao) { · {{ l.descricao }} }</span>
+                    @if (l.trecho) { <pre class="trecho" tabindex="0" aria-label="Trecho do código">{{ l.trecho }}</pre> }
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="txt">A análise não informou o arquivo deste achado.</p>
+            }
 
             <h3 class="sub">Motivo</h3>
             <p data-testid="motivo" class="motivo-box break-words">{{ d.motivo }}</p>

@@ -1,5 +1,5 @@
 import type { TomDoEstado } from '../entregas/entregas.apresentacao';
-import type { Excecao, GrupoDeExcecao, OndeAparece, PermissoesDaAplicacao, TipoDeExcecao } from './excecoes.tipos';
+import type { AchadoParaPedido, Excecao, ExcecaoDetalhe, GrupoDeExcecao, OndeAparece, PermissoesDaAplicacao, TipoDeExcecao } from './excecoes.tipos';
 
 /** Apresentação das Exceções (E2b): rótulo, ícone e tom de cada estado, prazos e regra de exibição das ações. Texto e ícone sempre; a cor só reforça. */
 
@@ -191,3 +191,12 @@ export const CLASSE_DO_TOM: Record<TomDoEstado, string> = { verde: 'ok', ambar: 
 export const classeDaPilula = (severidade: string): string => (severidade === 'critica' ? 'pill bad' : severidade === 'alta' ? 'pill run' : 'pill');
 export const iniciais = (nome: string): string =>
   nome.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase();
+
+/** Renovar é um pedido novo, com o tipo e os Ambientes da Exceção, ligado a ela. */
+export function achadoParaRenovar(d: ExcecaoDetalhe): AchadoParaPedido {
+  return {
+    aplicacaoId: d.aplicacaoId, aplicacaoNome: d.aplicacaoNome, chaveDoTipo: d.chaveDoTipo, titulo: d.achadoTitulo, fonte: d.achadoFonte,
+    regraId: d.achadoRegraId, severidade: d.achadoSeveridade, entregaId: d.entregaId, fluxoId: d.fluxoId,
+    renova: { id: d.id, tipo: d.tipo, ambientes: d.ambientes },
+  };
+}

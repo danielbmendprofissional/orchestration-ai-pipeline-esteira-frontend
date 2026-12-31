@@ -95,6 +95,9 @@ function gerar(): ExcecaoDetalhe[] {
       ...(decidida && s.decidiu!.motivo ? { motivoDaDecisao: s.decidiu!.motivo } : {}),
       entregaId: eid(500 + i),
       fluxoId: eid(600 + i),
+      locais: [
+        { projeto: 'valuto-api', arquivo: 'src/Valuto.Api/Repositorios/Contas.cs', linha: 42, trecho: 'var sql = "SELECT * FROM contas WHERE dono = \'" + dono + "\'";\nreturn await conexao.QueryAsync<Conta>(sql);', descricao: null },
+      ],
       ondeAparece: ETAPAS.slice(0, 1 + (i % 3)).map((etapa, n) => ({
         entregaId: eid(500 + i + n), fluxoId: eid(600 + i + n), etapa, recebidaEm: new Date(hoje.getTime() - (n + 1) * 2 * DIA_MS).toISOString(),
       })),
@@ -132,6 +135,7 @@ function filtrar(filtro: FiltroDeExcecoes, comGrupo: boolean): ExcecaoDetalhe[] 
 const semOnde = (e: ExcecaoDetalhe): Excecao => {
   const copia: Partial<ExcecaoDetalhe> = { ...e };
   delete copia.ondeAparece;
+  delete copia.locais;
   return copia as Excecao;
 };
 
@@ -184,6 +188,7 @@ export class ExcecoesApiService {
       validaAte: pedido.validaAte ?? '', motivo: pedido.motivo ?? '', estado: 'pendente', vencida: false, vencendo: false, origem: 'pedido', pedidaPorNome: EU,
       pedidaEm: new Date().toISOString(), autoaprovacao: false, renovaId: pedido.renovaId ?? null, entregaId: pedido.entregaId ?? null, fluxoId: pedido.fluxoId ?? null,
       ondeAparece: [],
+      locais: [],
     };
     memoria = [nova, ...memoria];
     return Promise.resolve(derivar(nova));
