@@ -1,0 +1,6 @@
+# Valores antigos, só de teste ou de desenvolvimento, que continuam no histórico do git.
+# Cada linha libera uma única ocorrência (commit:arquivo:regra:linha); segredo novo continua barrando.
+44924ea26b911c83e44b546b624573bca7ec990a:docs/PENDENCIAS.md:generic-credential-uri:26
+5578037f8efc6d0642b673e85b23fcef47857946:e2e/a1b.spec.ts:generic-credential-uri:115
+5578037f8efc6d0642b673e85b23fcef47857946:src/app/features/aplicacoes/pages/aplicacao-detalhe.a1b.page.spec.ts:generic-credential-uri:77
+86646c5310263ef5a1d7c38fd601cfa61cade7c0:docs/PENDENCIAS.md:generic-credential-uri:26
