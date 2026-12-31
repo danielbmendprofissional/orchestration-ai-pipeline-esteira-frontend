@@ -4,6 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AplicacoesApiService } from '../../aplicacoes/aplicacoes-api.service';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideBan, lucideBriefcase, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleX, lucideClock, lucideExternalLink, lucideFilePlus, lucideGitBranch, lucideHistory, lucideLayoutGrid, lucideList, lucideLoaderCircle, lucideLock, lucideTag, lucideTriangleAlert, lucideUndo2, lucideX } from '@ng-icons/lucide';
+import { CarregandoService } from '../../../core/carregando/carregando.service';
 import { FeatureFlagsService } from '../../../core/config/feature-flags.service';
 import { EntregaTempoRealDevComponent } from '../components/tempo-real-dev.component';
 import { EstadoPillComponent } from '../components/estado-pill.component';
@@ -489,11 +490,17 @@ export class EntregaPage implements OnDestroy {
   protected readonly rotuloDaVez = rotuloDaVez;
 
   // --- espera do GitLab: a API diz; enquanto durar, consulta a cada 3 s além do tempo real ---
+  private readonly carregando = inject(CarregandoService);
   protected readonly aguardandoGitLab = computed(() => !!this.entregas.entrega()?.fluxos.some((f) => f.aguardandoGitLab));
   private readonly efeitoDaEspera = effect((aoLimpar) => {
     if (!this.aguardandoGitLab()) return;
     const consulta = setInterval(() => void this.entregas.acompanharEspera(), INTERVALO_DA_ESPERA_MS);
-    aoLimpar(() => clearInterval(consulta));
+    // A bolinha global fica do clique até a etapa mudar, não só enquanto há chamada no ar (as consultas daqui são silenciosas).
+    untracked(() => this.carregando.comecar());
+    aoLimpar(() => {
+      clearInterval(consulta);
+      this.carregando.terminar();
+    });
   });
 
   /** Exceção aceita: o aviso de produção barrada deixa de valer. */

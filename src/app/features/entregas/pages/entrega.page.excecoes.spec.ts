@@ -1,3 +1,4 @@
+import { CarregandoService } from '../../../core/carregando/carregando.service';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
@@ -117,6 +118,7 @@ describe('[E2b] EntregaPage (Exceções)', () => {
     const fx = TestBed.createComponent(EntregaPage);
     fx.detectChanges();
     expect(fx.nativeElement.querySelector('[data-testid="aguardando-gitlab"]')).not.toBeNull();
+    expect(TestBed.inject(CarregandoService).ocupado()).toBe(true);
     await vi.advanceTimersByTimeAsync(3000);
     expect(entregas.acompanharEspera).toHaveBeenCalledTimes(1);
 
@@ -125,6 +127,7 @@ describe('[E2b] EntregaPage (Exceções)', () => {
     await vi.advanceTimersByTimeAsync(9000);
     expect(entregas.acompanharEspera).toHaveBeenCalledTimes(1);
     expect(fx.nativeElement.querySelector('[data-testid="aguardando-gitlab"]')).toBeNull();
+    expect(TestBed.inject(CarregandoService).ocupado()).toBe(false);
     vi.useRealTimers();
   });
 });
