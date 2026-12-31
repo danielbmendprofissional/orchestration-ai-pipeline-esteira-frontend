@@ -39,7 +39,7 @@ describe('[E2] EtapaPainelComponent (Análises)', () => {
   it('sem `analises` (flag desligada), não há abas', () => {
     const fx = montar(null);
     expect(el(fx).querySelector('[role="tablist"]')).toBeNull();
-    expect(el(fx).textContent).not.toContain('Gate de segurança');
+    expect(q(fx, 'gate')).toBeNull();
   });
 
   it('com Features:E2: abas Visão geral e Análises', () => {
@@ -47,13 +47,12 @@ describe('[E2] EtapaPainelComponent (Análises)', () => {
     expect(abas).toEqual(['Visão geral', 'Análises']);
   });
 
-  it('Visão geral: quatro contadores, linha "Gate de segurança" com o motivo e a data', () => {
+  it('Visão geral: quatro contadores, linha "Gate" com o motivo e a data', () => {
     const fx = montar(estado());
     const contadores = Array.from(el(fx).querySelectorAll('[data-testid="contador"]')).map((c) => c.textContent!.replace(/\s+/g, ' ').trim());
     expect(contadores).toEqual(['Crítica2sem Exceção', 'Alta1sem Exceção', 'Média4sem Exceção', 'Baixa7informativas']);
     const gate = q(fx, 'gate')!.textContent!;
-    expect(gate).toContain('Gate de segurança');
-    expect(gate).toContain('Bloqueou: 2 críticas · 1 alta');
+        expect(gate).toContain('Bloqueou: 2 críticas · 1 alta');
     expect(gate).toContain('28/11/2026');
   });
 

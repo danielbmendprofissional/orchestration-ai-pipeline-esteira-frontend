@@ -40,12 +40,21 @@ describe('[E6] EntregaPage (Cancelar, Rollback e Voltar a Entrega)', () => {
     voltarEntrega: vi.fn(async () => true),
     reexecutarRollback: vi.fn(async () => true),
   };
+  /** Como o serviço real: abrir a Etapa guarda a Etapa daquele Fluxo. As ações do Fluxo moram no painel dela. */
+  const servicoCom = (e: Entrega) => {
+    const etapaAberta = signal<EntregaEtapa | null>(null);
+    return {
+      entrega: signal(e), carregando: signal(false), erro: signal(null), etapaAberta, estadoTempoReal: signal('ao-vivo'),
+      acompanhar: vi.fn(async () => undefined), parar: vi.fn(), tentarDeNovo: vi.fn(), fecharEtapa: vi.fn(() => etapaAberta.set(null)),
+      abrirEtapa: vi.fn((fluxoId: string, nome: string) => etapaAberta.set(e.fluxos.find((f) => f.id === fluxoId)?.etapas.find((x) => x.etapa === nome) ?? null)),
+    };
+  };
   const montar = async (e: Entrega) => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: EntregasService, useValue: { entrega: signal(e), carregando: signal(false), erro: signal(null), etapaAberta: signal(null), estadoTempoReal: signal('ao-vivo'), acompanhar: vi.fn(async () => undefined), parar: vi.fn(), abrirEtapa: vi.fn(), fecharEtapa: vi.fn(), tentarDeNovo: vi.fn() } },
+        { provide: EntregasService, useValue: servicoCom(e) },
         { provide: AnalisesService, useValue: { habilitado: () => false, abrir: vi.fn(), fechar: vi.fn() } },
         { provide: ReversaoDaEntregaService, useValue: reversao },
         { provide: FeatureFlagsService, useValue: { isEnabled: (c: string) => flags.has(c) } },

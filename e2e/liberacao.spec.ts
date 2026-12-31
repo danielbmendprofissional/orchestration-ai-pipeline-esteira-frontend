@@ -51,6 +51,7 @@ const semViolacoes = async (page: Page) => {
 };
 const abrir = async (page: Page) => {
   await page.goto(`/entregas/${ID}`);
+  await page.getByTestId('liberacao-do-mapa').click();
   await expect(page.getByTestId('liberacao-secao')).toBeVisible();
 };
 

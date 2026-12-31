@@ -5,6 +5,7 @@ import type { Pagina } from '../../core/http/paginacao';
 import { AplicacoesApiService } from '../aplicacoes/aplicacoes-api.service';
 import { ExcecoesApiService } from './excecoes-api.service';
 import { GRUPO_PADRAO, acoesDaExcecao, grupoValido } from './excecoes.apresentacao';
+import { pedidoDeRenovacao, type OrdemEmLote, type ResultadoDoItem } from './excecoes.lote';
 import type { AplicacaoDaLista, Excecao, ExcecaoDetalhe, FiltroDeExcecoes, GrupoDeExcecao, PedidoDeExcecao, PermissoesDaAplicacao } from './excecoes.tipos';
 
 export const TAMANHO_DA_PAGINA = 5;
@@ -266,6 +267,39 @@ export class ExcecoesService {
     } catch {
       /* mantém o que está na gaveta */
     }
+  }
+
+  // lista destravada: ações em várias de uma vez
+  private readonly papeis$ = signal<ReadonlyMap<string, PermissoesDaAplicacao | null>>(new Map());
+
+  /** Lê o papel da pessoa em cada Aplicação que está na lista. */
+  async carregarPapeis(itens: readonly Excecao[]): Promise<void> {
+    const faltam = [...new Set(itens.map((e) => e.aplicacaoId))].filter((id) => !this.papeis$().has(id));
+    if (!faltam.length) return;
+    const lidos = await Promise.all(faltam.map(async (id) => [id, await this.permissoesDe(id)] as const));
+    this.papeis$.update((atual) => new Map([...atual, ...lidos]));
+  }
+
+  /** Por que a linha não pode ser marcada; vazio = pode. Renovar, revogar e excluir são de quem decide. */
+  motivoDoBloqueio(e: Excecao): string {
+    if (!this.papeis$().has(e.aplicacaoId)) return 'Conferindo o seu papel…';
+    return this.papeis$().get(e.aplicacaoId)?.podeDecidirExcecao ? '' : 'Só o Aprovador técnico desta Aplicação ou o MOR';
+  }
+
+  /** Uma de cada vez: a que falhar fica marcada no resultado e as outras valem. */
+  async executarEmLote(ordem: OrdemEmLote, itens: readonly Excecao[]): Promise<ResultadoDoItem[]> {
+    const resultado: ResultadoDoItem[] = [];
+    for (const item of itens) {
+      try {
+        if (ordem.acao === 'renovar') await this.api.pedir(pedidoDeRenovacao(item, ordem.motivo, ordem.validaAte!));
+        else await this.api[ordem.acao](item.id, ordem.motivo);
+        resultado.push({ item, ok: true });
+      } catch {
+        resultado.push({ item, ok: false });
+      }
+    }
+    await this.carregar();
+    return resultado;
   }
 
   // pedido ("Pedir exceção", daqui ou da tela da Entrega)

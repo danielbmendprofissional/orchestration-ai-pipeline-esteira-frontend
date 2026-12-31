@@ -1,10 +1,10 @@
 import { RouterLink } from '@angular/router';
-import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideBan, lucideBug, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideExternalLink, lucideFlag, lucideLoaderCircle, lucideRocket, lucideRotateCcw, lucideShieldCheck, lucideTriangleAlert, lucideUserCheck, lucideX, lucideBot, lucideBox, lucideFastForward, lucideFilePlus, lucideFlaskConical, lucideLayers, lucideList, lucideMonitor } from '@ng-icons/lucide';
 import { HlmTabsImports } from '@spartan-ng/helm/tabs';
-import { CARTOES_DE_SEVERIDADE, fonteDaAnalise, legendaDoCartao, cobertosPorSeveridade, resumoDaContagem, rotuloDoVeredito, textoDoGate, classeDaSeveridade, rotuloDaSeveridade } from '../analises.apresentacao';
+import { CARTOES_DE_SEVERIDADE, legendaDoCartao, cobertosPorSeveridade, textoDoGate, classeDaSeveridade, rotuloDaSeveridade } from '../analises.apresentacao';
 import type { EstadoDasAnalises, PedidoDoAchado, SeveridadeDoAchado } from '../analises.tipos';
 import { ICONE_DA_ETAPA, MOTIVO_DO_REEXECUTAR_DESATIVADO, MOTIVO_MINIMO_DA_APROVACAO, falhaTraduzida, motivoDoBotaoDesativado, estadoDoFlagPorAmbiente, nomeDaEtapa, rotuloDaEtapa, rotuloDoDeploy, urlSegura, type TomDoEstado } from '../entregas.apresentacao';
 import type { Entrega, EntregaEtapa, EntregaFluxo } from '../entregas.tipos';
@@ -24,81 +24,167 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
 @Component({
   selector: 'est-etapa-painel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, DatePipe, NgIcon, NgTemplateOutlet, HlmTabsImports, EstadoPillComponent, AnalisesAbaComponent, PaginacaoComponent],
+  imports: [RouterLink, DatePipe, NgIcon, HlmTabsImports, EstadoPillComponent, AnalisesAbaComponent, PaginacaoComponent],
   providers: [provideIcons({ lucideBug, lucideTriangleAlert, lucideBan, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideExternalLink, lucideFlag, lucideLoaderCircle, lucideRocket, lucideRotateCcw, lucideShieldCheck, lucideUserCheck, lucideX, lucideBot, lucideBox, lucideFastForward, lucideFilePlus, lucideFlaskConical, lucideLayers, lucideList, lucideMonitor })],
   template: `
     <section class="panel" id="detalhe" [attr.aria-label]="'Etapa ' + nome()" data-testid="etapa-painel">
       <div class="ph">
         <h3><span class="ib"><ng-icon [name]="icone()" class="i" aria-hidden="true" /></span>{{ nome() }} · {{ fluxo().projeto.nome }}
-          @if (etapa().etapa !== 'abertura' && fluxo().sha; as sha) { <span class="mono" style="color:var(--mu)">sha {{ sha.slice(0, 7) }}</span> }
           <est-estado-pill [rotulo]="rotulo()" />
         </h3>
-        <button type="button" aria-label="Fechar painel da Etapa" class="x" (click)="fechar.emit()"><ng-icon name="lucideX" class="i" aria-hidden="true" /></button>
+        <div class="ph-dir">
+          @if (aplicacaoNoAr(); as url) {
+            <a data-testid="aplicacao-link" [href]="url" target="_blank" rel="noopener noreferrer" class="btn g sm"><ng-icon name="lucideMonitor" class="i" aria-hidden="true" />Abrir a aplicação<span class="sr-only"> (abre em nova aba)</span></a>
+          }
+          @if (link(); as url) {
+            <a data-testid="pipeline-link" [href]="url" target="_blank" rel="noopener noreferrer" class="btn g sm"><ng-icon name="lucideExternalLink" class="i" aria-hidden="true" />Abrir a pipeline<span class="sr-only"> (abre em nova aba)</span></a>
+          }
+          <button type="button" aria-label="Fechar painel da Etapa" class="x" (click)="fechar.emit()"><ng-icon name="lucideX" class="i" aria-hidden="true" /></button>
+        </div>
       </div>
 
-      @if (analises(); as a) {
+      @if (etapa().etapa === 'abertura') {
+        @if (entrega(); as e) {
+          <div class="cols">
+            <div class="box">
+              <h3><ng-icon name="lucideLayers" class="i" aria-hidden="true" />Entrega</h3>
+              <dl class="kv">
+                <dt>Aberta por</dt><dd>{{ e.abertaPor.nome }}</dd>
+                <dt>Tipo</dt><dd><span class="pill" [class.blue]="e.tipo !== 'hotfix'" [class.run]="e.tipo === 'hotfix'">{{ e.tipo === 'hotfix' ? 'Hotfix' : 'Normal' }}</span></dd>
+                <dt>Aplicação</dt><dd>{{ e.aplicacao.nome }}</dd>
+                <dt>Aberta em</dt><dd>{{ e.abertaEm | date: 'dd/MM/yyyy HH:mm' }}</dd>
+              </dl>
+            </div>
+            <div class="box">
+              <h3><ng-icon name="lucideBox" class="i" aria-hidden="true" />Fluxos</h3>
+              <dl class="kv">
+                @for (f of e.fluxos; track f.id) {
+                  <dt>{{ f.projeto.nome }}</dt>
+                  <dd>{{ f.tipoMudanca }}@if (f.versao?.numero ?? f.versao?.prevista; as v) { → {{ v }} @if (!f.versao?.numero) { <span class="pill">prevista</span> } }</dd>
+                }
+              </dl>
+            </div>
+          </div>
+        }
+      } @else {
         <hlm-tabs [tab]="aba()" (tabActivated)="aba.set($event)">
+          @if (temAbas()) {
           <hlm-tabs-list variant="line" class="tabs" aria-label="Seções da Etapa">
             <button hlmTabsTrigger="geral" class="tab"><ng-icon name="lucideList" class="i" aria-hidden="true" />Visão geral</button>
-            <button hlmTabsTrigger="analises" class="tab"><ng-icon name="lucideBot" class="i" aria-hidden="true" />Análises</button>
+            @if (analises()) { <button hlmTabsTrigger="analises" class="tab"><ng-icon name="lucideBot" class="i" aria-hidden="true" />Análises</button> }
+            @if (orquestracaoHabilitada()) { <button hlmTabsTrigger="deploy" class="tab"><ng-icon name="lucideRocket" class="i" aria-hidden="true" />Deploy</button> }
+            @if (temFlags()) { <button hlmTabsTrigger="flags" class="tab"><ng-icon name="lucideFlag" class="i" aria-hidden="true" />Flags em produção</button> }
+            @if (temNotas()) { <button hlmTabsTrigger="notas" class="tab"><ng-icon name="lucideFilePlus" class="i" aria-hidden="true" />Notas de entrega</button> }
           </hlm-tabs-list>
+          }
+
           <div hlmTabsContent="geral">
-            @if (a.gate; as g) {
-              <div class="sev">
-                @for (s of cartoes; track s.id) {
-                  @let cobertosDaqui = cobertos(a.liberados, s.id);
-                  @let total = +g.contagem[s.id] + cobertosDaqui;
-                  <button type="button" data-testid="contador" class="sv" [style.--c]="s.cor" (click)="aba.set('analises')">
-                    <span class="top">{{ s.rotulo }}<ng-icon [name]="s.icone" class="i" [color]="s.cor" aria-hidden="true" /></span>
-                    <b [class]="total ? s.classe : ''">{{ total }}</b>
-                    <small>{{ legenda(s.id, +g.contagem[s.id], g.decisao, cobertosDaqui) }}</small>
-                  </button>
-                }
-              </div>
-            }
-            @if (a.liberados.length) {
-              <section data-testid="liberados" class="box" style="margin-top:12px" aria-labelledby="col-liberados">
-                <h3 id="col-liberados"><ng-icon name="lucideShieldCheck" class="i" aria-hidden="true" />Liberado por Exceção <small>não conta para o bloqueio</small></h3>
-                <ul class="divide-y divide-line">
-                  @for (l of liberados.visiveis(); track l.excecaoId + l.titulo) {
-                    <li data-testid="liberado" class="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2.5 text-sm">
-                      <span class="text-2xs font-semibold uppercase tracking-wide" [class]="classeSev(l.severidade)">{{ rotuloSev(l.severidade) }}</span>
-                      <span class="min-w-0 flex-1 text-fg [overflow-wrap:anywhere]">{{ l.titulo }}@if (+l.achados > 1) { <span class="text-fg-muted"> · {{ l.achados }} achados</span> }</span>
-                      <a [routerLink]="['/excecoes', l.excecaoId]" class="text-2xs text-brand-fg underline underline-offset-4 hover:text-fg focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-fg">ver a exceção</a>
-                    </li>
+            @if (analises(); as a) {
+              @if (a.gate; as g) {
+                <div class="sev">
+                  @for (s of cartoes; track s.id) {
+                    @let cobertosDaqui = cobertos(a.liberados, s.id);
+                    @let total = +g.contagem[s.id] + cobertosDaqui;
+                    <button type="button" data-testid="contador" class="sv" [style.--c]="s.cor" (click)="aba.set('analises')">
+                      <span class="top">{{ s.rotulo }}<ng-icon [name]="s.icone" class="i" [color]="s.cor" aria-hidden="true" /></span>
+                      <b [class]="total ? s.classe : ''">{{ total }}</b>
+                      <small>{{ legenda(s.id, +g.contagem[s.id], g.decisao, cobertosDaqui) }}</small>
+                    </button>
                   }
-                </ul>
-                @if (a.liberados.length > 5) {
-                  <est-paginacao
-                    [pagina]="liberados.pagina()"
-                    [totalPaginas]="liberados.totalPaginas()"
-                    [total]="liberados.total()"
-                    [tamanho]="liberados.tamanho()"
-                    (irPara)="liberados.irPara($event)"
-                    (mudarTamanho)="liberados.mudarTamanho($event)"
-                  />
-                }
-              </section>
+                </div>
+              }
+              @if (a.liberados.length) {
+                <section data-testid="liberados" aria-labelledby="col-liberados">
+                  <div class="sub" id="col-liberados"><ng-icon name="lucideShieldCheck" class="i" aria-hidden="true" />Liberado por Exceção</div>
+                  <div class="tb">
+                    <table aria-label="Liberado por Exceção">
+                      <thead><tr><th scope="col">Severidade</th><th scope="col">Achado</th><th scope="col">Exceção</th></tr></thead>
+                      <tbody>
+                        @for (l of liberados.visiveis(); track l.excecaoId + l.titulo) {
+                          <tr data-testid="liberado">
+                            <td data-l="Severidade"><span class="text-2xs font-semibold uppercase tracking-wide" [class]="classeSev(l.severidade)">{{ rotuloSev(l.severidade) }}</span></td>
+                            <td data-l="Achado">{{ l.titulo }}@if (+l.achados > 1) { <span class="text-fg-muted"> · {{ l.achados }} achados</span> }</td>
+                            <td data-l="Exceção"><a [routerLink]="['/excecoes', l.excecaoId]" class="text-2xs text-brand-fg underline underline-offset-4 hover:text-fg">ver a exceção</a></td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                  <est-paginacao [pagina]="liberados.pagina()" [totalPaginas]="liberados.totalPaginas()" [total]="liberados.total()" [tamanho]="liberados.tamanho()" (irPara)="liberados.irPara($event)" (mudarTamanho)="liberados.mudarTamanho($event)" />
+                </section>
+              }
             }
-            <ng-container [ngTemplateOutlet]="detalhes" />
+
+            <dl class="resumo-curto">
+              @if (analises(); as a) {
+                <dt>Gate</dt>
+                <dd data-testid="gate">
+                  @if (a.gate; as g) {
+                    <span [class]="'stat ' + tomStat(textoDoGate(g).tom)">{{ textoDoGate(g).texto }}</span> · <time [attr.datetime]="g.decididaEm">{{ g.decididaEm | date: 'dd/MM/yyyy HH:mm' }}</time>
+                  } @else if (etapa().etapa === 'prd' && etapa().estado === 'aguardando-aprovacao' && !etapa().confirmadaEm) {
+                    Sem decisão do gate ainda: ele roda na pipeline de produção, depois da confirmação.
+                  } @else {
+                    Sem decisão do gate ainda.
+                  }
+                </dd>
+              }
+              @if (etapa().codigoFalha; as codigo) { <dt>Falha</dt><dd data-testid="falha"><span class="stat bad">{{ falha(codigo) }}</span></dd> }
+              @if (etapa().estado === 'reprovada') {
+                <dt>Decisão</dt><dd data-testid="reprovada">Reprovada por {{ etapa().decididaPor ?? 'não informado' }} @if (etapa().decididaEm; as quando) { em <time [attr.datetime]="quando">{{ quando | date: 'dd/MM/yyyy HH:mm' }}</time> } — {{ etapa().motivoDaDecisao ?? 'sem motivo informado' }}</dd>
+              } @else if (etapa().decididaPor; as quem) {
+                <dt>Decisão</dt><dd data-testid="decisao">Decidida por {{ quem }}@if (etapa().motivoDaDecisao; as motivo) { — {{ motivo }} } @if (etapa().autoaprovacao) { <span data-testid="pill-autoaprovacao-feita" class="text-fg-muted">(autoaprovação)</span> }</dd>
+              }
+              @if (etapa().confirmadaEm; as confirmada) {
+                <dt>Produção</dt><dd data-testid="confirmada">Produção confirmada em <time [attr.datetime]="confirmada">{{ confirmada | date: 'dd/MM/yyyy HH:mm' }}</time>@if (etapa().estado !== 'concluido') {<span>; aguardando o deploy</span>}.</dd>
+              }
+              @if (etapa().pulada; as pulada) { <dt>Atalho</dt><dd data-testid="pulada">Pulada por {{ pulada.por ?? 'não informado' }} — {{ pulada.motivo ?? 'sem motivo informado' }}</dd> }
+              <dt>Fatias</dt>
+              <dd data-testid="flags-do-ambiente">{{ resumoDasFatias() }}</dd>
+            </dl>
           </div>
+
           <div hlmTabsContent="analises">
-            <est-analises-aba
-              [estado]="a"
-              [podePedirExcecao]="podePedirExcecao()"
-              (pedirExcecao)="pedirExcecao.emit($event)"
-              (abrirAchados)="abrirAchados.emit($event)"
-              (fecharAchados)="fecharAchados.emit()"
-              (filtrar)="filtrar.emit($event)"
-              (irParaPagina)="irParaPagina.emit($event)"
-              (mudarTamanho)="mudarTamanhoDosAchados.emit($event)"
-              (tentarDeNovo)="tentarDeNovo.emit()"
-              (tentarAchadosDeNovo)="tentarAchadosDeNovo.emit()"
-            />
+            @if (analises(); as a) {
+              <est-analises-aba
+                [estado]="a"
+                [podePedirExcecao]="podePedirExcecao()"
+                (pedirExcecao)="pedirExcecao.emit($event)"
+                (abrirAchados)="abrirAchados.emit($event)"
+                (fecharAchados)="fecharAchados.emit()"
+                (filtrar)="filtrar.emit($event)"
+                (irParaPagina)="irParaPagina.emit($event)"
+                (mudarTamanho)="mudarTamanhoDosAchados.emit($event)"
+                (tentarDeNovo)="tentarDeNovo.emit()"
+                (tentarAchadosDeNovo)="tentarAchadosDeNovo.emit()"
+              />
+            }
           </div>
+
+          <div hlmTabsContent="deploy">
+            @if (orquestracaoHabilitada() && deploys().length) {
+              <div class="tb">
+                <table aria-label="Deploys por Destino" data-testid="deploys">
+                  <thead><tr><th scope="col">Destino</th><th scope="col">Situação</th><th scope="col">Imagem</th></tr></thead>
+                  <tbody>
+                    @for (d of destinos.visiveis(); track d.destino) {
+                      <tr data-testid="deploy">
+                        <td data-l="Destino"><span class="mono">{{ d.destino }}</span></td>
+                        <td data-l="Situação"><span [class]="'stat ' + tomStat(rotuloDoDeploy(d.estado).tom)"><ng-icon [name]="rotuloDoDeploy(d.estado).icone" class="i" aria-hidden="true" [class.motion-safe:animate-spin]="rotuloDoDeploy(d.estado).gira" />{{ rotuloDoDeploy(d.estado).texto }}</span></td>
+                        <td data-l="Imagem"><span class="mono" data-testid="artefato">{{ fluxo().sha ? 'sha ' + fluxo().sha!.slice(0, 8) : '—' }}</span></td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <est-paginacao [pagina]="destinos.pagina()" [totalPaginas]="destinos.totalPaginas()" [total]="destinos.total()" [tamanho]="destinos.tamanho()" (irPara)="destinos.irPara($event)" (mudarTamanho)="destinos.mudarTamanho($event)" />
+            } @else {
+              <p class="txt">{{ etapa().estado === 'nao-iniciado' ? 'Ainda não houve deploy neste ambiente.' : 'Nenhum deploy por Destino registrado.' }}</p>
+            }
+          </div>
+
+          <div hlmTabsContent="flags"><ng-content select="[aba-flags]" /></div>
+          <div hlmTabsContent="notas"><ng-content select="[aba-notas]" /></div>
         </hlm-tabs>
-      } @else {
-        <ng-container [ngTemplateOutlet]="detalhes" />
       }
     </section>
 
@@ -141,98 +227,6 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
         <button type="button" data-testid="aceitar-todos" class="btn g" (click)="aceitarTodos.emit()"><ng-icon name="lucideShieldCheck" class="i" aria-hidden="true" />Aceitar todos os bloqueantes</button>
       </div>
     }
-
-    <ng-template #detalhes>
-      @if (etapa().etapa === 'abertura' && entrega(); as e) {
-        <div class="cols">
-          <div class="box">
-            <h3><ng-icon name="lucideLayers" class="i" aria-hidden="true" />Entrega</h3>
-            <dl class="kv">
-              <dt>Aberta por</dt><dd>{{ e.abertaPor.nome }}</dd>
-              <dt>Tipo</dt><dd><span class="pill" [class.blue]="e.tipo !== 'hotfix'" [class.run]="e.tipo === 'hotfix'">{{ e.tipo === 'hotfix' ? 'Hotfix' : 'Normal' }}</span></dd>
-              <dt>Aplicação</dt><dd>{{ e.aplicacao.nome }}</dd>
-              <dt>Aberta em</dt><dd>{{ e.abertaEm | date: 'dd/MM/yyyy HH:mm' }}</dd>
-            </dl>
-          </div>
-          <div class="box">
-            <h3><ng-icon name="lucideBox" class="i" aria-hidden="true" />Fluxos</h3>
-            <dl class="kv">
-              @for (f of e.fluxos; track f.id) {
-                <dt>{{ f.projeto.nome }}</dt>
-                <dd>{{ f.tipoMudanca }}@if (f.versao?.numero ?? f.versao?.prevista; as v) { → {{ v }} @if (!f.versao?.numero) { <span class="pill">prevista</span> } }</dd>
-              }
-            </dl>
-          </div>
-        </div>
-      }
-
-      <div class="resumo" style="margin-top:12px">
-        @if (etapa().etapa !== 'abertura' && fluxo().sha; as sha) {
-        <div class="linha"><span class="rot"><ng-icon name="lucideBox" class="i" aria-hidden="true" />Artefato</span><span class="val" data-testid="artefato"><span class="mono">sha {{ sha.slice(0, 8) }}</span> · gerado uma vez e promovido por digest</span></div>
-        }
-        @if (flags().length) {
-        <div class="linha"><span class="rot"><ng-icon name="lucideFlag" class="i" aria-hidden="true" />Flags no {{ nome() }}</span><span class="val" data-testid="flags-do-ambiente">@for (f of flags(); track f.codigo) { <span class="pill" [class]="pill(f.tom)"><span class="mono">{{ f.codigo }}</span> {{ f.texto }}</span> }</span></div>
-        }
-        @if (verificacoes().length) {
-        <div class="linha"><span class="rot"><ng-icon name="lucideBot" class="i" aria-hidden="true" />Análises</span><span class="val" data-testid="verificacoes">@for (v of verificacoes(); track v.id) { <span class="pill" [class]="pill(v.tom)" [attr.title]="v.resumo">{{ v.nome }} · {{ v.veredito }}</span> }</span></div>
-        }
-        @if (analises(); as a) {
-          <div class="linha" data-testid="gate"><span class="rot"><ng-icon name="lucideShieldCheck" class="i" aria-hidden="true" />Gate de segurança</span><span class="val">
-            @if (a.gate; as g) {
-              <span class="pill" [class]="pill(textoDoGate(g).tom)">{{ textoDoGate(g).texto }}</span>
-              <time [attr.datetime]="g.decididaEm">{{ g.decididaEm | date: 'dd/MM/yyyy HH:mm' }}</time>
-            } @else if (etapa().etapa === 'prd' && etapa().estado === 'aguardando-aprovacao' && !etapa().confirmadaEm) {
-              Sem decisão do gate ainda: ele roda na pipeline de produção, depois da confirmação.
-            } @else {
-              Sem decisão do gate ainda.
-            }
-          </span></div>
-        }
-        @if (etapa().codigoFalha; as codigo) {
-        <div class="linha"><span class="rot"><ng-icon name="lucideCircleX" class="i" aria-hidden="true" />Falha</span><span class="val" data-testid="falha"><span class="pill bad">{{ falha(codigo) }}</span></span></div>
-        }
-        @if (etapa().estado === 'reprovada') {
-        <div class="linha"><span class="rot"><ng-icon name="lucideUserCheck" class="i" aria-hidden="true" />Decisão</span><span class="val" data-testid="reprovada">Reprovada por {{ etapa().decididaPor ?? 'não informado' }} @if (etapa().decididaEm; as quando) { em <time [attr.datetime]="quando">{{ quando | date: 'dd/MM/yyyy HH:mm' }}</time> } — {{ etapa().motivoDaDecisao ?? 'sem motivo informado' }}</span></div>
-        } @else if (etapa().decididaPor; as quem) {
-        <div class="linha"><span class="rot"><ng-icon name="lucideUserCheck" class="i" aria-hidden="true" />Decisão</span><span class="val" data-testid="decisao"><span>Decidida por {{ quem }}@if (etapa().motivoDaDecisao; as motivo) { — {{ motivo }} }</span> @if (etapa().autoaprovacao) { <span data-testid="pill-autoaprovacao-feita" class="pill run"><ng-icon name="lucideUserCheck" class="i" aria-hidden="true" />autoaprovação</span> }</span></div>
-        }
-        @if (etapa().confirmadaEm; as confirmada) {
-        <div class="linha"><span class="rot"><ng-icon name="lucideRocket" class="i" aria-hidden="true" />Produção</span><span class="val" data-testid="confirmada">Produção confirmada em <time [attr.datetime]="confirmada">{{ confirmada | date: 'dd/MM/yyyy HH:mm' }}</time>@if (etapa().estado !== 'concluido') {<span>; aguardando o deploy</span>}.</span></div>
-        }
-        @if (etapa().pulada; as pulada) {
-        <div class="linha"><span class="rot"><ng-icon name="lucideFastForward" class="i" aria-hidden="true" />Atalho</span><span class="val" data-testid="pulada">Pulada por {{ pulada.por ?? 'não informado' }} — {{ pulada.motivo ?? 'sem motivo informado' }}</span></div>
-        }
-        @if (aplicacaoNoAr(); as url) {
-        <div class="linha"><span class="rot"><ng-icon name="lucideMonitor" class="i" aria-hidden="true" />Aplicação</span><span class="val"><a data-testid="aplicacao-link" [href]="url" target="_blank" rel="noopener noreferrer" class="link-aud" style="margin:0">Abrir a aplicação<ng-icon name="lucideExternalLink" class="i" aria-hidden="true" /><span class="sr-only"> (abre em nova aba)</span></a></span></div>
-        }
-        @if (link(); as url) {
-        <div class="linha"><span class="rot"><ng-icon name="lucideExternalLink" class="i" aria-hidden="true" />Pipeline</span><span class="val"><a data-testid="pipeline-link" [href]="url" target="_blank" rel="noopener noreferrer" class="link-aud" style="margin:0">Abrir no GitLab<ng-icon name="lucideExternalLink" class="i" aria-hidden="true" /><span class="sr-only"> (abre em nova aba)</span></a></span></div>
-        }
-      </div>
-
-      @if (orquestracaoHabilitada() && deploys().length) {
-        <div class="sub"><ng-icon name="lucideRocket" class="i" aria-hidden="true" />Deploys por Destino</div>
-        <ul data-testid="deploys" class="box">
-          @for (d of deploys(); track d.destino) {
-            <li data-testid="deploy" class="linha">
-              <span class="rot mono">{{ d.destino }}</span>
-              <span class="val"><span class="pill" [class]="pill(rotuloDoDeploy(d.estado).tom)"><ng-icon [name]="rotuloDoDeploy(d.estado).icone" class="i" aria-hidden="true" [class.motion-safe:animate-spin]="rotuloDoDeploy(d.estado).gira" />{{ rotuloDoDeploy(d.estado).texto }}</span></span>
-            </li>
-          }
-        </ul>
-      }
-
-      <div class="sub"><ng-icon name="lucideList" class="i" aria-hidden="true" />Fatias do Fluxo @if (fluxo().fatias.length) { <span class="n">{{ fluxo().fatias.length }}</span> }</div>
-      @if (fluxo().fatias.length) {
-        <ul class="box">
-          @for (f of fluxo().fatias; track f.codigo) {
-            <li data-testid="fatia" class="fs"><div class="l1"><span class="cod">{{ f.codigo }}</span>@if (f.comFlag) { <span class="chip"><ng-icon name="lucideFlag" class="i" aria-hidden="true" />com flag</span> }</div></li>
-          }
-        </ul>
-      } @else {
-        <p class="txt">Sem Fatias neste Fluxo.</p>
-      }
-    </ng-template>
   `,
 })
 export class EtapaPainelComponent {
@@ -286,17 +280,20 @@ export class EtapaPainelComponent {
       return estado ? [{ codigo: fatia.codigo, texto: estado.texto.toLowerCase(), tom: estado.tom }] : [];
     });
   });
-  /** Uma marca por Análise recebida (agentes, ferramentas e DAST); o detalhe fica na aba Análises. */
-  protected readonly verificacoes = computed(() => {
-    const a = this.analises();
-    if (!a) return [];
-    const todas = [...a.doArtefato.map((x) => ({ x, destino: '' })), ...a.doDeploy.flatMap((d) => d.analises.map((x) => ({ x, destino: d.destino })))];
-    return todas.map(({ x, destino }) => {
-      const veredito = rotuloDoVeredito(x.veredito);
-      const fonte = fonteDaAnalise(x.fonte).nome;
-      return { id: x.id, nome: destino ? `${fonte} · ${destino}` : fonte, veredito: veredito.texto.toLowerCase(), tom: veredito.tom, resumo: resumoDaContagem(x.contagem) };
-    });
+  /** Até três Fatias, pelo código; mais que isso, a contagem. */
+  protected readonly resumoDasFatias = computed(() => {
+    const fatias = this.fluxo().fatias;
+    if (!fatias.length) return 'Sem Fatias neste Fluxo.';
+    const flags = new Map(this.flags().map((f) => [f.codigo, `flag ${f.texto}`]));
+    if (fatias.length <= 3) return fatias.map((f) => `${f.codigo}${f.comFlag ? ', ' + (flags.get(f.codigo) ?? 'com flag') : ''}`).join(' · ');
+    return `${fatias.length} Fatias · ${fatias.filter((f) => f.comFlag).length} com flag`;
   });
+  /** Só no PRD: o quadro dos flags vem projetado pela página. */
+  readonly temFlags = input(false);
+  /** Só a Visão geral: sem barra de abas. */
+  protected readonly temAbas = computed(() => !!this.analises() || this.orquestracaoHabilitada() || this.temFlags() || this.temNotas());
+  /** Só no HML, com as Notas ligadas. */
+  readonly temNotas = input(false);
   protected readonly aba = signal('geral');
   protected readonly motivoDaDecisao = signal('');
   private readonly permissoes = computed(() => this.fluxo().permissoes ?? null);
@@ -334,6 +331,8 @@ export class EtapaPainelComponent {
   protected readonly legenda = legendaDoCartao;
   protected readonly cobertos = cobertosPorSeveridade;
   protected readonly liberados = paginar(computed(() => this.analises()?.liberados ?? []));
+  protected readonly destinos = paginar(computed(() => this.deploys()));
+  protected tomStat = (tom: TomDoEstado): string => ({ neutro: 'none', azul: 'run', ambar: 'run', verde: 'ok', vermelho: 'bad' })[tom];
   protected readonly textoDoGate = textoDoGate;
   protected readonly nome = computed(() => nomeDaEtapa(this.etapa().etapa));
   protected readonly rotulo = computed(() => rotuloDaEtapa(this.etapa().estado));

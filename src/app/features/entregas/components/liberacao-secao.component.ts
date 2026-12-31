@@ -4,6 +4,7 @@ import {
   lucideArrowRight, lucideBriefcase, lucideCircleCheck, lucideCircleHelp, lucideCircleX, lucideClock, lucideLayers, lucideLoaderCircle, lucideLock, lucideMinus,
   lucidePower, lucideRocket, lucideRotateCcw, lucideToggleLeft, lucideToggleRight, lucideTrash2, lucideTriangleAlert,
 } from '@ng-icons/lucide';
+import { HlmTabsImports } from '@spartan-ng/helm/tabs';
 import type { TomDoEstado } from '../entregas.apresentacao';
 import {
   MOTIVO_DA_FATIA_EM_DOIS_FLUXOS, MOTIVO_DE_DESLIGAR_DESATIVADO, MOTIVO_DE_REAPLICAR_DESATIVADO, MOTIVO_DE_REEXECUTAR_DESATIVADO,
@@ -30,7 +31,7 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
 @Component({
   selector: 'est-liberacao-secao',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIcon, NotasDeEntregaComponent, PaginacaoComponent],
+  imports: [NgIcon, HlmTabsImports, NotasDeEntregaComponent, PaginacaoComponent],
   providers: [
     provideIcons({
       lucideArrowRight, lucideBriefcase, lucideCircleCheck, lucideCircleHelp, lucideCircleX, lucideClock, lucideLayers, lucideLoaderCircle, lucideLock, lucideMinus,
@@ -46,30 +47,36 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
         }
       </div>
 
-      @for (n of notasVisiveis(); track n.fluxoId) {
-        <div data-testid="liberacao-notas">
-          <div class="sub">{{ n.projeto }}</div>
-          <est-notas-de-entrega [visao]="n.visao" [somenteLeitura]="true" />
-        </div>
-      }
+      <hlm-tabs [tab]="aba()" (tabActivated)="aba.set($event)">
+        <hlm-tabs-list variant="line" class="tabs" aria-label="Seções da Liberação">
+          <button hlmTabsTrigger="fatias" class="tab"><ng-icon name="lucideLayers" class="i" aria-hidden="true" />Fatias</button>
+          @if (notasVisiveis().length) { <button hlmTabsTrigger="notas" class="tab">Notas de entrega</button> }
+          <button hlmTabsTrigger="ordem" class="tab"><ng-icon name="lucideArrowRight" class="i" aria-hidden="true" />Ordem</button>
+        </hlm-tabs-list>
 
-      <div class="sub"><ng-icon name="lucideLayers" class="i" aria-hidden="true" />Fatias desta Entrega</div>
-      <ul class="box" aria-live="polite">
+        <div hlmTabsContent="fatias">
+      <div class="tb">
+        <table aria-label="Fatias desta Entrega" aria-live="polite">
+          <thead><tr>
+            <th scope="col">Liberar</th><th scope="col">Fatia</th><th scope="col">Projetos</th><th scope="col">Flags por Ambiente</th><th scope="col">Ações</th>
+          </tr></thead>
+          <tbody>
         @for (f of paginas.visiveis(); track f.codigo) {
-          <li data-testid="fatia-liberacao" class="fs">
-            <div class="l1">
-              <label>
-                <input
-                  type="checkbox"
-                  [attr.aria-label]="'Liberar ' + f.codigo"
-                  [attr.title]="f.situacao === 'espera-fluxos' ? motivoDoisFluxos : null"
-                  [attr.aria-describedby]="f.situacao === 'espera-fluxos' ? 'espera-' + f.codigo : null"
-                  [checked]="selecao().includes(f.codigo)"
-                  [disabled]="f.situacao !== 'marcavel'"
-                  (change)="alternar.emit(f.codigo)"
-                />
-                <span class="cod">{{ f.codigo }}</span>
-              </label>
+          <tr data-testid="fatia-liberacao">
+            <td data-l="Liberar">
+              <input
+                type="checkbox"
+                class="caixa"
+                [attr.aria-label]="'Liberar ' + f.codigo"
+                [attr.title]="f.situacao === 'espera-fluxos' ? motivoDoisFluxos : null"
+                [attr.aria-describedby]="f.situacao === 'espera-fluxos' ? 'espera-' + f.codigo : null"
+                [checked]="selecao().includes(f.codigo)"
+                [disabled]="f.situacao !== 'marcavel'"
+                (change)="alternar.emit(f.codigo)"
+              />
+            </td>
+            <td data-l="Fatia"><span class="cod">{{ f.codigo }}</span></td>
+            <td data-l="Projetos">
               @if (f.situacao === 'marcavel' && podeEscolher(f)) {
                 <span class="proj" role="group" [attr.aria-label]="'O que liberar de ' + f.codigo">
                   @for (p of f.partes; track p.id) {
@@ -92,8 +99,9 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
                   <span data-testid="liberacao-decidida" class="txt">por {{ l.decididaPor }}@if (l.autoaprovacao) { · <strong class="text-run-fg">autoaprovação</strong> }</span>
                 }
               }
-            </div>
-            @if (f.situacao !== 'sem-flag') {
+            </td>
+            <td data-l="Flags por Ambiente">
+              @if (f.situacao !== 'sem-flag') {
               <ul class="links" [attr.aria-label]="'Flag de ' + f.codigo + ' por Ambiente'">
                 @for (a of f.ambientes; track a.ambiente) {
                   <li data-testid="flag-ambiente" class="stat none">
@@ -105,8 +113,12 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
               @if (f.flagComProblema) {
                 <p data-testid="aviso-divergencia" class="aviso-etapa" style="margin:0"><ng-icon name="lucideTriangleAlert" class="i" aria-hidden="true" /><span>O flag de produção desta Fatia diverge do que a Esteira registrou, ou a última aplicação falhou. Reaplicar só repete a aplicação; não corrige mais nada.</span></p>
               }
+              }
+            </td>
+            <td data-l="Ações">
+              @if (f.situacao !== 'sem-flag') {
               @if (f.liberacao || f.flagComProblema) {
-                <div class="barra-acao" style="margin:0">
+                <div class="acoes-l">
                   @if (f.liberacao?.estado === 'falha-ao-liberar') {
                     <button type="button" data-testid="reexecutar-fatia" class="btn g sm" [disabled]="enviando() || !f.podeLiberar" [attr.title]="f.podeLiberar ? null : motivoReexecutar" [attr.aria-describedby]="f.podeLiberar ? null : 'motivo-reexecutar-' + f.codigo" (click)="pedir('reexecutar', f.codigo)"><ng-icon name="lucideRotateCcw" class="i" aria-hidden="true" />Reexecutar</button>
                     @if (!f.podeLiberar) { <span [id]="'motivo-reexecutar-' + f.codigo" class="sr-only">{{ motivoReexecutar }}</span> }
@@ -116,33 +128,45 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
                     @if (!f.podeReaplicar) { <span [id]="'motivo-reaplicar-' + f.codigo" class="sr-only">{{ motivoReaplicar }}</span> }
                   }
                   @if (f.liberacao?.estado === 'liberada' || f.liberacao?.estado === 'liberada-em-parte' || f.liberacao?.estado === 'falha-ao-liberar') {
-                    <button type="button" data-testid="desligar-fatia" class="btn d sm" [disabled]="enviando() || !f.podeDesligar" [attr.title]="f.podeDesligar ? null : motivoDesligar" [attr.aria-describedby]="f.podeDesligar ? null : 'motivo-desligar-' + f.codigo" (click)="desligar.emit(f.codigo)"><ng-icon name="lucidePower" class="i" aria-hidden="true" />Desligar</button>
+                    <button type="button" data-testid="desligar-fatia" class="btn d sm" [disabled]="enviando() || !f.podeDesligar" [attr.title]="f.podeDesligar ? null : motivoDesligar" [attr.aria-describedby]="f.podeDesligar ? null : 'motivo-desligar-' + f.codigo" (click)="desligar.emit(f.codigo)"><ng-icon name="lucidePower" class="i" aria-hidden="true" />Desligar o flag</button>
                     @if (!f.podeDesligar) { <span [id]="'motivo-desligar-' + f.codigo" class="sr-only">{{ motivoDesligar }}</span> }
                   }
                 </div>
               }
               @if (confirmando(); as c) {
                 @if (c.codigo === f.codigo) {
-                  <div data-testid="confirmar-acao" role="group" [attr.aria-label]="'Confirmar ' + c.acao" class="barra-acao" style="margin:0">
-                    <span class="txt" style="margin-right:auto">{{ c.acao === 'reexecutar' ? 'Reexecutar a Liberação de' : 'Reaplicar o flag de' }} <span class="mono">{{ f.codigo }}</span>?</span>
+                  <div data-testid="confirmar-acao" role="group" [attr.aria-label]="'Confirmar ' + c.acao" class="acoes-l">
+                    <span class="txt">{{ c.acao === 'reexecutar' ? 'Reexecutar a Liberação de' : 'Reaplicar o flag de' }} <span class="mono">{{ f.codigo }}</span>?</span>
                     <button type="button" data-testid="confirmar-acao-cancelar" class="btn g sm" (click)="confirmando.set(null)">Cancelar</button>
                     <button type="button" data-testid="confirmar-acao-ok" class="btn p sm" [disabled]="enviando()" (click)="confirmar(c)">{{ c.acao === 'reexecutar' ? 'Reexecutar' : 'Reaplicar' }}</button>
                   </div>
                 }
               }
-            }
-          </li>
+              }
+            </td>
+          </tr>
         }
-      </ul>
+          </tbody>
+        </table>
+      </div>
+      <est-paginacao [pagina]="paginas.pagina()" [totalPaginas]="paginas.totalPaginas()" [total]="paginas.total()" [tamanho]="paginas.tamanho()" (irPara)="paginas.irPara($event)" (mudarTamanho)="paginas.mudarTamanho($event)" />
+        </div>
 
-      @if (paginas.total() > 5) {
-        <est-paginacao [pagina]="paginas.pagina()" [totalPaginas]="paginas.totalPaginas()" [total]="paginas.total()" [tamanho]="paginas.tamanho()" (irPara)="paginas.irPara($event)" (mudarTamanho)="paginas.mudarTamanho($event)" />
-      }
+        <div hlmTabsContent="notas">
+          @for (n of notasVisiveis(); track n.fluxoId) {
+            <div data-testid="liberacao-notas">
+              <div class="sub">{{ n.projeto }}</div>
+              <est-notas-de-entrega [visao]="n.visao" [somenteLeitura]="true" />
+            </div>
+          }
+        </div>
 
-      <div class="sub"><ng-icon name="lucideArrowRight" class="i" aria-hidden="true" />Ordem da Liberação</div>
-      <p data-testid="ordem-liberacao" class="ordem"><span class="chip">1 · API</span><ng-icon name="lucideArrowRight" class="i" aria-hidden="true" /><span class="chip">2 · Front</span></p>
-      <p class="txt" style="margin-top:8px">A Esteira liga a API e depois o front na mesma ação, e recusa ligar o flag de uma Fatia enquanto a Fatia de que ela depende não estiver liberada. Smoke e ZAP passivo rodam uma vez, depois, para o conjunto.</p>
-      <p data-testid="texto-nao-marcadas" class="txt" style="margin-top:8px">Para publicar só a API de uma Fatia, desmarque o front dela: a Fatia fica <strong>Liberada em parte</strong> e o front vai para Aguardando liberação. As Fatias que você não marcar ficam <strong>Aguardando liberação</strong>, em produção com o flag desligado.</p>
+        <div hlmTabsContent="ordem">
+          <p data-testid="ordem-liberacao" class="ordem"><span class="chip">1 · API</span><ng-icon name="lucideArrowRight" class="i" aria-hidden="true" /><span class="chip">2 · Front</span></p>
+          <p class="txt" style="margin-top:8px">A Esteira liga a API e depois o front. Uma Fatia que depende de outra só liga depois dela.</p>
+          <p data-testid="texto-nao-marcadas" class="txt" style="margin-top:8px">Fatia não marcada fica <strong>Aguardando liberação</strong>. Sem o front marcado, ela fica <strong>Liberada em parte</strong>.</p>
+        </div>
+      </hlm-tabs>
 
       @if (erro(); as msg) {
         <p data-testid="liberacao-erro" role="alert" class="faixa bad" style="margin:12px 0 0"><ng-icon name="lucideTriangleAlert" class="i" aria-hidden="true" /><span class="[overflow-wrap:anywhere]">{{ msg }}</span></p>
@@ -150,7 +174,7 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
     </section>
 
     <div class="barra-acao">
-      <button type="button" data-testid="excluir-liberacao" class="btn d" [disabled]="!!motivoExcluir() || enviando()" [attr.title]="motivoExcluir()" [attr.aria-describedby]="motivoExcluir() ? 'motivo-excluir' : null" (click)="excluir.emit()"><ng-icon name="lucideTrash2" class="i" aria-hidden="true" />Excluir</button>
+      <button type="button" data-testid="excluir-liberacao" class="btn d" [disabled]="!!motivoExcluir() || enviando()" [attr.title]="motivoExcluir()" [attr.aria-describedby]="motivoExcluir() ? 'motivo-excluir' : null" (click)="excluir.emit()"><ng-icon name="lucideTrash2" class="i" aria-hidden="true" />Excluir Fatias não liberadas</button>
       @if (motivoExcluir(); as motivo) { <span id="motivo-excluir" class="sr-only">{{ motivo }}</span> }
       @if (aguardando()) {
         <button type="button" data-testid="selecionar-todas" class="btn g" [disabled]="!temMarcaveis()" (click)="selecionarTodas.emit()"><ng-icon name="lucideLayers" class="i" aria-hidden="true" />Selecionar todas</button>
@@ -191,6 +215,7 @@ export class LiberacaoSecaoComponent {
   /** Reaplicar já confirmado na própria seção. */
   readonly reaplicar = output<string>();
 
+  protected readonly aba = signal('fatias');
   protected readonly motivoDesativado = MOTIVO_DO_LIBERAR_DESATIVADO;
   protected readonly motivoDesligar = MOTIVO_DE_DESLIGAR_DESATIVADO;
   protected readonly motivoReaplicar = MOTIVO_DE_REAPLICAR_DESATIVADO;

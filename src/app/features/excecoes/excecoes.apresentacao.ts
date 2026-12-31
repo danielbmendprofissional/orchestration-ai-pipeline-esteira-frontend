@@ -78,6 +78,8 @@ export function estadoDaExcecao(e: Excecao, hoje: Date): EstadoApresentado {
       return { texto: 'Revogada', icone: 'lucideCircleX', tom: 'neutro' };
     case 'cancelada':
       return { texto: 'Cancelada', icone: 'lucideCircleX', tom: 'neutro' };
+    case 'excluida':
+      return { texto: 'Excluída', icone: 'lucideCircleX', tom: 'neutro' };
     case 'ativa':
       if (e.vencida) return { texto: 'Vencida · bloqueia de novo', icone: 'lucideCircleX', tom: 'vermelho' };
       if (e.vencendo) return { texto: `Vence em ${plural(diasAte(e.validaAte, hoje), 'dia')}`, icone: 'lucideTriangleAlert', tom: 'ambar' };

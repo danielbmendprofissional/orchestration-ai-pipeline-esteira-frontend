@@ -14,6 +14,14 @@ est-excecoes-page .campo input{border:0;background:none;color:var(--tx);font:inh
 est-excecoes-page .lista{border:1px solid var(--ln);border-radius:12px;background:var(--s1);box-shadow:inset 0 1px 0 var(--hl);overflow:hidden}
 est-excecoes-page :is(.cab,.exc-l){display:grid;grid-template-columns:20px minmax(240px,1.6fr) minmax(120px,.8fr) 84px 170px 150px 28px 20px;gap:16px;align-items:center;padding:0 20px}
 est-excecoes-page .cab{height:38px;color:var(--di);font-size:12px;border-bottom:1px solid var(--ln);background:var(--s2)}
+/* destravada: uma coluna de caixas antes da linha */
+est-excecoes-page .topo-da-lista{background:var(--s2)}
+est-excecoes-page .lista.aberta :is(.topo-da-lista,li){display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center}
+est-excecoes-page .lista.aberta :is(.topo-da-lista,li)>input{justify-self:end;width:16px;height:16px;accent-color:var(--blue2)}
+est-excecoes-page .lista.aberta :is(.topo-da-lista,li)>input:disabled{opacity:.35;cursor:not-allowed}
+est-excecoes-page .lista.aberta .topo-da-lista{border-bottom:1px solid var(--ln)}
+est-excecoes-page .lista.aberta .cab{border-bottom:0}
+est-excecoes-page .barra-acao .quantas{margin-right:auto;color:var(--mu);font-size:13px}
 est-excecoes-page .exc-l{width:100%;min-height:62px;padding-top:10px;padding-bottom:10px;border:0;border-bottom:1px solid var(--ln);background:none;text-align:left;color:inherit;font-size:13px}
 est-excecoes-page li:last-child>.exc-l{border-bottom:0}
 est-excecoes-page .exc-l:hover{background:var(--s2)}

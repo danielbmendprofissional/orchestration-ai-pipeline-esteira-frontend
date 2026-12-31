@@ -241,6 +241,15 @@ Cantos suavemente arredondados e bordas de 1 px. Controles (botão, campo, item 
 ### Lista enxuta (signature)
 Linha clicável inteira com ícone de estado, título (600), linha de contexto em Discreto, colunas curtas e uma seta no fim; hover em Grafite 2. O detalhe aparece no hover (`title`) ou numa gaveta. Cabeçalho de 38 px em Grafite 2. Agrupamento por dia ou seção em faixa Grafite 2.
 
+### Tabela em painel
+Dentro de painel, aba ou diálogo: borda única, cabeçalho em Grafite 2, **título e célula alinhados à esquerda** (inclusive a última coluna, a de ações), paginação com janela embaixo. Vazia ou carregando, continua ali com uma célula só, centralizada. Em ≤760 px cada linha vira um bloco com o nome da coluna.
+
+### Diálogo de lista
+No meio da tela e de **tamanho fixo** (até 960 × 620 px): título, filtros, tabela que rola por dentro e paginação. Trocar de filtro ou de página nunca muda o tamanho. É para consultar uma lista a partir de um resumo (os Achados de uma Análise); editar continua na gaveta.
+
+### Lista travada
+Lista que também edita abre só para leitura. O cadeado no canto superior direito ("Destravar" / "Travar") mostra a seleção e a barra de ações; travar limpa a seleção.
+
 ### Gaveta lateral (signature)
 Painel de até 540 px vindo da direita, sobre véu escuro, com fechar no canto, título de 19 px e ações no rodapé alinhadas à direita. É onde se edita cadastro e se vê o detalhe de um registro; fecha com Esc.
 

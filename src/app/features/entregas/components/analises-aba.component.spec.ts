@@ -21,9 +21,12 @@ describe('[E2] AnalisesAbaComponent', () => {
     return fixture;
   };
   const el = (fx: ReturnType<typeof montar>) => fx.nativeElement as HTMLElement;
-  const q = (fx: ReturnType<typeof montar>, id: string) => el(fx).querySelector<HTMLElement>(`[data-testid="${id}"]`);
+  /** Os Achados abrem num diálogo, fora do componente: a busca é no documento. */
+  const q = (_fx: ReturnType<typeof montar>, id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+  const todos = (seletor: string) => Array.from(document.querySelectorAll<HTMLButtonElement>(seletor));
+  afterEach(() => TestBed.resetTestingModule());
 
-  it('duas colunas: Do Artefato e Do Deploy por Destino, com veredito e contagem', () => {
+  it('uma tabela só, com onde cada Análise rodou, o veredito e a contagem', () => {
     const fx = montar({
       doArtefato: [analise('a1', 'opengrep')],
       doDeploy: [
@@ -31,15 +34,26 @@ describe('[E2] AnalisesAbaComponent', () => {
         { destino: 'k8s-b', analises: [analise('a3', 'smoke', { escopo: 'deploy', destino: 'k8s-b' })] },
       ],
     });
-    expect(q(fx, 'coluna-artefato')!.textContent).toContain('Do Artefato');
-    expect(q(fx, 'coluna-artefato')!.textContent).toContain('SAST (Opengrep)');
-    const deploy = q(fx, 'coluna-deploy')!;
-    expect(deploy.textContent).toContain('Do Deploy');
-    expect(deploy.textContent).toContain('k8s-a');
-    expect(deploy.textContent).toContain('k8s-b');
-    expect(deploy.textContent).toContain('Aprovado');
-    expect(q(fx, 'coluna-artefato')!.textContent).toContain('Reprovado');
-    expect(q(fx, 'coluna-artefato')!.textContent).toMatch(/1 crítica/);
+    const linhas = Array.from(el(fx).querySelectorAll('[data-testid="analise"]')).map((l) => l.textContent!);
+    expect(linhas).toHaveLength(3);
+    expect(linhas[0]).toContain('SAST (Opengrep)');
+    expect(linhas[0]).toContain('Artefato');
+    expect(linhas[0]).toContain('Reprovado');
+    expect(linhas[0]).toMatch(/1 crítica/);
+    expect(linhas[1]).toContain('k8s-a');
+    expect(linhas[1]).toContain('Aprovado');
+    expect(linhas[2]).toContain('k8s-b');
+  });
+
+  it('o olhinho: não existe para o Smoke e fica desativado sem Achado', () => {
+    const semAchado = { critica: 0, alta: 0, media: 0, baixa: 0, info: 0 };
+    const fx = montar({ doArtefato: [analise('a1', 'opengrep', { contagem: semAchado }), analise('a2', 'smoke'), analise('a3', 'trivy-fs')] });
+    const linhas = Array.from(el(fx).querySelectorAll('[data-testid="analise"]'));
+    const olho = (i: number) => linhas[i].querySelector<HTMLButtonElement>('[data-testid="ver-achados"]');
+    expect(olho(0)!.disabled).toBe(true);
+    expect(olho(0)!.title).toBe('Nenhum achado');
+    expect(olho(1)).toBeNull();
+    expect(olho(2)!.disabled).toBe(false);
   });
 
   it('Análise de agente mostra o custo discreto; de ferramenta não', () => {
@@ -53,7 +67,7 @@ describe('[E2] AnalisesAbaComponent', () => {
     const fx = montar({ doArtefato: [analise('a1', 'opengrep')] });
     const pedidos: string[] = [];
     fx.componentInstance.abrirAchados.subscribe((id) => pedidos.push(id));
-    el(fx).querySelector<HTMLButtonElement>('[data-testid="analise"] button')!.click();
+    el(fx).querySelector<HTMLButtonElement>('[data-testid="ver-achados"]')!.click();
     expect(pedidos).toEqual(['a1']);
   });
 
@@ -103,7 +117,7 @@ describe('[E2] AnalisesAbaComponent', () => {
     const fx = montar({ analiseAberta: 'a1', achados: pagina([achado()]) });
     const filtros: unknown[] = [];
     fx.componentInstance.filtrar.subscribe((s) => filtros.push(s));
-    const botoes = Array.from(el(fx).querySelectorAll<HTMLButtonElement>('[data-testid="filtro-severidade"] button'));
+    const botoes = todos('[data-testid="filtro-severidade"] button');
     expect(botoes.map((b) => b.textContent!.trim())).toEqual(['Todas', 'Crítica', 'Alta', 'Média', 'Baixa']);
     botoes[2].click();
     botoes[0].click();
@@ -111,8 +125,8 @@ describe('[E2] AnalisesAbaComponent', () => {
   });
 
   it('o filtro ativo fica marcado com aria-pressed', () => {
-    const fx = montar({ analiseAberta: 'a1', severidade: 'alta', achados: pagina([achado()]) });
-    const botoes = Array.from(el(fx).querySelectorAll<HTMLButtonElement>('[data-testid="filtro-severidade"] button'));
+    montar({ analiseAberta: 'a1', severidade: 'alta', achados: pagina([achado()]) });
+    const botoes = todos('[data-testid="filtro-severidade"] button');
     expect(botoes.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'true', 'false', 'false']);
   });
 
@@ -120,18 +134,27 @@ describe('[E2] AnalisesAbaComponent', () => {
     const fx = montar({ analiseAberta: 'a1', achados: pagina([achado()], { total: 45, totalPaginas: 3, pagina: 2 }) });
     const paginas: number[] = [];
     fx.componentInstance.irParaPagina.subscribe((p) => paginas.push(p));
-    const botao = (f: typeof fx, rotulo: string) => (f.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(`[aria-label="${rotulo}"]`)!;
-    expect(fx.nativeElement.textContent).toContain('de 45');
-    botao(fx, 'Página anterior').click();
-    botao(fx, 'Próxima página').click();
+    const botao = (rotulo: string) => todos(`[aria-label="${rotulo}"]`).at(-1)!;
+    expect(document.body.textContent).toContain('de 45');
+    botao('Página anterior').click();
+    botao('Próxima página').click();
     expect(paginas).toEqual([1, 3]);
-    const ultima = montar({ analiseAberta: 'a1', achados: pagina([achado()], { total: 45, totalPaginas: 3, pagina: 3 }) });
-    expect(botao(ultima, 'Próxima página').disabled).toBe(true);
+    TestBed.resetTestingModule();
+    montar({ analiseAberta: 'a1', achados: pagina([achado()], { total: 45, totalPaginas: 3, pagina: 3 }) });
+    expect(botao('Próxima página').disabled).toBe(true);
   });
 
-  it('Achados vazio, carregando e erro; "Voltar às Análises" emite fecharAchados', () => {
-    expect(q(montar({ analiseAberta: 'a1', achados: pagina([], { totalPaginas: 0 }) }), 'achados-vazio')!.textContent).toContain('Nenhum Achado');
-    expect(q(montar({ analiseAberta: 'a1', achadosCarregando: true }), 'achados-carregando')!.getAttribute('role')).toBe('status');
+  it('Achados vazio e carregando: a tabela continua, com uma célula só', () => {
+    const fx = montar({ analiseAberta: 'a1', severidade: 'critica', achados: pagina([], { totalPaginas: 0 }) });
+    const vazio = q(fx, 'achados-vazio')!;
+    expect(vazio.textContent).toContain('Nenhum Achado com essa severidade.');
+    expect(vazio.getAttribute('colspan')).toBe('4');
+    expect(vazio.closest('table')!.querySelectorAll('thead th')).toHaveLength(4);
+    TestBed.resetTestingModule();
+    expect(q(montar({ analiseAberta: 'a1', achadosCarregando: true }), 'achados-carregando')!.closest('table')).not.toBeNull();
+  });
+
+  it('Achados com erro: alerta, "Tentar de novo" e o ✕ emite fecharAchados', () => {
     const fx = montar({ analiseAberta: 'a1', achadosErro: true });
     let tentou = 0;
     let fechou = 0;
@@ -145,6 +168,7 @@ describe('[E2] AnalisesAbaComponent', () => {
 
   it('não tem botão de Exceção, aprovar nem Atalho', () => {
     const fx = montar({ doArtefato: [analise('a1', 'opengrep')], analiseAberta: 'a1', achados: pagina([achado()]) });
-    expect(el(fx).textContent).not.toMatch(/exceção|aprovar|atalho/i);
+    expect(q(fx, 'pedir-excecao')).toBeNull();
+    expect(document.body.textContent).not.toMatch(/aprovar|atalho/i);
   });
 });

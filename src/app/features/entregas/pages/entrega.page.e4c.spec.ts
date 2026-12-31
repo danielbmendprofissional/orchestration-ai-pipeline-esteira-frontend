@@ -33,7 +33,7 @@ describe('[E4c] EntregaPage (Substituir)', () => {
   };
   const servico = {
     entrega: signal<Entrega | null>(null), carregando: signal(false), erro: signal(null), etapaAberta: signal(null), estadoTempoReal: signal('ao-vivo'),
-    acompanhar: vi.fn(async () => undefined), parar: vi.fn(), tentarDeNovo: vi.fn(async () => undefined), abrirEtapa: vi.fn(), fecharEtapa: vi.fn(),
+    acompanhar: vi.fn(async () => undefined), parar: vi.fn(), tentarDeNovo: vi.fn(async () => undefined), abrirEtapa: vi.fn((fluxoId: string, nome: string) => servico.etapaAberta.set((servico.entrega()?.fluxos.find((f) => f.id === fluxoId)?.etapas.find((x) => x.etapa === nome) ?? null) as never)), fecharEtapa: vi.fn(),
   };
   const montar = async () => {
     const fx = TestBed.createComponent(EntregaPage);
@@ -48,6 +48,7 @@ describe('[E4c] EntregaPage (Substituir)', () => {
   beforeEach(() => {
     ligada.set(true); erro.set(null); enviando.set(false); orq.substituir.mockReset(); orq.substituir.mockResolvedValue(true); orq.limparErro.mockClear();
     servico.entrega.set(entrega());
+    servico.etapaAberta.set(null);
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
@@ -100,7 +101,7 @@ describe('[E4c] EntregaPage (Substituir)', () => {
       permissoes: { ...PERM, podeSubstituir: false, podeReexecutar: true },
     } as never);
     servico.entrega.set(e);
-    servico.etapaAberta.set(falhada as never);
+    servico.etapaAberta.set(e.fluxos[0].etapas[2] as never);
     orq.substituir.mockImplementation(async () => { erro.set('O Fluxo não está mais na fila.'); return false; });
     const fx = await montar();
     q('substituir')!.click();
@@ -110,6 +111,8 @@ describe('[E4c] EntregaPage (Substituir)', () => {
     campo.dispatchEvent(new Event('input'));
     await atualizar(fx);
     q('substituir-confirmar')!.click();
+    await atualizar(fx);
+    servico.etapaAberta.set(falhada as never);
     await atualizar(fx);
     expect(q('substituir-erro')!.textContent).toContain('O Fluxo não está mais na fila.');
     expect(q('erro-da-reexecucao')).toBeNull();

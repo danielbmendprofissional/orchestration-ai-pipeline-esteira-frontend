@@ -24,13 +24,14 @@ describe('[E2b] AnalisesAbaComponent (Exceção no Achado)', () => {
     fixture.detectChanges();
     return fixture;
   };
-  const el = (fx: ReturnType<typeof montar>) => fx.nativeElement as HTMLElement;
+  // os Achados abrem num diálogo, fora do componente: a busca é no documento
+  afterEach(() => TestBed.resetTestingModule());
 
   it('Achado não coberto mostra "Pedir exceção" e emite o Achado com a fonte da Análise', () => {
     const fx = montar([achado()]);
     const pedidos: PedidoDoAchado[] = [];
     fx.componentInstance.pedirExcecao.subscribe((p) => pedidos.push(p));
-    const botao = el(fx).querySelector<HTMLButtonElement>('[data-testid="pedir-excecao"]')!;
+    const botao = document.querySelector<HTMLButtonElement>('[data-testid="pedir-excecao"]')!;
     expect(botao.textContent).toContain('Pedir exceção');
     botao.click();
     expect(pedidos).toHaveLength(1);
@@ -39,20 +40,20 @@ describe('[E2b] AnalisesAbaComponent (Exceção no Achado)', () => {
   });
 
   it('sem permissão de pedir, o botão não aparece', () => {
-    expect(el(montar([achado()], false)).querySelector('[data-testid="pedir-excecao"]')).toBeNull();
+    expect((montar([achado()], false), document.querySelector('[data-testid="pedir-excecao"]'))).toBeNull();
   });
 
-  it('Achado coberto mostra "Coberto por exceção" com link e sem o botão de pedir (texto, não só cor)', () => {
-    const fx = montar([achado({ coberto: true, excecaoId: 'x1' })]);
-    const marca = el(fx).querySelector<HTMLElement>('[data-testid="coberto"]')!;
-    expect(marca.textContent).toContain('Coberto por exceção');
+  it('Achado coberto mostra "Coberto" com link e sem o botão de pedir (texto, não só cor)', () => {
+    montar([achado({ coberto: true, excecaoId: 'x1' })]);
+    const marca = document.querySelector<HTMLElement>('[data-testid="coberto"]')!;
+    expect(marca.textContent).toContain('Coberto');
     expect(marca.querySelector('a')?.getAttribute('href')).toBe('/excecoes/x1');
-    expect(el(fx).querySelector('[data-testid="pedir-excecao"]')).toBeNull();
+    expect(document.querySelector('[data-testid="pedir-excecao"]')).toBeNull();
   });
 
   it('Achado coberto sem permissão de pedir ainda mostra a marca (sem link se faltar o id)', () => {
-    const fx = montar([achado({ coberto: true })], false);
-    expect(el(fx).querySelector('[data-testid="coberto"]')!.textContent).toContain('Coberto por exceção');
-    expect(el(fx).querySelector('[data-testid="coberto"] a')).toBeNull();
+    montar([achado({ coberto: true })], false);
+    expect(document.querySelector('[data-testid="coberto"]')!.textContent).toContain('Coberto');
+    expect(document.querySelector('[data-testid="coberto"] a')).toBeNull();
   });
 });

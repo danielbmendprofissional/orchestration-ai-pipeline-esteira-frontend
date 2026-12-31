@@ -23,6 +23,8 @@ const PULADAS = (por: string, motivo: string) =>
 
 async function comEntrega(page: Page, flags: Record<string, boolean>, dados: () => Esquemas['EntregaDto']) {
   await comSessao(page);
+  // a gaveta lê os papéis da Aplicação para sugerir "Quem ordenou"; sem resposta, um aviso de erro cobre os botões dela
+  await page.route('**/api/v1/aplicacoes/a1', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ papeis: [] }) }));
   await page.route('**/features.json', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(flags) }));
   await page.route(`**/api/v1/entregas/${ID}`, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(dados()) }));
 }

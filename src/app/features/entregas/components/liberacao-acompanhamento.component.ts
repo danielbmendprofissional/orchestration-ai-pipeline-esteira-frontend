@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PaginacaoComponent } from '../../../shared/ui/paginacao/paginacao.component';
 import { paginar } from '../../../shared/ui/paginacao/paginar';
@@ -31,44 +31,45 @@ function esperaDe(f: FlagEmAcompanhamento, todos: readonly FlagEmAcompanhamento[
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [PaginacaoComponent, RouterLink],
   template: `
-    <section id="acompanhar-liberacao" data-testid="liberacao-acompanhamento" aria-labelledby="t-acompanhar" class="panel" tabindex="-1">
-      <div class="ph"><h2 id="t-acompanhar">Flags em produção</h2></div>
-      <div class="box overflow-x-auto">
-        <table class="w-full text-left text-sm">
-          <thead class="text-fg-muted">
-            <tr>
-              <th scope="col" class="px-4 py-3 font-semibold">Fatia</th>
-              <th scope="col" class="px-4 py-3 font-semibold">Projeto</th>
-              <th scope="col" class="px-4 py-3 font-semibold">Situação</th>
-              <th scope="col" class="px-4 py-3 font-semibold">Pipeline</th>
-              <th scope="col" class="px-4 py-3"><span class="sr-only">Painel de Fatias</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (l of pag.visiveis(); track l.fatia + l.projeto) {
-              <tr data-testid="flag-linha" class="border-t border-line">
-                <td class="px-4 py-3 font-mono">{{ l.fatia }}</td>
-                <td class="px-4 py-3">{{ l.projeto }}</td>
-                <td class="px-4 py-3"><span class="stat {{ l.situacao.tom }}">{{ l.situacao.texto }}</span></td>
-                <td class="px-4 py-3">
-                  @if (l.pipeline) { <a class="lk" [href]="l.pipeline" target="_blank" rel="noopener noreferrer">ver no GitLab</a> } @else { <span class="text-fg-muted">{{ l.espera ?? 'sem pipeline' }}</span> }
-                </td>
-                <td class="px-4 py-3 text-right">
-                  <a class="btn g sm" data-testid="abrir-fatia" routerLink="/fatias" [queryParams]="{ aplicacao: aplicacaoId(), fatia: l.fatia }" [attr.aria-label]="'Abrir Fatia ' + l.fatia + ' no Painel de Fatias'">Abrir Fatia</a>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-      @if (pag.total() > 5) {
+    <div id="acompanhar-liberacao" data-testid="liberacao-acompanhamento" tabindex="-1">
+      @if (flags().length) {
+        <div class="tb">
+          <table aria-label="Flags em produção">
+            <thead><tr><th scope="col">Fatia</th><th scope="col">Projeto</th><th scope="col">Flag em produção</th><th scope="col">Pipeline</th><th scope="col">Ações</th></tr></thead>
+            <tbody>
+              @for (l of pag.visiveis(); track l.fatia + l.projeto) {
+                <tr data-testid="flag-linha">
+                  <td data-l="Fatia"><span class="mono">{{ l.fatia }}</span></td>
+                  <td data-l="Projeto">{{ l.projeto }}</td>
+                  <td data-l="Flag em produção"><span class="stat {{ l.situacao.tom }}">{{ l.situacao.texto }}</span></td>
+                  <td data-l="Pipeline">
+                    @if (l.pipeline) { <a class="link-aud" style="margin:0" [href]="l.pipeline" target="_blank" rel="noopener noreferrer">Abrir no GitLab<span class="sr-only"> (abre em nova aba)</span></a> } @else { <span class="text-fg-muted">{{ l.espera ?? 'sem pipeline' }}</span> }
+                  </td>
+                  <td data-l="Ações">
+                    <span class="acoes-l">
+                      <a class="btn g sm" data-testid="abrir-fatia" routerLink="/fatias" [queryParams]="{ aplicacao: aplicacaoId(), fatia: l.fatia }" [attr.aria-label]="'Abrir Fatia ' + l.fatia + ' no Painel de Fatias'">Abrir Fatia</a>
+                      @if (l.ligado && desligaveis().includes(l.fatia)) {
+                        <button type="button" data-testid="desligar-flag" class="btn d sm" [attr.aria-label]="'Desligar o flag da Fatia ' + l.fatia" (click)="desligar.emit(l.fatia)">Desligar o flag</button>
+                      }
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
         <est-paginacao [pagina]="pag.pagina()" [totalPaginas]="pag.totalPaginas()" [total]="pag.total()" [tamanho]="pag.tamanho()" (irPara)="pag.irPara($event)" (mudarTamanho)="pag.mudarTamanho($event)" />
+      } @else {
+        <p class="txt">Nada desta Entrega está em produção ainda.</p>
       }
-    </section>
+    </div>
   `,
 })
 export class LiberacaoAcompanhamentoComponent {
   readonly flags = input.required<FlagEmAcompanhamento[]>();
   readonly aplicacaoId = input.required<string>();
+  readonly desligaveis = input<readonly string[]>([]);
+  /** Código da Fatia: a página abre a confirmação, que mostra os Projetos. */
+  readonly desligar = output<string>();
   protected readonly pag = paginar(computed(() => this.flags().map((f) => ({ ...f, situacao: situacaoDoFlag(f), espera: esperaDe(f, this.flags()) }))));
 }

@@ -11,7 +11,7 @@ import { EstadoPillComponent } from '../components/estado-pill.component';
 import { EtapaPainelComponent } from '../components/etapa-painel.component';
 import { FluxoFaixaComponent } from '../components/fluxo-faixa.component';
 import { RollbackExecucaoComponent } from '../components/rollback-execucao.component';
-import { CODIGO_SEM_VERSAO_ANTERIOR, MOTIVO_DO_CANCELAR_DESATIVADO, MOTIVO_DO_DESVINCULAR_DESATIVADO, MOTIVO_DO_ROLLBACK_DESATIVADO, MOTIVO_DO_VOLTAR_DESATIVADO, TEXTO_DA_ENTREGA_SUPERADA, estadoDaEntregaNaTela, motivoDoBotao, rotuloDaEntrega, rotuloDaEtapa, rotuloDaVez, rotuloDoTempoReal, falhaTraduzida, nomeDaEtapa, ESTADOS_QUE_PEDEM_ACAO, focoDoMapa, urlSegura, etapasVisiveis } from '../entregas.apresentacao';
+import { CODIGO_SEM_VERSAO_ANTERIOR, MOTIVO_DO_CANCELAR_DESATIVADO, MOTIVO_DO_DESVINCULAR_DESATIVADO, MOTIVO_DO_ROLLBACK_DESATIVADO, MOTIVO_DO_VOLTAR_DESATIVADO, TEXTO_DA_ENTREGA_SUPERADA, estadoDaEntregaNaTela, motivoDoBotao, rotuloDaEntrega, rotuloDaEtapa, rotuloDaVez, rotuloDoTempoReal, falhaTraduzida, nomeDaEtapa, focoDoMapa, urlSegura, etapasVisiveis } from '../entregas.apresentacao';
 import { AnalisesService } from '../analises.service';
 import type { EstadoDasAnalises } from '../analises.tipos';
 import { EntregasService } from '../entregas.service';
@@ -39,8 +39,6 @@ import { DesligarDialogoComponent, type PedidoDeDesligar, type ProjetoLigado } f
 import { LiberacaoAcompanhamentoComponent, type FlagEmAcompanhamento } from '../components/liberacao-acompanhamento.component';
 import { fatiasDaLiberacao, seraAutoaprovacaoDaLiberacao } from '../liberacao-secao.apresentacao';
 import { NotasApiService } from '../notas-api.service';
-import { BackupsDaEntregaService } from '../backups.service';
-import { BackupsDaEntregaComponent } from '../components/backups-da-entrega.component';
 import type { VisaoDasNotas } from '../notas.tipos';
 import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-excecao-gaveta.component';
 
@@ -53,7 +51,7 @@ const INTERVALO_DA_ESPERA_MS = 3000;
   // As regras do protótipo desta tela são globais (`.map`, `.fs`…), prefixadas por `est-entrega-page`; carregam com a rota.
   encapsulation: ViewEncapsulation.None,
   styleUrl: '../../../../proto/entrega.css',
-  imports: [DatePipe, NgIcon, RouterLink, EstadoPillComponent, FluxoFaixaComponent, RollbackExecucaoComponent, EtapaPainelComponent, EntregaTempoRealDevComponent, PedirExcecaoGavetaComponent, ExcecaoLoteDialogComponent, ReprovarEtapaGavetaComponent, AtalhoGavetaComponent, SubstituirGavetaComponent, ReexecutarGavetaComponent, NotasDeEntregaComponent, LiberacaoSecaoComponent, ExcluirGavetaComponent, LiberarGavetaComponent, DesligarDialogoComponent, LiberacaoAcompanhamentoComponent, CancelarGavetaComponent, RollbackGavetaComponent, BackupsDaEntregaComponent],
+  imports: [DatePipe, NgIcon, RouterLink, EstadoPillComponent, FluxoFaixaComponent, RollbackExecucaoComponent, EtapaPainelComponent, EntregaTempoRealDevComponent, PedirExcecaoGavetaComponent, ExcecaoLoteDialogComponent, ReprovarEtapaGavetaComponent, AtalhoGavetaComponent, SubstituirGavetaComponent, ReexecutarGavetaComponent, NotasDeEntregaComponent, LiberacaoSecaoComponent, ExcluirGavetaComponent, LiberarGavetaComponent, DesligarDialogoComponent, LiberacaoAcompanhamentoComponent, CancelarGavetaComponent, RollbackGavetaComponent],
   providers: [provideIcons({ lucideBan, lucideBriefcase, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleX, lucideClock, lucideExternalLink, lucideFilePlus, lucideGitBranch, lucideHistory, lucideLayoutGrid, lucideList, lucideLoaderCircle, lucideLock, lucideTag, lucideTriangleAlert, lucideUndo2, lucideX })],
   template: `
     <section data-testid="entrega-page">
@@ -157,7 +155,7 @@ const INTERVALO_DA_ESPERA_MS = 3000;
           <div class="canvas">
             <div class="map" [class.sem-hml]="!colunas().includes('hml')" [style.--n]="e.fluxos.length">
               @if (abertura(); as a) {
-                <button type="button" data-testid="abertura-do-mapa" data-etapa="abertura" class="st span" style="grid-column:2" [class.done]="a.rotulo.tom === 'verde'" [class.sel]="abertaDe(a.fluxoId) === 'abertura'" (click)="entregas.abrirEtapa(a.fluxoId, 'abertura')">
+                <button type="button" data-testid="abertura-do-mapa" data-etapa="abertura" class="st span" style="grid-column:2" [class.done]="a.rotulo.tom === 'verde'" [class.sel]="abertaDe(a.fluxoId) === 'abertura'" (click)="abrirEtapa(a.fluxoId, 'abertura')">
                   <span class="badge" aria-hidden="true">@if (a.rotulo.tom === 'verde') { <ng-icon name="lucideCheck" /> } @else { <ng-icon name="lucideX" /> }</span>
                   <span class="t">Abertura</span>
                   <span class="ic"><ng-icon name="lucideFilePlus" aria-hidden="true" /></span>
@@ -165,10 +163,10 @@ const INTERVALO_DA_ESPERA_MS = 3000;
                 </button>
               }
               @for (f of e.fluxos; track f.id; let i = $index) {
-                <est-fluxo-faixa parte="mapa" [linha]="i + 1" [fluxo]="f" [colunas]="colunas()" [semAbertura]="true" [vez]="e.vezDe ? rotuloDaVez(e.vezDe) : null" [aqui]="foco()?.fluxoId === f.id ? foco()!.etapa : null" [aberta]="abertaDe(f.id)" (abrir)="entregas.abrirEtapa(f.id, $event)" [orquestracaoHabilitada]="orquestracao.habilitado()" [reversaoHabilitada]="reversao.habilitado()" />
+                <est-fluxo-faixa parte="mapa" [linha]="i + 1" [fluxo]="f" [colunas]="colunas()" [semAbertura]="true" [vez]="e.vezDe ? rotuloDaVez(e.vezDe) : null" [aqui]="foco()?.fluxoId === f.id ? foco()!.etapa : null" [aberta]="abertaDe(f.id)" (abrir)="abrirEtapa(f.id, $event)" [orquestracaoHabilitada]="orquestracao.habilitado()" [reversaoHabilitada]="reversao.habilitado()" />
               }
               @if (cartaoDaLiberacao(); as l) {
-                <button type="button" data-testid="liberacao-do-mapa" class="st span" [style.grid-column]="colunas().length + 2" [class]="l.classes" (click)="irParaAcompanhamento()">
+                <button type="button" data-testid="liberacao-do-mapa" class="st span" [style.grid-column]="colunas().length + 2" [class]="l.classes" [class.sel]="moduloLiberacao()" [attr.aria-expanded]="moduloLiberacao()" (click)="abrirLiberacao()">
                   <span class="badge" aria-hidden="true">@if (l.classes === 'done') { <ng-icon name="lucideCheck" /> } @else { <ng-icon name="lucideX" /> }</span>
                   <span class="t">Liberação</span>
                   <span class="ic"><ng-icon name="lucideBriefcase" aria-hidden="true" /></span>
@@ -222,28 +220,33 @@ const INTERVALO_DA_ESPERA_MS = 3000;
               (mudarTamanhoDosAchados)="analises.mudarTamanho($event)"
               (tentarDeNovo)="analises.tentarDeNovo()"
               (tentarAchadosDeNovo)="analises.tentarAchadosDeNovo()"
-            />
-            @if (notas.habilitado() && p.etapa.etapa === 'hml') {
-              <est-notas-de-entrega
-                [visao]="notas.visao()"
-                (salvar)="notas.editar($event.codigoFatia, $event.texto, $event.versao)"
-                (regenerar)="notas.regenerar($event)"
-                (gerar)="notas.gerar()"
-                (tentarDeNovo)="notas.tentarDeNovo()"
-              />
-            }
+              [temFlags]="p.etapa.etapa === 'prd' && liberacao.habilitado() && !hotfix()"
+              [temNotas]="p.etapa.etapa === 'hml' && notas.habilitado()"
+            >
+              @if (p.etapa.etapa === 'prd' && liberacao.habilitado() && !hotfix()) {
+                <est-liberacao-acompanhamento aba-flags [flags]="flagsEmAcompanhamento()" [aplicacaoId]="e.aplicacao.id" [desligaveis]="desligaveis()" (desligar)="abrirDesligar($event)" />
+              }
+              @if (p.etapa.etapa === 'hml' && notas.habilitado()) {
+                <est-notas-de-entrega
+                  aba-notas
+                  [visao]="notas.visao()"
+                  (salvar)="notas.editar($event.codigoFatia, $event.texto, $event.versao)"
+                  (regenerar)="notas.regenerar($event)"
+                  (gerar)="notas.gerar()"
+                  (tentarDeNovo)="notas.tentarDeNovo()"
+                />
+              }
+            </est-etapa-painel>
+            <div class="barra-acao">
+              @for (f of p.etapa.etapa === 'abertura' ? e.fluxos : [p.fluxo]; track f.id) {
+                <est-fluxo-acoes parte="acoes" [attr.data-testid]="'fluxo-' + f.id" [fluxo]="f" [painelDe]="p.etapa.etapa" [atalhoHabilitado]="aprovacoes.habilitado()" (usarAtalho)="aprovacoes.abrirAtalho(e.id, f.id)" [orquestracaoHabilitada]="orquestracao.habilitado()" (substituir)="abrirSubstituir(f.id)" [reversaoHabilitada]="reversao.habilitado()" (cancelar)="abrirCancelarFluxo(f.id)" (reverter)="abrirRollbackFluxo(f.id)" (reexecutarRollback)="reversao.reexecutarRollback(e.id, f.id)" />
+              }
+            </div>
           </div>
         }
-        <div class="barra-acao">
-          @for (f of e.fluxos; track f.id) {
-            <est-fluxo-acoes parte="acoes" [attr.data-testid]="'fluxo-' + f.id" [fluxo]="f" [atalhoHabilitado]="aprovacoes.habilitado()" (usarAtalho)="aprovacoes.abrirAtalho(e.id, f.id)" [orquestracaoHabilitada]="orquestracao.habilitado()" (substituir)="abrirSubstituir(f.id)" [reversaoHabilitada]="reversao.habilitado()" (cancelar)="abrirCancelarFluxo(f.id)" (reverter)="abrirRollbackFluxo(f.id)" (reexecutarRollback)="reversao.reexecutarRollback(e.id, f.id)" />
-          }
-        </div>
 
-        @if (secaoDaLiberacao()) {
-          @if (flagsEmAcompanhamento().length) {
-            <est-liberacao-acompanhamento [flags]="flagsEmAcompanhamento()" [aplicacaoId]="e.aplicacao.id" />
-          }
+        @if (moduloLiberacao()) {
+          @if (secaoDaLiberacao()) {
           <est-liberacao-secao
             [entrega]="e"
             [notas]="notasDaSecao()"
@@ -260,6 +263,14 @@ const INTERVALO_DA_ESPERA_MS = 3000;
             (reexecutar)="liberacao.limparErro(); liberacao.reexecutar(e.id, $event)"
             (reaplicar)="liberacao.limparErro(); liberacao.reaplicar(e.aplicacao.id, $event)"
           />
+          } @else {
+            <section class="panel" data-testid="liberacao-fechada" aria-labelledby="t-liberacao-fechada">
+              <div class="ph"><h2 id="t-liberacao-fechada"><span class="ib"><ng-icon name="lucideBriefcase" class="i" aria-hidden="true" /></span>Liberação</h2></div>
+              <p class="txt">A Liberação abre quando a Entrega estiver publicada em produção.</p>
+            </section>
+          }
+        }
+        @if (secaoDaLiberacao()) {
           <est-liberar-gaveta
             [aberta]="liberarAberta()"
             [fatias]="fatiasParaLiberar()"
@@ -278,6 +289,8 @@ const INTERVALO_DA_ESPERA_MS = 3000;
             (confirmado)="excluir(e.aplicacao.id, $event)"
             (cancelar)="fecharExcluir()"
           />
+        }
+        @if (liberacao.habilitado()) {
           <est-desligar-dialogo
             [aberto]="!!fatiaADesligar()"
             [fatia]="fatiaADesligar() ?? ''"
@@ -286,15 +299,6 @@ const INTERVALO_DA_ESPERA_MS = 3000;
             [erro]="fatiaADesligar() ? liberacao.erro() : null"
             (confirmar)="desligar(e.aplicacao.id, $event)"
             (cancelar)="fecharDesligar()"
-          />
-        }
-        @if (backups.habilitado()) {
-          <est-backups-da-entrega
-            class="mt-6 block"
-            [itens]="backups.itens()"
-            [carregando]="backups.carregando()"
-            [erro]="backups.erro()"
-            (tentarDeNovo)="backups.tentarDeNovo()"
           />
         }
         @if (excecoes.habilitado()) {
@@ -476,15 +480,37 @@ export class EntregaPage implements OnDestroy {
     const fluxo = this.entregas.entrega()?.fluxos.find((f) => aberta && f.etapas.includes(aberta));
     return aberta && fluxo ? [{ chave: `${fluxo.id}|${aberta.etapa}`, etapa: aberta, fluxo }] : [];
   });
-  /** Ao abrir a tela, o que espera alguém já vem aberto; uma vez por Entrega (fechou, fica fechado). */
+  /** Abaixo do mapa aparece um módulo por vez: a Etapa aberta ou a Liberação (pelo cartão dela). */
+  private readonly vendoLiberacao = signal(false);
+  protected readonly moduloLiberacao = computed(() => this.vendoLiberacao() && !this.entregas.etapaAberta());
+
+  protected abrirEtapa(fluxoId: string, etapa: string): void {
+    this.vendoLiberacao.set(false);
+    this.entregas.abrirEtapa(fluxoId, etapa);
+  }
+
+  protected abrirLiberacao(): void {
+    this.entregas.fecharEtapa();
+    this.vendoLiberacao.set(true);
+  }
+
+  /**
+   * Ao abrir a tela já vem um módulo: a Liberação se é o que se espera, a produção da Entrega concluída, ou onde a Entrega está.
+   * Uma vez por Entrega (fechou, fica fechado).
+   */
   private detalheAbertoDe: string | null = null;
   private readonly efeitoDoDetalhe = effect(() => {
     const id = this.entregas.entrega()?.id;
     const foco = this.foco();
     untracked(() => {
-      if (!id || this.detalheAbertoDe === id) return;
+      const e = this.entregas.entrega();
+      if (!e || !id || this.detalheAbertoDe === id) return;
       this.detalheAbertoDe = id;
-      if (foco && ESTADOS_QUE_PEDEM_ACAO.includes(foco.estado) && !this.entregas.etapaAberta()) this.entregas.abrirEtapa(foco.fluxoId, foco.etapa);
+      this.vendoLiberacao.set(false);
+      if (this.entregas.etapaAberta()) return;
+      if (e.estado === 'publicada-aguardando-liberacao' && this.secaoDaLiberacao()) this.vendoLiberacao.set(true);
+      else if (foco && e.estado !== 'concluida') this.entregas.abrirEtapa(foco.fluxoId, foco.etapa);
+      else if (e.fluxos[0]) this.entregas.abrirEtapa(e.fluxos[0].id, 'prd');
     });
   });
   protected readonly rotuloDaVez = rotuloDaVez;
@@ -716,11 +742,11 @@ export class EntregaPage implements OnDestroy {
     (this.entregas.entrega()?.fluxos ?? []).flatMap((f) =>
       (f.flagsDeProducao ?? []).map((x) => ({ fatia: x.fatia, projeto: f.projeto.nome, ligado: x.ligado, estado: x.estado, pipeline: urlSegura(x.pipelineUrl ?? null) ? x.pipelineUrl! : null }))));
 
-  protected irParaAcompanhamento(): void {
-    const quadro = document.getElementById('acompanhar-liberacao') ?? document.getElementById('titulo-liberacao');
-    quadro?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-    quadro?.focus?.({ preventScroll: true });
-  }
+  /** Fatias cujo flag a pessoa pode desligar (permissão que a API informou). */
+  protected readonly desligaveis = computed(() => {
+    const e = this.entregas.entrega();
+    return e ? fatiasDaLiberacao(e).filter((f) => f.podeDesligar).map((f) => f.codigo) : [];
+  });
 
   protected abrirLiberar(): void {
     this.liberacao.limparErro();
@@ -803,15 +829,6 @@ export class EntregaPage implements OnDestroy {
     };
   });
 
-  // --- X4: backups antes de publicar ---
-  protected readonly backups = inject(BackupsDaEntregaService);
-  /** Só o id, então a recarga da Entrega não reabre a leitura. */
-  private readonly alvoDosBackups = computed(() => (this.backups.habilitado() ? (this.entregas.entrega()?.id ?? null) : null));
-  private readonly efeitoDosBackups = effect(() => {
-    const alvo = this.alvoDosBackups();
-    untracked(() => (alvo ? void this.backups.abrir(alvo) : this.backups.fechar()));
-  });
-
   constructor() {
     this.rota.paramMap.subscribe((p) => {
       const id = p.get('id');
@@ -883,7 +900,6 @@ export class EntregaPage implements OnDestroy {
     this.entregas.parar();
     this.analises.fechar();
     this.notas.fechar();
-    this.backups.fechar();
     this.excecoes.fecharPedido();
     this.excecoes.fecharLote();
     this.aprovacoes.fecharReprovar();

@@ -40,6 +40,10 @@ async function comNotas(page: Page, notas: () => Esquemas['NotasDoFluxoDto'], fl
 const abrirHml = async (page: Page) => {
   await page.goto(`/entregas/${ID}`);
   await page.locator('[data-etapa="hml"]').first().click();
+  // as Notas são uma aba do painel; com a flag desligada a aba não existe
+  await expect(page.getByTestId('etapa-painel')).toBeVisible();
+  const aba = page.getByRole('tab', { name: 'Notas de entrega' });
+  if (await aba.count()) await aba.click();
 };
 const semViolacoes = async (page: Page) => {
   await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => null))));

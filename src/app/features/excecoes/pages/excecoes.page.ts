@@ -1,15 +1,17 @@
-import { ChangeDetectionStrategy, Component, ViewEncapsulation, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ViewEncapsulation, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideShield } from '@ng-icons/lucide';
+import { lucideLock, lucideLockOpen, lucideShield } from '@ng-icons/lucide';
 import { PaginacaoComponent } from '../../../shared/ui/paginacao/paginacao.component';
 import { ExcecaoGavetaComponent } from '../components/excecao-gaveta.component';
 import { ExcecoesFiltrosComponent } from '../components/excecoes-filtros.component';
 import { ExcecoesListaComponent } from '../components/excecoes-lista.component';
+import { ExcecoesLoteGavetaComponent } from '../components/excecoes-lote-gaveta.component';
 import { PedirExcecaoGavetaComponent } from '../components/pedir-excecao-gaveta.component';
+import type { OrdemEmLote, ResultadoDoItem } from '../excecoes.lote';
 import { ExcecoesService, type MudancaDeFiltro, type ParamsDaUrl } from '../excecoes.service';
-import type { AchadoParaPedido, PedidoDeExcecao } from '../excecoes.tipos';
+import type { AchadoParaPedido, Excecao, PedidoDeExcecao } from '../excecoes.tipos';
 
 const igual = (a: ParamsDaUrl, b: ParamsDaUrl) => {
   const ca = Object.keys(a);
@@ -26,12 +28,17 @@ const igual = (a: ParamsDaUrl, b: ParamsDaUrl) => {
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   styleUrl: '../../../../proto/excecoes.css',
-  imports: [ExcecoesFiltrosComponent, ExcecoesListaComponent, NgIcon, ExcecaoGavetaComponent, PedirExcecaoGavetaComponent, PaginacaoComponent],
-  providers: [provideIcons({ lucideShield })],
+  imports: [ExcecoesFiltrosComponent, ExcecoesListaComponent, NgIcon, ExcecaoGavetaComponent, PedirExcecaoGavetaComponent, PaginacaoComponent, ExcecoesLoteGavetaComponent],
+  providers: [provideIcons({ lucideLock, lucideLockOpen, lucideShield })],
   template: `
     <section data-testid="excecoes-page">
       <div class="crumb"><ng-icon class="i" name="lucideShield" size="16" aria-hidden="true" />Exceções</div>
-      <div class="topo"><h1>Exceções</h1></div>
+      <div class="topo">
+        <h1>Exceções</h1>
+        <button type="button" class="btn g" data-testid="cadeado" [attr.aria-pressed]="aberta()" [title]="aberta() ? 'Fechar a edição' : 'Abrir a edição'" (click)="alternarCadeado()">
+          <ng-icon class="i" [name]="aberta() ? 'lucideLockOpen' : 'lucideLock'" size="16" aria-hidden="true" />{{ aberta() ? 'Travar' : 'Destravar' }}
+        </button>
+      </div>
 
       <est-excecoes-filtros
         [filtro]="excecoes.filtro()"
@@ -48,6 +55,10 @@ const igual = (a: ParamsDaUrl, b: ParamsDaUrl) => {
         [vazio]="excecoes.vazio()"
         [comFiltro]="excecoes.comFiltro()"
         [destaque]="destaque()"
+        [selecionavel]="aberta()"
+        [selecionadas]="idsSelecionados()"
+        [bloqueio]="bloqueio"
+        (marcar)="marcarLinha($event.item, $event.marcada)"
         (abrir)="abrirExcecao($event)"
         (tentarDeNovo)="excecoes.carregar()"
       />
@@ -59,6 +70,23 @@ const igual = (a: ParamsDaUrl, b: ParamsDaUrl) => {
         [tamanho]="excecoes.tamanho()"
         (irPara)="excecoes.irParaPagina($event)"
         (mudarTamanho)="excecoes.mudarTamanho($event)"
+      />
+
+      @if (aberta()) {
+        <div class="barra-acao" data-testid="barra-do-lote">
+          <span class="quantas" aria-live="polite">{{ selecionadas().length }} {{ selecionadas().length === 1 ? 'selecionada' : 'selecionadas' }}</span>
+          <button type="button" class="btn d" data-testid="excluir-selecionadas" [disabled]="!selecionadas().length" [attr.title]="selecionadas().length ? null : 'Selecione ao menos uma'" (click)="abrirLote('excluir')">Excluir</button>
+          <button type="button" class="btn p" data-testid="editar-selecionadas" [disabled]="!selecionadas().length" [attr.title]="selecionadas().length ? null : 'Selecione ao menos uma'" (click)="abrirLote('editar')">Editar</button>
+        </div>
+      }
+
+      <est-excecoes-lote-gaveta
+        [modo]="lote()"
+        [itens]="selecionadas()"
+        [enviando]="enviandoLote()"
+        [resultado]="resultadoDoLote()"
+        (executar)="executarLote($event)"
+        (fechar)="fecharLote()"
       />
 
       <est-excecao-gaveta
@@ -98,6 +126,49 @@ export class ExcecoesPage {
 
   protected readonly destaque = signal<string | null>(null);
 
+  // cadeado: travada a lista só lê; destravada marca várias (a seleção atravessa as páginas)
+  protected readonly aberta = signal(false);
+  private readonly marcadas = signal<ReadonlyMap<string, Excecao>>(new Map());
+  protected readonly selecionadas = computed(() => [...this.marcadas().values()]);
+  protected readonly idsSelecionados = computed(() => new Set(this.marcadas().keys()));
+  protected readonly lote = signal<'editar' | 'excluir' | null>(null);
+  protected readonly enviandoLote = signal(false);
+  protected readonly resultadoDoLote = signal<ResultadoDoItem[] | null>(null);
+  protected readonly bloqueio = (e: Excecao) => this.excecoes.motivoDoBloqueio(e);
+
+  protected alternarCadeado(): void {
+    this.aberta.update((a) => !a);
+    this.marcadas.set(new Map());
+  }
+
+  protected marcarLinha(item: Excecao, marcada: boolean): void {
+    this.marcadas.update((atual) => {
+      const novo = new Map(atual);
+      if (marcada) novo.set(item.id, item);
+      else novo.delete(item.id);
+      return novo;
+    });
+  }
+
+  protected abrirLote(modo: 'editar' | 'excluir'): void {
+    this.resultadoDoLote.set(null);
+    this.lote.set(modo);
+  }
+
+  protected fecharLote(): void {
+    this.lote.set(null);
+    this.resultadoDoLote.set(null);
+  }
+
+  protected async executarLote(ordem: OrdemEmLote & { itens: Excecao[] }): Promise<void> {
+    if (this.enviandoLote()) return;
+    this.enviandoLote.set(true);
+    const resultado = await this.excecoes.executarEmLote(ordem, ordem.itens);
+    this.enviandoLote.set(false);
+    this.resultadoDoLote.set(resultado);
+    this.marcadas.set(new Map());
+  }
+
   protected marcar(): void {
     this.destaque.set(this.excecaoAberta());
   }
@@ -117,6 +188,12 @@ export class ExcecoesPage {
   });
 
   constructor() {
+    effect(() => {
+      if (this.aberta()) {
+        const itens = this.excecoes.itens();
+        untracked(() => void this.excecoes.carregarPapeis(itens));
+      }
+    });
     const destruir = inject(DestroyRef);
     this.rota.queryParams.pipe(takeUntilDestroyed(destruir)).subscribe((params) => {
       // Mudança feita por `filtrar` já está carregada: só a URL de fora (link, "voltar") recarrega.
@@ -135,6 +212,7 @@ export class ExcecoesPage {
 
   /** Muda o filtro e o põe na URL (o "voltar" desfaz). Mantém a gaveta aberta. */
   async filtrar(mudanca: MudancaDeFiltro): Promise<void> {
+    this.marcadas.set(new Map());
     const carga = this.excecoes.filtrar(mudanca);
     await this.router.navigate([], { relativeTo: this.rota, queryParams: this.excecoes.query() });
     await carga;

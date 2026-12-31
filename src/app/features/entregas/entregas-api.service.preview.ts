@@ -289,7 +289,8 @@ export function liberarEtapaDoPreview(entregaId: string, fluxoId: string, nomeDa
 
 @Injectable({ providedIn: 'root' })
 export class EntregasApiService {
-  obter(id: string): Promise<Entrega> {
+  obter(id: string, silenciosa?: boolean): Promise<Entrega> {
+    void silenciosa; // mesma assinatura do serviço real; o preview não tem indicador de carregando
     const achada = memoria.find((e) => e.id === id);
     if (!achada) {
       return Promise.reject(new HttpErrorResponse({ status: 404, error: { errors: [{ code: 'entrega.nao-encontrada', message: 'Entrega não encontrada.', type: 'NotFound' }] } }));

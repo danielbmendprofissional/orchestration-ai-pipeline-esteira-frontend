@@ -76,7 +76,11 @@ export class ExcecoesApiService {
     return this.decidir(id, 'cancelar', motivo);
   }
 
-  private decidir(id: string, acao: 'aprovar' | 'reprovar' | 'revogar' | 'cancelar', motivo?: string): Promise<ExcecaoDetalhe> {
+  excluir(id: string, motivo: string): Promise<ExcecaoDetalhe> {
+    return this.decidir(id, 'excluir', motivo);
+  }
+
+  private decidir(id: string, acao: 'aprovar' | 'reprovar' | 'revogar' | 'cancelar' | 'excluir', motivo?: string): Promise<ExcecaoDetalhe> {
     const corpo: MotivoDaDecisao = { motivo: motivo ?? null };
     return firstValueFrom(this.http.post<ExcecaoDetalhe>(`${EXCECOES}/${encodeURIComponent(id)}/${acao}`, corpo));
   }

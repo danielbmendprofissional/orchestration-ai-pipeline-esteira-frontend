@@ -18,15 +18,13 @@ describe('[E1b] EtapaPainelComponent', () => {
   };
   const el = (fx: ReturnType<typeof montar>) => fx.nativeElement as HTMLElement;
 
-  it('mostra nome e estado da Etapa e as Fatias do Fluxo com a marca de flag', () => {
+  it('mostra nome e estado da Etapa e o resumo das Fatias do Fluxo', () => {
     const e = el(montar());
     expect(e.textContent).toContain('QA');
     expect(e.textContent).toContain('Executando');
-    const fatias = Array.from(e.querySelectorAll('[data-testid="fatia"]')).map((f) => f.textContent ?? '');
-    expect(fatias[0]).toContain('E1b');
-    expect(fatias[0]).toContain('flag');
-    expect(fatias[1]).toContain('E1a');
-    expect(fatias[1]).not.toContain('flag');
+    const fatias = e.querySelector('[data-testid="flags-do-ambiente"]')!.textContent!;
+    expect(fatias).toContain('E1b');
+    expect(fatias).toContain('E1a');
   });
 
   it('pipelineUrl vira link externo seguro; sem url, sem link', () => {

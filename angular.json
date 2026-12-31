@@ -113,10 +113,6 @@
                   "with": "src/app/features/entregas/liberacao-api.service.preview.ts"
                 },
                 {
-                  "replace": "src/app/features/entregas/backups-api.service.ts",
-                  "with": "src/app/features/entregas/backups-api.service.preview.ts"
-                },
-                {
                   "replace": "src/app/features/entregas/analises-api.service.ts",
                   "with": "src/app/features/entregas/analises-api.service.preview.ts"
                 },

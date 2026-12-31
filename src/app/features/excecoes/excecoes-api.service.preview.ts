@@ -120,6 +120,8 @@ const grupoDe = (e: ExcecaoDetalhe): string[] => {
 function filtrar(filtro: FiltroDeExcecoes, comGrupo: boolean): ExcecaoDetalhe[] {
   const busca = filtro.busca?.trim().toLowerCase();
   return memoria
+    // Excluída sai de todas as listas e contagens; o registro continua no detalhe.
+    .filter((e) => e.estado !== 'excluida')
     .map(derivar)
     .filter((e) => !filtro.aplicacaoId || e.aplicacaoId === filtro.aplicacaoId)
     .filter((e) => !busca || `${e.achadoTitulo} ${e.achadoRegraId} ${e.achadoFonte} ${e.chaveDoTipo} ${e.id}`.toLowerCase().includes(busca))
@@ -217,6 +219,10 @@ export class ExcecoesApiService {
 
   cancelar(id: string, motivo?: string): Promise<ExcecaoDetalhe> {
     return this.decidir(id, ['pendente'], 'cancelada', motivo);
+  }
+
+  excluir(id: string, motivo: string): Promise<ExcecaoDetalhe> {
+    return this.decidir(id, ['pendente', 'ativa', 'reprovada', 'revogada', 'cancelada'], 'excluida', motivo);
   }
 
   private decidir(id: string, de: string[], para: string, motivo?: string): Promise<ExcecaoDetalhe> {

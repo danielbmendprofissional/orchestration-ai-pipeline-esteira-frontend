@@ -63,6 +63,9 @@ describe('[E7c] EntregaPage · Liberação', () => {
     const fx = TestBed.createComponent(EntregaPage);
     await ciclo(fx);
     await ciclo(fx);
+    // A Liberação é um módulo da tela: fora do "aguardando Liberação" ela abre pelo cartão.
+    q('liberacao-do-mapa')?.click();
+    await ciclo(fx);
     return fx;
   };
   const digitar = async (fx: Awaited<ReturnType<typeof montar>>, id: string, valor: string) => {

@@ -86,7 +86,7 @@ const PULAVEIS = ['nao-iniciado', 'executando', 'aguardando-aprovacao', 'bloquea
       <div class="grupo" data-testid="acoes-do-fluxo">
         <span class="motivo">{{ fluxo().projeto.nome }}</span>
         @if (mostraCancelar()) {
-          <button type="button" data-testid="cancelar-fluxo" class="btn g" [disabled]="!podeCancelar()" [attr.title]="podeCancelar() ? null : motivoDoCancelar()" (click)="cancelar.emit()"><ng-icon name="lucideBan" class="i" aria-hidden="true" />Cancelar</button>
+          <button type="button" data-testid="cancelar-fluxo" class="btn g" [disabled]="!podeCancelar()" [attr.title]="podeCancelar() ? null : motivoDoCancelar()" (click)="cancelar.emit()"><ng-icon name="lucideBan" class="i" aria-hidden="true" />Cancelar o Fluxo {{ objeto() }}</button>
         }
         @if (mostraSubstituir()) {
           <button type="button" data-testid="substituir" class="btn g" [disabled]="!podeSubstituir()" [attr.title]="podeSubstituir() ? null : motivoDoSubstituir" (click)="substituir.emit()"><ng-icon name="lucideReplace" class="i" aria-hidden="true" />Substituir</button>
@@ -95,10 +95,10 @@ const PULAVEIS = ['nao-iniciado', 'executando', 'aguardando-aprovacao', 'bloquea
           <button type="button" data-testid="usar-atalho" class="btn g" [disabled]="!podeAtalho()" [attr.title]="podeAtalho() ? null : motivoDoAtalho" (click)="usarAtalho.emit()"><ng-icon name="lucideFastForward" class="i" aria-hidden="true" />Usar o Atalho</button>
         }
         @if (mostraRollback()) {
-          <button type="button" data-testid="rollback-fluxo" class="btn d" [disabled]="!podeReverter()" [attr.title]="podeReverter() ? null : motivoDoRollback()" (click)="reverter.emit()"><ng-icon name="lucideUndo2" class="i" aria-hidden="true" />Rollback</button>
+          <button type="button" data-testid="rollback-fluxo" class="btn d" [disabled]="!podeReverter()" [attr.title]="podeReverter() ? null : motivoDoRollback()" (click)="reverter.emit()"><ng-icon name="lucideUndo2" class="i" aria-hidden="true" />Rollback {{ objeto() }}@if (alvoDaVolta(); as alvo) { para {{ alvo }} }</button>
         }
         @if (mostraReexecutarRollback()) {
-          <button type="button" data-testid="reexecutar-rollback" class="btn d" [disabled]="semPapelParaReverter()" [attr.title]="semPapelParaReverter() ? motivoDoRollback() : null" (click)="reexecutarRollback.emit()"><ng-icon name="lucideRotateCcw" class="i" aria-hidden="true" />Reexecutar rollback</button>
+          <button type="button" data-testid="reexecutar-rollback" class="btn d" [disabled]="semPapelParaReverter()" [attr.title]="semPapelParaReverter() ? motivoDoRollback() : null" (click)="reexecutarRollback.emit()"><ng-icon name="lucideRotateCcw" class="i" aria-hidden="true" />Reexecutar o rollback {{ objeto() }}</button>
         }
       </div>
     }
@@ -113,6 +113,14 @@ export class FluxoFaixaComponent {
   /** Quem tem a vez, no cartão do "você está aqui". */
   readonly vez = input<string | null>(null);
   protected readonly ehFront = computed(() => /front|web/i.test(this.fluxo().projeto.nome));
+  /** O objeto no nome da ação: nunca um "Cancelar" ou "Rollback" solto. */
+  protected readonly objeto = computed(() => (this.ehFront() ? 'do front' : 'da API'));
+  protected readonly alvoDaVolta = computed(() => {
+    const alvo = this.fluxo().alvoDoRollback;
+    return alvo ? (alvo.versao ?? alvo.sha.slice(0, 7)) : null;
+  });
+  /** Etapa do painel em que as ações estão; o Rollback é da produção. */
+  readonly painelDe = input<string | null>(null);
   protected readonly versao = computed(() => this.fluxo().versao?.numero ?? this.fluxo().versao?.prevista ?? null);
   protected readonly temAcoes = computed(() => this.temAcaoDaReversao() || this.mostraSubstituir() || this.mostraAtalho());
   protected readonly progresso = computed(() => {
@@ -155,8 +163,10 @@ export class FluxoFaixaComponent {
   private readonly prd = computed(() => this.fluxo().etapas.find((e) => e.etapa === 'prd')?.estado);
   private readonly comRollback = computed(() => (this.reversaoHabilitada() ? (this.fluxo().rollback ?? null) : null));
   private readonly vivo = computed(() => this.reversaoHabilitada() && !this.cancelado() && !this.comRollback() && !this.superado());
-  protected readonly mostraCancelar = computed(() => this.vivo());
-  protected readonly mostraRollback = computed(() => this.vivo() && (this.prd() === 'concluido' || this.prd() === 'falhou'));
+  /** Com a produção concluída não há o que cancelar; sem o papel, o botão fica desativado dizendo quem pode. */
+  protected readonly mostraCancelar = computed(() => this.vivo() && (this.prd() !== 'concluido' || this.podeCancelar() || this.motivos()?.['cancelar'] === 'acesso.papel-insuficiente'));
+  protected readonly mostraRollback = computed(() => this.vivo() && this.naProducao() && (this.prd() === 'concluido' || this.prd() === 'falhou'));
+  private readonly naProducao = computed(() => !['qa', 'hml'].includes(this.painelDe() ?? ''));
   protected readonly mostraReexecutarRollback = computed(() => this.comRollback()?.estado === 'falhou');
   protected readonly temAcaoDaReversao = computed(() => this.mostraCancelar() || this.mostraRollback() || this.mostraReexecutarRollback());
   protected readonly podeCancelar = computed(() => !!this.fluxo().permissoes?.podeCancelar);

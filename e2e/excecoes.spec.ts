@@ -76,6 +76,7 @@ async function comExcecoes(page: Page, { excecoes = semente(), falhaNaLista = fa
     const q = url.searchParams;
     const doEscopo = () =>
       excecoes
+        .filter((e) => e.estado !== 'excluida')
         .filter((e) => !q.get('aplicacaoId') || e.aplicacaoId === q.get('aplicacaoId'))
         .filter((e) => !q.get('busca') || `${e.achadoTitulo} ${e.achadoRegraId}`.toLowerCase().includes(q.get('busca')!.toLowerCase()));
 
@@ -90,7 +91,7 @@ async function comExcecoes(page: Page, { excecoes = semente(), falhaNaLista = fa
       const alvo = excecoes.find((e) => e.id === id);
       if (!alvo) return json(rota, 404, erro('excecao.nao-encontrada'));
       const motivo = (corpo as { motivo?: string | null } | null)?.motivo ?? undefined;
-      const estado: Record<string, string> = { aprovar: 'ativa', reprovar: 'reprovada', revogar: 'revogada', cancelar: 'cancelada' };
+      const estado: Record<string, string> = { aprovar: 'ativa', reprovar: 'reprovada', revogar: 'revogada', cancelar: 'cancelada', excluir: 'excluida' };
       Object.assign(alvo, { estado: estado[acao], decididaPorNome: DEV.nome, decididaEm: AGORA.toISOString(), motivoDaDecisao: motivo });
       return json(rota, 200, alvo);
     }
@@ -310,5 +311,62 @@ test.describe('@E2b Exceções', () => {
     await expect(page.getByTestId('excecao')).toHaveCount(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     await semViolacoes(page);
+  });
+
+  test('cadeado: travada só lê; destravada seleciona e exclui várias com motivo; axe AA', { tag: '@E2b' }, async ({ page }) => {
+    const chamadas: NonNullable<Cenario['chamadas']> = [];
+    await comSessao(page, DEV);
+    await comExcecoes(page, { chamadas });
+    await page.goto('/excecoes');
+    await expect(page.getByTestId('excecao')).toHaveCount(5);
+    await expect(page.getByTestId('marcar')).toHaveCount(0);
+    await expect(page.getByTestId('barra-do-lote')).toHaveCount(0);
+
+    await page.getByTestId('cadeado').click();
+    await expect(page.getByTestId('cadeado')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('excluir-selecionadas')).toBeDisabled();
+    await page.getByTestId('marcar-todas').check();
+    await expect(page.getByTestId('barra-do-lote')).toContainText('5 selecionadas');
+    await semViolacoes(page);
+
+    await page.getByTestId('excluir-selecionadas').click();
+    await expect(page.getByTestId('lote-confirmar')).toBeDisabled();
+    await page.getByTestId('lote-motivo').fill('regra desligada na ferramenta');
+    await semViolacoes(page);
+    await page.getByTestId('lote-confirmar').click();
+    await expect(page.getByTestId('lote-resultado')).toHaveCount(5);
+    await page.getByTestId('lote-entendi').click();
+
+    await expect(page.getByTestId('aba').last()).toHaveText(/Todas\s*13/);
+    const envios = chamadas.filter((c) => c.metodo === 'POST');
+    expect(envios).toHaveLength(5);
+    expect(envios.every((c) => c.url.pathname.endsWith('/excluir'))).toBe(true);
+    expect(envios[0].corpo).toEqual({ motivo: 'regra desligada na ferramenta' });
+  });
+
+  test('Editar abre a gaveta lateral com Renovar ou Revogar; revogar vale para as ativas', { tag: '@E2b' }, async ({ page }) => {
+    const chamadas: NonNullable<Cenario['chamadas']> = [];
+    await comSessao(page, DEV);
+    await comExcecoes(page, { chamadas });
+    await page.goto('/excecoes?aba=ativas');
+    await page.getByTestId('cadeado').click();
+    await page.getByTestId('marcar-todas').check();
+    await page.getByTestId('editar-selecionadas').click();
+    await expect(page.getByTestId('lote-renovar')).toBeChecked();
+    await semViolacoes(page);
+    await page.getByTestId('lote-revogar').check();
+    await page.getByTestId('lote-motivo').fill('o problema foi corrigido');
+    await page.getByTestId('lote-confirmar').click();
+    await expect(page.getByTestId('lote-resultado').first()).toContainText('feito');
+    expect(chamadas.filter((c) => c.metodo === 'POST').every((c) => c.url.pathname.endsWith('/revogar'))).toBe(true);
+  });
+
+  test('sem poder decidir, as caixas ficam desativadas', { tag: '@E2b' }, async ({ page }) => {
+    await comSessao(page, DEV);
+    await comExcecoes(page, { permissoes: { podeDecidirExcecao: false } });
+    await page.goto('/excecoes');
+    await page.getByTestId('cadeado').click();
+    await expect(page.getByTestId('marcar').first()).toBeDisabled();
+    await expect(page.getByTestId('excluir-selecionadas')).toBeDisabled();
   });
 });

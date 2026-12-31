@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideChevronRight, lucideShield } from '@ng-icons/lucide';
 import { rotuloDaSeveridade } from '../../entregas/analises.apresentacao';
@@ -26,7 +26,7 @@ const VAZIO: Record<string, string> = {
   imports: [NgIcon, ExcecaoEstadoComponent],
   providers: [provideIcons({ lucideChevronRight, lucideShield })],
   template: `
-    <div class="lista">
+    <div class="lista" [class.aberta]="selecionavel()">
       @if (carregando() && !itens().length) {
         <p role="status" class="empty" style="margin:18px;border:0">Carregando as exceções…</p>
       } @else if (falhou()) {
@@ -41,12 +41,20 @@ const VAZIO: Record<string, string> = {
           <span>Exceções nascem de um achado, na tela da Entrega.</span>
         </div>
       } @else {
+        <div class="topo-da-lista">
+        @if (selecionavel()) {
+          <input type="checkbox" data-testid="marcar-todas" aria-label="Selecionar todas desta página" [checked]="todasMarcadas()" [disabled]="!marcaveis().length" (change)="marcarTodas($any($event.target).checked)" />
+        }
         <div class="cab" aria-hidden="true">
           <span></span><span>Achado</span><span>Aplicação</span><span>Severidade</span><span>Vale em</span><span>Validade</span><span title="Quem pediu">Pediu</span><span></span>
+        </div>
         </div>
         <ul [attr.aria-busy]="carregando()">
           @for (e of itens(); track e.id) {
             <li>
+              @if (selecionavel()) {
+                <input type="checkbox" data-testid="marcar" [attr.aria-label]="'Selecionar ' + e.achadoTitulo" [checked]="selecionadas().has(e.id)" [disabled]="!!bloqueio()(e)" [attr.title]="bloqueio()(e) || null" (change)="marcar.emit({ item: e, marcada: $any($event.target).checked })" />
+              }
               <button
                 type="button"
                 data-testid="excecao"
@@ -94,8 +102,20 @@ export class ExcecoesListaComponent {
   readonly hoje = input<Date>(new Date());
   /** Exceção que acabou de mudar (linha realçada). */
   readonly destaque = input<string | null>(null);
+  /** Lista destravada: caixa antes de cada linha. */
+  readonly selecionavel = input(false);
+  readonly selecionadas = input<ReadonlySet<string>>(new Set());
+  readonly bloqueio = input<(e: Excecao) => string>(() => '');
+  readonly marcar = output<{ item: Excecao; marcada: boolean }>();
   readonly abrir = output<string>();
   readonly tentarDeNovo = output<void>();
+
+  protected readonly marcaveis = computed(() => this.itens().filter((e) => !this.bloqueio()(e)));
+  protected readonly todasMarcadas = computed(() => this.marcaveis().length > 0 && this.marcaveis().every((e) => this.selecionadas().has(e.id)));
+
+  protected marcarTodas(marcada: boolean): void {
+    for (const item of this.marcaveis()) this.marcar.emit({ item, marcada });
+  }
 
   protected readonly ambientes = AMBIENTES;
   protected readonly rotuloSev = rotuloDaSeveridade;

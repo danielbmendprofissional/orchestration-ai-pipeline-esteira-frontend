@@ -87,15 +87,15 @@ test.describe('@E2 Painel da Etapa: Análises e Achados', () => {
     await page.locator('[data-etapa="hml"]').first().click();
 
     await expect(page.getByTestId('contador')).toHaveCount(4);
-    await expect(page.getByTestId('gate')).toContainText('Gate de segurança');
     await expect(page.getByTestId('gate')).toContainText('Bloqueou: 1 crítica · 1 alta');
     await semViolacoes(page);
 
     await page.getByRole('tab', { name: 'Análises' }).click();
-    await expect(page.getByTestId('coluna-artefato')).toContainText('SAST (Opengrep)');
-    await expect(page.getByTestId('coluna-artefato')).toContainText('US$ 0,31');
-    await expect(page.getByTestId('coluna-deploy')).toContainText('k8s-hml-a');
-    await expect(page.getByTestId('coluna-deploy')).toContainText('k8s-hml-b');
+    const tabela = page.getByRole('table', { name: 'Análises' });
+    await expect(tabela).toContainText('SAST (Opengrep)');
+    await expect(tabela).toContainText('US$ 0,31');
+    await expect(tabela).toContainText('k8s-hml-a');
+    await expect(tabela).toContainText('k8s-hml-b');
     await expect(page.getByRole('button', { name: /exceção|aprovar|atalho/i })).toHaveCount(0);
     await semViolacoes(page);
   });
@@ -104,7 +104,11 @@ test.describe('@E2 Painel da Etapa: Análises e Achados', () => {
     const chamadas = await preparar(page, { E1b: true, E2: true });
     await abrirHml(page);
     await page.getByRole('tab', { name: 'Análises' }).click();
-    await page.getByTestId('coluna-artefato').getByRole('button', { name: /Opengrep/ }).click();
+    await page.getByRole('button', { name: 'Ver os achados de SAST (Opengrep)' }).click();
+    const dialogo = page.locator('hlm-dialog-content');
+    await expect(dialogo).toBeVisible();
+    await dialogo.evaluate((d) => Promise.all(d.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => null))));
+    const tamanho = await dialogo.boundingBox();
 
     await expect(page.getByTestId('achado')).toHaveCount(2);
     await expect(page.getByTestId('achado').first()).toContainText('<script>window.__xss=1</script>');
@@ -120,6 +124,8 @@ test.describe('@E2 Painel da Etapa: Análises e Achados', () => {
     await page.getByRole('button', { name: 'Alta', exact: true }).click();
     await expect(page.getByTestId('achado')).toHaveCount(1);
     await expect(page.getByRole('button', { name: 'Alta', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    // o diálogo tem tamanho fixo: filtrar não muda a caixa
+    expect(await dialogo.boundingBox()).toEqual(tamanho);
     expect(chamadas.achados).toEqual(['todas:1', 'todas:2', 'alta:1']);
     await semViolacoes(page);
   });
@@ -141,7 +147,7 @@ test.describe('@E2 Painel da Etapa: Análises e Achados', () => {
 
     resposta = { status: 200, json: ANALISES };
     await page.getByTestId('tentar-de-novo').click();
-    await expect(page.getByTestId('coluna-artefato')).toContainText('SAST (Opengrep)');
+    await expect(page.getByRole('table', { name: 'Análises' })).toContainText('SAST (Opengrep)');
   });
 
   test('entrega.atualizada recarrega as Análises sem a pessoa apertar nada', { tag: '@E2' }, async ({ page }) => {

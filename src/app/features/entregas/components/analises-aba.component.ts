@@ -1,26 +1,26 @@
-import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { BrnDialogState } from '@spartan-ng/brain/dialog';
+import { HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideArrowLeft, lucideBot, lucideBox, lucideBug, lucideChevronRight, lucideCode, lucideFlaskConical, lucideKeyRound, lucideServer, lucideShield, lucideShieldCheck, lucideTriangleAlert } from '@ng-icons/lucide';
+import { lucideBot, lucideBox, lucideBug, lucideCode, lucideFlaskConical, lucideKeyRound, lucideServer, lucideShield, lucideShieldCheck, lucideTriangleAlert, lucideEye, lucideX } from '@ng-icons/lucide';
 import { SEVERIDADES, classeDaSeveridade, custoEmDolar, fonteDaAnalise, resumoDaContagem, rotuloDaSeveridade, rotuloDoVeredito } from '../analises.apresentacao';
 import type { Achado, AnaliseDaEtapa, EstadoDasAnalises, PedidoDoAchado, SeveridadeDoAchado } from '../analises.tipos';
 import { CLASSES_DO_TOM } from '../entregas.apresentacao';
+import { PaginacaoComponent } from '../../../shared/ui/paginacao/paginacao.component';
 
 const BOTAO = 'btn g sm';
 
 /**
- * Aba Análises do painel da Etapa (E2): "Do Artefato" e "Do Deploy" (por Destino), e a lista paginada de Achados de uma
- * Análise. Burro: só `input()`/`output()`. Título, descrição, regra e arquivo de Achado são texto de terceiro e entram
- * só por interpolação (nunca innerHTML), com quebra de cadeia longa.
+ * Aba Análises do painel da Etapa (E2): uma tabela fixa com as Análises do Artefato e de cada Destino; o olhinho abre os Achados
+ * num diálogo de tamanho fixo. Burro: só `input()`/`output()`. Título, descrição, regra e arquivo de Achado são texto de terceiro
+ * e entram só por interpolação (nunca innerHTML).
  */
-import { PaginacaoComponent } from '../../../shared/ui/paginacao/paginacao.component';
-
 @Component({
   selector: 'est-analises-aba',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIcon, NgTemplateOutlet, RouterLink, PaginacaoComponent],
-  providers: [provideIcons({ lucideArrowLeft, lucideBot, lucideBox, lucideBug, lucideChevronRight, lucideCode, lucideFlaskConical, lucideKeyRound, lucideServer, lucideShield, lucideShieldCheck, lucideTriangleAlert })],
+  imports: [NgIcon, RouterLink, PaginacaoComponent, HlmDialogImports],
+  providers: [provideIcons({ lucideBot, lucideBox, lucideBug, lucideCode, lucideFlaskConical, lucideKeyRound, lucideServer, lucideShield, lucideShieldCheck, lucideTriangleAlert, lucideEye, lucideX })],
   template: `
     @let e = estado();
     @if (e.erro) {
@@ -32,13 +32,37 @@ import { PaginacaoComponent } from '../../../shared/ui/paginacao/paginacao.compo
       <p data-testid="carregando" role="status" class="mt-4 text-sm text-fg-muted">Carregando as Análises…</p>
     } @else if (e.vazio) {
       <p data-testid="vazio" class="mt-4 text-sm text-fg-muted">Nenhuma Análise recebida ainda.</p>
-    } @else if (e.analiseAberta) {
-      <div class="mt-4">
-        <button type="button" data-testid="voltar-analises" class="inline-flex items-center gap-1.5 text-2xs text-brand-fg underline underline-offset-4 hover:text-fg focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-fg" (click)="fecharAchados.emit()">
-          <ng-icon name="lucideArrowLeft" size="14" aria-hidden="true" />Voltar às Análises
-        </button>
+    } @else {
+      <div class="tb">
+        <table aria-label="Análises">
+          <thead><tr><th scope="col">Análise</th><th scope="col">Onde rodou</th><th scope="col">Resultado</th><th scope="col">Veredito</th><th scope="col">Achados</th></tr></thead>
+          <tbody>
+            @for (l of linhas(); track l.a.id) {
+              <tr data-testid="analise" [class.aberta]="e.analiseAberta === l.a.id">
+                <td data-l="Análise"><span class="nome"><ng-icon [name]="fonte(l.a.fonte).icone" class="i" aria-hidden="true" />{{ fonte(l.a.fonte).nome }}</span>@if (l.a.herdadaDe) { <span data-testid="herdada" class="pill ml-2" title="A promoção não roda esta ferramenta: vale o que ela achou no QA, no mesmo commit.">do QA</span> }</td>
+                <td data-l="Onde rodou">{{ l.onde }}</td>
+                <td data-l="Resultado">{{ resumo(l.a) }}@if (l.a.tipo === 'agente' && l.a.custoUsd !== null) { · custo {{ custo(l.a.custoUsd) }} }</td>
+                <td data-l="Veredito"><span class="inline-flex shrink-0 rounded-full border px-2 py-0.5 text-2xs font-semibold" [class]="veredito(l.a).classe">{{ veredito(l.a).texto }}</span></td>
+                <td data-l="Achados">
+                  @if (l.a.fonte !== 'smoke') {
+                    <button type="button" data-testid="ver-achados" class="olho" [attr.aria-label]="'Ver os achados de ' + fonte(l.a.fonte).nome" [disabled]="!l.total" [attr.title]="l.total ? 'Ver os achados' : 'Nenhum achado'" (click)="abrirAchados.emit(l.a.id)"><ng-icon name="lucideEye" size="16" aria-hidden="true" /></button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
 
-        <div data-testid="filtro-severidade" role="group" aria-label="Filtrar Achados por severidade" class="mt-3 flex flex-wrap gap-2">
+    <hlm-dialog [state]="e.analiseAberta ? 'open' : 'closed'" (stateChanged)="aoMudarEstado($event)">
+      <hlm-dialog-content *hlmDialogPortal="let ctx" [showCloseButton]="false" class="achados-dlg border-line-strong bg-surface-1 shadow-popover">
+        <div class="cabeca">
+          <h2 hlmDialogTitle class="text-lg font-semibold text-fg">Achados de {{ fonteAberta() }}</h2>
+          <button type="button" data-testid="voltar-analises" class="x" aria-label="Fechar" (click)="fecharAchados.emit()"><ng-icon name="lucideX" class="i" aria-hidden="true" /></button>
+        </div>
+
+        <div data-testid="filtro-severidade" role="group" aria-label="Filtrar Achados por severidade" class="flex flex-wrap gap-2">
           <button type="button" [attr.aria-pressed]="!e.severidade" [class]="chip(!e.severidade)" (click)="filtrar.emit(undefined)">Todas</button>
           @for (s of severidades; track s.id) {
             <button type="button" [attr.aria-pressed]="e.severidade === s.id" [class]="chip(e.severidade === s.id)" (click)="filtrar.emit(s.id)">{{ s.rotulo }}</button>
@@ -46,98 +70,58 @@ import { PaginacaoComponent } from '../../../shared/ui/paginacao/paginacao.compo
         </div>
 
         @if (e.achadosErro) {
-          <div data-testid="achados-erro" role="alert" class="faixa bad mt-3">
+          <div data-testid="achados-erro" role="alert" class="faixa bad">
             <ng-icon name="lucideTriangleAlert" class="i" aria-hidden="true" /><div><b>Não foi possível carregar os Achados</b></div>
             <button type="button" data-testid="achados-tentar-de-novo" class="ml-auto" [class]="botao" (click)="tentarAchadosDeNovo.emit()">Tentar de novo</button>
           </div>
-        } @else if (e.achadosCarregando && !e.achados) {
-          <p data-testid="achados-carregando" role="status" class="mt-3 text-sm text-fg-muted">Carregando os Achados…</p>
-        } @else if (e.achados; as p) {
-          @if (p.itens.length === 0) {
-            <p data-testid="achados-vazio" class="mt-3 text-sm text-fg-muted">Nenhum Achado{{ e.severidade ? ' com essa severidade' : ' nesta Análise' }}.</p>
-          } @else {
-            <ul class="box mt-3 divide-y divide-line" [attr.aria-busy]="e.achadosCarregando">
-              @for (a of p.itens; track $index) {
-                <li data-testid="achado" class="min-w-0 p-3">
-                  <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                    <span class="text-2xs font-semibold uppercase tracking-wide" [class]="cor(a.severidade)">{{ rotulo(a.severidade) }}</span>
-                    <span class="min-w-0 break-words text-sm font-medium text-fg [overflow-wrap:anywhere]">{{ a.titulo }}</span>
-                  </div>
-                  @if (a.regraId || a.arquivo) {
-                    <p class="mt-1 flex flex-wrap gap-x-3 font-mono text-2xs text-fg-muted [overflow-wrap:anywhere]">
-                      @if (a.regraId) { <span>{{ a.regraId }}</span> }
-                      @if (a.arquivo) { <span>{{ a.arquivo }}{{ a.linha ? ':' + a.linha : '' }}</span> }
-                    </p>
-                  }
-                  @if (a.descricao) {
-                    <p class="mt-1 line-clamp-4 text-sm text-fg-2 [overflow-wrap:anywhere]">{{ a.descricao }}</p>
-                  }
-                  @if (a.coberto) {
-                    <p data-testid="coberto" class="mt-2 inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-2xs font-semibold text-ok-fg">
-                      <ng-icon name="lucideShieldCheck" size="14" aria-hidden="true" />Coberto por exceção
-                      @if (a.excecaoId) {
-                        <a [routerLink]="['/excecoes', a.excecaoId]" class="font-normal text-brand-fg underline underline-offset-4 hover:text-fg focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-fg">ver a exceção</a>
-                      }
-                    </p>
-                  } @else if (podePedirExcecao()) {
-                    <button type="button" data-testid="pedir-excecao" class="mt-2" [class]="botao" (click)="pedir(a)">Pedir exceção</button>
-                  }
-                </li>
-              }
-            </ul>
-            <est-paginacao
-              [pagina]="+p.pagina"
-              [totalPaginas]="+p.totalPaginas"
-              [total]="+p.total"
-              [tamanho]="+p.tamanho"
-              (irPara)="irParaPagina.emit($event)"
-              (mudarTamanho)="mudarTamanho.emit($event)"
-            />
-          }
         }
-      </div>
-    } @else {
-      <div class="cols mt-4">
-        <section data-testid="coluna-artefato" class="box" aria-labelledby="col-artefato">
-          <h3 id="col-artefato"><ng-icon name="lucideCode" class="i" aria-hidden="true" />Do Artefato <small>roda uma vez</small></h3>
-          @if (e.doArtefato.length) {
-            <ul>
-              @for (a of e.doArtefato; track a.id) {
-                <ng-container [ngTemplateOutlet]="linha" [ngTemplateOutletContext]="{ $implicit: a }" />
+        <!-- a tabela ocupa sempre o mesmo espaço: vazia, carregando ou cheia -->
+        <div class="tb rola" [class.vazia]="!e.achados?.itens?.length" [attr.aria-busy]="e.achadosCarregando">
+          <table aria-label="Achados">
+            <thead><tr><th scope="col">Severidade</th><th scope="col">Achado</th><th scope="col">Arquivo</th><th scope="col">Exceção</th></tr></thead>
+            <tbody>
+              @for (a of e.achados?.itens ?? []; track $index) {
+                <tr data-testid="achado">
+                  <td data-l="Severidade"><span class="text-2xs font-semibold uppercase tracking-wide" [class]="cor(a.severidade)">{{ rotulo(a.severidade) }}</span></td>
+                  <td data-l="Achado">
+                    <span class="font-medium text-fg">{{ a.titulo }}</span>
+                    @if (a.regraId) { <span class="mono nota">{{ a.regraId }}</span> }
+                    @if (a.descricao) { <span class="nota line-clamp-2" [attr.title]="a.descricao">{{ a.descricao }}</span> }
+                  </td>
+                  <td data-l="Arquivo"><span class="mono">{{ a.arquivo }}{{ a.arquivo && a.linha ? ':' + a.linha : '' }}</span></td>
+                  <td data-l="Exceção">
+                    @if (a.coberto) {
+                      <span data-testid="coberto" class="inline-flex flex-wrap items-center gap-2 text-2xs font-semibold text-ok-fg">
+                        <ng-icon name="lucideShieldCheck" size="14" aria-hidden="true" />Coberto
+                        @if (a.excecaoId) { <a [routerLink]="['/excecoes', a.excecaoId]" class="font-normal text-brand-fg underline underline-offset-4 hover:text-fg">ver a exceção</a> }
+                      </span>
+                    } @else if (podePedirExcecao()) {
+                      <button type="button" data-testid="pedir-excecao" [class]="botao" (click)="pedir(a)">Pedir exceção</button>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="4" [attr.data-testid]="e.achadosCarregando ? 'achados-carregando' : 'achados-vazio'">
+                    {{ e.achadosCarregando ? 'Carregando os Achados…' : 'Nenhum Achado' + (e.severidade ? ' com essa severidade' : ' nesta Análise') + '.' }}
+                  </td>
+                </tr>
               }
-            </ul>
-          } @else {
-            <p class="txt px-4 py-3">Sem Análises do Artefato.</p>
-          }
-        </section>
-        <section data-testid="coluna-deploy" class="box" aria-labelledby="col-deploy">
-          <h3 id="col-deploy"><ng-icon name="lucideServer" class="i" aria-hidden="true" />Do Deploy <small>por Destino</small></h3>
-          @for (d of e.doDeploy; track d.destino) {
-            <h4 class="destino">{{ d.destino || 'Sem Destino' }}</h4>
-            <ul>
-              @for (a of d.analises; track a.id) {
-                <ng-container [ngTemplateOutlet]="linha" [ngTemplateOutletContext]="{ $implicit: a }" />
-              }
-            </ul>
-          } @empty {
-            <p class="txt px-4 py-3">Sem Análises do Deploy.</p>
-          }
-        </section>
-      </div>
-    }
-
-    <ng-template #linha let-a>
-      <li data-testid="analise">
-        <button type="button" class="linha" (click)="abrirAchados.emit(a.id)">
-          <span class="rot shrink-0 whitespace-nowrap"><ng-icon [name]="fonte(a.fonte).icone" class="i" aria-hidden="true" />{{ fonte(a.fonte).nome }}@if (a.herdadaDe) { <span data-testid="herdada" class="pill ml-2" title="A promoção não roda esta ferramenta: vale o que ela achou no QA, no mesmo commit.">do QA</span> }</span>
-          <span class="val">
-            <span>{{ resumo(a) }}@if (a.tipo === 'agente' && a.custoUsd !== null) { · custo {{ custo(a.custoUsd) }} }</span>
-            <span class="inline-flex shrink-0 rounded-full border px-2 py-0.5 text-2xs font-semibold" [class]="veredito(a).classe">{{ veredito(a).texto }}</span>
-            <ng-icon name="lucideChevronRight" class="i" aria-hidden="true" />
-          </span>
-        </button>
-      </li>
-    </ng-template>
+            </tbody>
+          </table>
+        </div>
+        @if (e.achados; as p) {
+          <est-paginacao
+            [pagina]="+p.pagina"
+            [totalPaginas]="+p.totalPaginas"
+            [total]="+p.total"
+            [tamanho]="+p.tamanho"
+            (irPara)="irParaPagina.emit($event)"
+            (mudarTamanho)="mudarTamanho.emit($event)"
+          />
+        }
+      </hlm-dialog-content>
+    </hlm-dialog>
   `,
 })
 export class AnalisesAbaComponent {
@@ -159,6 +143,19 @@ export class AnalisesAbaComponent {
   protected readonly rotulo = rotuloDaSeveridade;
   protected readonly custo = custoEmDolar;
   protected readonly fonte = fonteDaAnalise;
+  /** Análises do Artefato e de cada Destino, na mesma tabela. */
+  protected readonly linhas = computed(() => {
+    const e = this.estado();
+    const todas = [...e.doArtefato.map((a) => ({ a, onde: 'Artefato' })), ...e.doDeploy.flatMap((d) => d.analises.map((a) => ({ a, onde: d.destino || 'Sem Destino' })))];
+    return todas.map((l) => ({ ...l, total: Object.values(l.a.contagem).reduce((soma: number, n) => soma + Number(n ?? 0), 0) }));
+  });
+  protected readonly fonteAberta = computed(() => {
+    const aberta = this.linhas().find((l) => l.a.id === this.estado().analiseAberta);
+    return aberta ? fonteDaAnalise(aberta.a.fonte).nome : '';
+  });
+  protected aoMudarEstado(estado: BrnDialogState): void {
+    if (estado === 'closed' && this.estado().analiseAberta) this.fecharAchados.emit();
+  }
   protected pedir(achado: Achado): void {
     const e = this.estado();
     const todas = [...e.doArtefato, ...e.doDeploy.flatMap((d) => d.analises)];

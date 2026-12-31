@@ -74,3 +74,48 @@ est-entrega-page .map .track{display:none}
 .en-gaveta .ruim{color:var(--bad-tx)}
 est-analises-aba .box h3 small{font-weight:400;color:var(--mu)}
 est-analises-aba .destino{font-family:var(--mono);font-size:12px;color:var(--tx2);padding:10px 16px 0}
+
+/* tabela das abas da Entrega e do diálogo de achados: cabeçalho e célula sempre alinhados à esquerda */
+.tb{border:1px solid var(--ln);border-radius:10px;overflow-x:auto}
+.tb table{width:100%;border-collapse:collapse;font-size:13px}
+.tb table :is(th,td){white-space:normal;border-bottom:0}
+.tb th{text-align:left;font-size:12px;font-weight:600;color:var(--mu);padding:9px 14px;background:var(--s2)}
+.tb td{padding:10px 14px;border-top:1px solid var(--ln);vertical-align:middle;text-align:left;overflow-wrap:anywhere}
+.tb tr.aberta{background:var(--blue-bg)}
+.tb .nome{display:inline-flex;align-items:center;gap:8px;font-weight:600}
+.tb .nota{display:block;font-size:12px;color:var(--mu);margin:2px 0 0;padding:0;border:0;border-radius:0;background:none}
+.tb .btn{white-space:nowrap}
+.tb.vazia td{text-align:center;color:var(--mu);height:100%}
+.tb .caixa{width:16px;height:16px;accent-color:var(--blue2)}
+.tb .caixa:disabled{opacity:.35;cursor:not-allowed}
+.tb .acoes-l{display:flex;gap:6px;flex-wrap:wrap}
+.olho{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:8px;border:1px solid var(--ln2);background:var(--s2);color:var(--tx2);cursor:pointer}
+.olho:hover{color:var(--tx);background:var(--s3)}
+.olho:disabled{opacity:.35;cursor:not-allowed}
+/* diálogo de achados: tamanho fixo; a tabela rola por dentro. Fora do @layer para vencer os utilitários do hlm */
+hlm-dialog-content.achados-dlg{display:flex;flex-direction:column;gap:14px;width:min(960px,calc(100vw - 24px));max-width:none;height:min(620px,calc(100dvh - 32px));overflow:hidden}
+.achados-dlg .cabeca{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.achados-dlg .rola{flex:1;min-height:0;overflow:auto}
+.achados-dlg .tb.vazia table{height:100%}
+.achados-dlg thead th{position:sticky;top:0}
+.achados-dlg>*:not(.rola){flex:none}
+.resumo-curto{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px 14px;margin-top:14px;font-size:13px}
+.resumo-curto dt{color:var(--mu)}
+.resumo-curto dd{overflow-wrap:anywhere}
+@media (max-width:760px){
+.tb thead{display:none}
+.tb tr{display:block;border-top:1px solid var(--ln);padding:6px 0}
+.tb td{display:flex;justify-content:space-between;gap:12px;border:0;padding:4px 12px;text-align:right}
+.tb td::before{content:attr(data-l);color:var(--mu);text-align:left}
+.tb.vazia td{display:block;text-align:center}
+.tb.vazia td::before{content:none}
+.resumo-curto{grid-template-columns:1fr}
+}
+/* cabeçalho do painel: os dois atalhos e o fechar na mesma linha */
+est-entrega-page .ph-dir{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-left:auto}
+/* Fatias da Liberação dentro da tabela */
+.tb .cod,.tb .mono.uppercase{white-space:nowrap}
+.tb .links{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0;padding:0;list-style:none}
+.tb .links li{white-space:nowrap}
+.tb .proj,.tb .dir2{margin-right:10px;vertical-align:middle}
+.tb .dir2{display:inline-flex;align-items:center;gap:6px;color:var(--mu);font-size:12.5px}
