@@ -1,15 +1,16 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ViewEncapsulation, computed, inject, signal, viewChild } from '@angular/core';
 import { AuthService } from '../../../core/auth/auth.service';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideBox, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideFilePen, lucideGitCommitHorizontal, lucideLayoutGrid, lucidePlus, lucideServer, lucideSettings, lucideShield, lucideUsers } from '@ng-icons/lucide';
+import { lucideBookOpen, lucideBox, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideFilePen, lucideGitCommitHorizontal, lucideLayoutGrid, lucidePlus, lucideServer, lucideSettings, lucideShield, lucideUsers } from '@ng-icons/lucide';
 import { BrnTabsImports } from '@spartan-ng/brain/tabs';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AplicacaoGavetaComponent } from '../components/aplicacao-gaveta.component';
 import { AmbientesAbaComponent } from '../components/ambientes-aba.component';
+import { DocumentacaoAbaComponent } from '../components/documentacao-aba.component';
 import { PessoasAbaComponent } from '../components/pessoas-aba.component';
 import { PoliticaAbaComponent } from '../components/politica-aba.component';
 import { ProjetosAbaComponent, type NovoProjeto } from '../components/projetos-aba.component';
-import { AplicacoesService, type FormDestino } from '../aplicacoes.service';
+import { AplicacoesService, type FormDestino, type FormDocumentacao } from '../aplicacoes.service';
 import type { AlterarPoliticaRequest, ProjetoGitLabItem } from '../aplicacoes.tipos';
 import { FeatureFlagsService } from '../../../core/config/feature-flags.service';
 import { WorkspaceCampoComponent } from '../components/workspace-campo.component';
@@ -19,6 +20,7 @@ import { PrazoLimpezaCampoComponent } from '../components/prazo-limpeza-campo.co
 const ABAS = [
   { id: 'projetos', rotulo: 'Projetos', icone: 'lucideBox' },
   { id: 'ambientes', rotulo: 'Ambientes e destinos', icone: 'lucideServer' },
+  { id: 'documentacao', rotulo: 'Documentação', icone: 'lucideBookOpen' },
   { id: 'politica', rotulo: 'Política de segurança', icone: 'lucideShield' },
   { id: 'pessoas', rotulo: 'Pessoas e papéis', icone: 'lucideUsers' },
 ] as const;
@@ -28,8 +30,8 @@ const ABAS = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   styleUrl: '../../../../proto/aplicacoes.css',
-  providers: [provideIcons({ lucideBox, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideFilePen, lucideGitCommitHorizontal, lucideLayoutGrid, lucidePlus, lucideServer, lucideSettings, lucideShield, lucideUsers })],
-  imports: [RouterLink, NgIcon, BrnTabsImports, AplicacaoGavetaComponent, ProjetosAbaComponent, AmbientesAbaComponent, PoliticaAbaComponent, PessoasAbaComponent, WorkspaceCampoComponent, TetoCustoCampoComponent, PrazoLimpezaCampoComponent],
+  providers: [provideIcons({ lucideBookOpen, lucideBox, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideFilePen, lucideGitCommitHorizontal, lucideLayoutGrid, lucidePlus, lucideServer, lucideSettings, lucideShield, lucideUsers })],
+  imports: [RouterLink, NgIcon, BrnTabsImports, AplicacaoGavetaComponent, ProjetosAbaComponent, AmbientesAbaComponent, DocumentacaoAbaComponent, PoliticaAbaComponent, PessoasAbaComponent, WorkspaceCampoComponent, TetoCustoCampoComponent, PrazoLimpezaCampoComponent],
   template: `
     @if (dominio.naoEncontrada()) {
       <h1>Aplicação não encontrada</h1>
@@ -55,7 +57,7 @@ const ABAS = [
       <div [brnTabs]="aba()" (tabActivated)="aba.set($event)">
         <section class="panel">
           <div class="ph"><h2><span class="ib"><ng-icon class="i" name="lucideLayoutGrid" aria-hidden="true" /></span>Cadastro</h2></div>
-          <div brnTabsList class="tabs" aria-label="Seções da aplicação">
+          <div brnTabsList class="tabs cadastro" aria-label="Seções da aplicação">
             @for (t of abas(); track t.id) {
               <button type="button" class="tab" [brnTabsTrigger]="t.id" [class.on]="aba() === t.id">
                 <ng-icon class="i" [name]="t.icone" aria-hidden="true" />{{ t.rotulo }}
@@ -94,6 +96,17 @@ const ABAS = [
               [aplicacaoId]="a.id ?? ''"
               [auditoria]="flags.isEnabled('X1')"
               (remover)="dominio.removerDestino($event.projetoId, $event.ambiente, $event.destinoId)"
+            />
+          </div>
+
+          <div brnTabsContent="documentacao">
+            <est-documentacao-aba
+              [projetos]="a.projetos ?? []"
+              [podeEditar]="dominio.permissoes()?.podeEditar ?? false"
+              [salvar]="salvarDocumentacao"
+              [aplicacaoId]="a.id ?? ''"
+              [auditoria]="flags.isEnabled('X1')"
+              (remover)="dominio.removerDocumentacao($event.projetoId, $event.documentacaoId)"
             />
           </div>
 
@@ -150,6 +163,9 @@ const ABAS = [
         @if (aba() === 'projetos' && dominio.permissoes()?.podeEditar) {
           <button type="button" class="btn p" (click)="abaProjetos()?.abrir()"><ng-icon class="i" name="lucidePlus" aria-hidden="true" />Adicionar projetos</button>
         }
+        @if (aba() === 'documentacao' && dominio.permissoes()?.podeEditar) {
+          <button type="button" class="btn p" (click)="abaDocumentacao()?.abrirNova()"><ng-icon class="i" name="lucidePlus" aria-hidden="true" />Nova documentação</button>
+        }
         @if (aba() === 'politica' && dominio.permissoes()?.podeEditarPolitica) {
           @if (abaPolitica(); as pol) {
             <button type="button" class="btn g" [disabled]="!pol.sujo()" (click)="pol.descartar()">Descartar</button>
@@ -188,6 +204,7 @@ export class AplicacaoDetalhePage {
   protected readonly abas = computed(() => [...ABAS, ...(this.temConfiguracao() ? [{ id: 'cadastro', rotulo: 'Configuração', icone: 'lucideSettings' }] : [])]);
   protected readonly aba = signal<string>('projetos');
   protected readonly abaProjetos = viewChild(ProjetosAbaComponent);
+  protected readonly abaDocumentacao = viewChild(DocumentacaoAbaComponent);
   protected readonly abaPolitica = viewChild(PoliticaAbaComponent);
   protected readonly abaPessoas = viewChild(PessoasAbaComponent);
   protected readonly gavetaAberta = signal(false);
@@ -202,6 +219,9 @@ export class AplicacaoDetalhePage {
   protected readonly cadastrarProjetos = (itens: NovoProjeto[]) => this.dominio.cadastrarProjetos(this.dominio.detalhe()?.id ?? '', itens);
   protected readonly salvarDestino = (projetoId: string, ambiente: string, destinoId: string | null, form: FormDestino) =>
     this.dominio.salvarDestino(projetoId, ambiente, destinoId, form);
+
+  protected readonly salvarDocumentacao = (projetoId: string, documentacaoId: string | null, form: FormDocumentacao) =>
+    this.dominio.salvarDocumentacao(projetoId, documentacaoId, form);
 
   protected readonly alterarCadastro = (v: { nome: string; sigla: string; ativa: boolean }) =>
     this.dominio.alterar(this.idDaAplicacao(), { nome: v.nome, sigla: v.sigla, ativa: v.ativa });

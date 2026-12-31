@@ -10,6 +10,8 @@ import type {
   CriarAplicacaoRequest,
   Destino,
   DestinoRequest,
+  Documentacao,
+  DocumentacaoRequest,
   FiltroApi,
   GrupoGitLabConsultado,
   PapelResumo,
@@ -57,6 +59,11 @@ const novoProjeto = (id: string, caminho: string, stack: string): ProjetoResumo 
   ambientes: AMBIENTES.map((ambiente) => ({ id: `${id}-${ambiente}`, ambiente, habilitado: true, destinos: [] })),
 });
 
+function documentacaoDoPreview(projeto: ProjetoResumo, id: string, ambiente: string, pedido: DocumentacaoRequest): Documentacao {
+  const origem = pedido.origem ?? 'outro';
+  return { id, ambiente, origem, url: origem === 'padrao' ? (projeto.documentacaoPadrao?.[ambiente] ?? null) : pedido.endereco };
+}
+
 function acharProjeto(projetos: ProjetoResumo[], id: string): ProjetoResumo {
   const projeto = projetos.find((p) => p.id === id);
   if (!projeto) throw new Error('Projeto do preview não encontrado.');
@@ -87,7 +94,12 @@ const GRUPO: ProjetoGitLabItem[] = [
 export class AplicacoesApiService {
   private readonly dados: AplicacaoLista[] = APLICACOES.map((a) => ({ ...a }));
   private readonly projetos: ProjetoResumo[] = [
-    { ...novoProjeto('p-api', 'valuto/api', 'dotnet'), webhook: { estado: 'falhou', codigoErro: 'webhook.bot-nao-configurado', atualizadaEm: '2026-11-27T12:00:00Z' } },
+    {
+      ...novoProjeto('p-api', 'valuto/api', 'dotnet'),
+      documentacaoPadrao: Object.fromEntries(AMBIENTES.map((a) => [a, `https://valuto-${a === 'producao' ? 'production' : a}.localhost:8444/api/scalar/`])),
+      documentacoes: [{ id: 'doc-qa', ambiente: 'qa', origem: 'padrao', url: 'https://valuto-qa.localhost:8444/api/scalar/' }],
+      webhook: { estado: 'falhou', codigoErro: 'webhook.bot-nao-configurado', atualizadaEm: '2026-11-27T12:00:00Z' },
+    },
     { ...novoProjeto('p-web', 'valuto/web', 'angular'), webhook: { estado: 'registrado', atualizadaEm: '2026-11-27T12:00:00Z' } },
   ];
   private readonly politicas: Politica[] = POLITICAS_INICIAIS();
@@ -243,6 +255,27 @@ export class AplicacoesApiService {
     return Promise.resolve();
   }
 
+
+  criarDocumentacao(projetoId: string, pedido: DocumentacaoRequest): Promise<Documentacao> {
+    const projeto = acharProjeto(this.projetos, projetoId);
+    const documentacao = documentacaoDoPreview(projeto, `doc-${++this.contador}`, pedido.ambiente ?? '', pedido);
+    projeto.documentacoes = [...(projeto.documentacoes ?? []), documentacao];
+    return Promise.resolve({ ...documentacao });
+  }
+
+  alterarDocumentacao(projetoId: string, documentacaoId: string, pedido: DocumentacaoRequest): Promise<Documentacao> {
+    const projeto = acharProjeto(this.projetos, projetoId);
+    const atual = projeto.documentacoes?.find((d) => d.id === documentacaoId);
+    if (!atual) return Promise.reject(new Error('Documentação do preview não encontrada.'));
+    Object.assign(atual, documentacaoDoPreview(projeto, documentacaoId, atual.ambiente ?? '', pedido));
+    return Promise.resolve({ ...atual });
+  }
+
+  removerDocumentacao(projetoId: string, documentacaoId: string): Promise<void> {
+    const projeto = acharProjeto(this.projetos, projetoId);
+    projeto.documentacoes = (projeto.documentacoes ?? []).filter((d) => d.id !== documentacaoId);
+    return Promise.resolve();
+  }
 
   alterarPolitica(id: string, ambiente: string, pedido: AlterarPoliticaRequest): Promise<Politica> {
     void id;

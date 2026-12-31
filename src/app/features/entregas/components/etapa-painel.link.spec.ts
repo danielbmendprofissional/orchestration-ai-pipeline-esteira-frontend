@@ -28,3 +28,20 @@ describe('EtapaPainelComponent (link da aplicação)', () => {
     expect(link('javascript:alert(1)')).toBeNull();
   });
 });
+
+describe('EtapaPainelComponent (link da documentação)', () => {
+  const link = (linkDaDocumentacao?: string) => {
+    const etapa: EntregaEtapa = { etapa: 'qa', estado: 'concluido', codigoFalha: null, pulada: null, pipelineUrl: null, atualizadaEm: '2026-11-28T10:00:00Z', linkDaDocumentacao };
+    const fixture = TestBed.createComponent(EtapaPainelComponent);
+    fixture.componentRef.setInput('etapa', etapa);
+    fixture.componentRef.setInput('fluxo', fluxo);
+    fixture.detectChanges();
+    return (fixture.nativeElement as HTMLElement).querySelector('[data-testid="documentacao-link"]');
+  };
+
+  it('mostra o botão só quando a API mandou um endereço http', () => {
+    expect(link('https://valuto-qa.localhost:8444/api/scalar/')!.getAttribute('target')).toBe('_blank');
+    expect(link()).toBeNull();
+    expect(link('javascript:alert(1)')).toBeNull();
+  });
+});

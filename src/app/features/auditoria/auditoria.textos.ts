@@ -5,7 +5,7 @@ import type { ObjetoDoRegistro } from './auditoria.tipos';
  * verbos, nomes de campo e valores de enum. O que não está aqui aparece legível, nunca escondido.
  */
 const ENTIDADES: Record<string, string> = {
-  Aplicacao: 'Aplicação', Projeto: 'Projeto', AmbienteProjeto: 'Ambiente do Projeto', Destino: 'Destino', PoliticaSeveridade: 'Política de severidade',
+  Aplicacao: 'Aplicação', Projeto: 'Projeto', AmbienteProjeto: 'Ambiente do Projeto', Destino: 'Destino', Documentacao: 'Documentação', PoliticaSeveridade: 'Política de severidade',
   PapelAplicacao: 'Papel na Aplicação', AcaoBot: 'Tarefa do bot', Entrega: 'Entrega', EtapaFluxo: 'Etapa', Fluxo: 'Fluxo', PedidoDeHotfix: 'Pedido de hotfix',
   Fatia: 'Fatia', FatiaExcluida: 'Fatia excluída', LiberacaoDaFatia: 'Liberação da Fatia', DivergenciaDeFlag: 'Divergência de flag',
   NotaDeEntrega: 'Nota de entrega', Excecao: 'Exceção',

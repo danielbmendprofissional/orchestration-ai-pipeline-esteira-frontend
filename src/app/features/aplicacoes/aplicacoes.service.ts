@@ -10,6 +10,7 @@ import type {
   AplicacaoLista,
   ColunaOrdenavel,
   Destino,
+  Documentacao,
   FiltroApi,
   PapelResumo,
   PermissoesAplicacao,
@@ -57,7 +58,10 @@ const ERROS_DE_CAMPO: Record<string, { campo: CampoDoForm; mensagem: string }> =
 };
 
 /** A1b: recusas de Destino cujo texto é o da API (a regra de tamanho mora lá); o texto abaixo só vale sem mensagem. */
-const ERROS_COM_MENSAGEM_DA_API = new Set(['destino.configuracao-com-segredo', 'destino.configuracao-grande', 'destino.nome-grande']);
+const ERROS_COM_MENSAGEM_DA_API = new Set([
+  'destino.configuracao-com-segredo', 'destino.configuracao-grande', 'destino.nome-grande',
+  'documentacao.endereco-invalido', 'documentacao.duplicada', 'documentacao.sem-padrao', 'documentacao.padrao-so-api',
+]);
 
 /** Erros de negócio que não cabem num campo: a mensagem aparece junto da área que disparou a ação. */
 const ERROS_GERAIS: Record<string, string> = {
@@ -112,6 +116,12 @@ export type ResultadoGrupo =
   | { estado: 'encontrado' | 'ja-vinculado'; nome: string; caminho: string }
   | { estado: 'erro'; mensagem: string }
   | { estado: 'indisponivel' };
+
+export interface FormDocumentacao {
+  ambiente: string;
+  origem: 'padrao' | 'outro';
+  endereco: string | null;
+}
 
 export interface FormDestino {
   nome: string;
@@ -474,6 +484,33 @@ export class AplicacoesService {
     } catch {
       // o erro já virou toast no interceptor
     }
+  }
+
+  /** `documentacaoId` ausente cria; presente altera (o ambiente não muda). */
+  async salvarDocumentacao(projetoId: string, documentacaoId: string | null, form: FormDocumentacao): Promise<ResultadoComando> {
+    try {
+      const salva = documentacaoId
+        ? await this.api.alterarDocumentacao(projetoId, documentacaoId, form)
+        : await this.api.criarDocumentacao(projetoId, form);
+      this.trocarDocumentacoes(projetoId, (lista) => (documentacaoId ? lista.map((d) => (d.id === documentacaoId ? salva : d)) : [...lista, salva]));
+      return { ok: true };
+    } catch (erro) {
+      return resultadoDoErro(erro);
+    }
+  }
+
+  async removerDocumentacao(projetoId: string, documentacaoId: string): Promise<void> {
+    try {
+      await this.api.removerDocumentacao(projetoId, documentacaoId);
+      this.trocarDocumentacoes(projetoId, (lista) => lista.filter((d) => d.id !== documentacaoId));
+    } catch {
+      // o erro já virou toast no interceptor
+    }
+  }
+
+  private trocarDocumentacoes(projetoId: string, f: (lista: Documentacao[]) => Documentacao[]): void {
+    const projeto = this.detalhe$()?.projetos?.find((p) => p.id === projetoId);
+    if (projeto) this.trocarProjeto({ ...projeto, documentacoes: f(projeto.documentacoes ?? []) });
   }
 
   private async comandoDeProjeto(chamar: () => Promise<ProjetoResumo>): Promise<ResultadoComando> {

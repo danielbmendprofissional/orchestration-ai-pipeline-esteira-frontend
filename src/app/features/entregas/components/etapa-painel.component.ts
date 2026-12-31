@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideBan, lucideBug, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideExternalLink, lucideFlag, lucideLoaderCircle, lucideRocket, lucideRotateCcw, lucideShieldCheck, lucideTriangleAlert, lucideUserCheck, lucideX, lucideBot, lucideBox, lucideFastForward, lucideFilePlus, lucideFlaskConical, lucideLayers, lucideList, lucideMonitor } from '@ng-icons/lucide';
+import { lucideBan, lucideBug, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideExternalLink, lucideFlag, lucideLoaderCircle, lucideRocket, lucideRotateCcw, lucideShieldCheck, lucideTriangleAlert, lucideUserCheck, lucideX, lucideBot, lucideBox, lucideFastForward, lucideFilePlus, lucideFlaskConical, lucideLayers, lucideList, lucideMonitor, lucideBookOpen } from '@ng-icons/lucide';
 import { HlmTabsImports } from '@spartan-ng/helm/tabs';
 import { CARTOES_DE_SEVERIDADE, legendaDoCartao, cobertosPorSeveridade, textoDoGate, classeDaSeveridade, rotuloDaSeveridade } from '../analises.apresentacao';
 import type { EstadoDasAnalises, PedidoDoAchado, SeveridadeDoAchado } from '../analises.tipos';
@@ -24,7 +24,7 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
   selector: 'est-etapa-painel',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DatePipe, NgIcon, HlmTabsImports, EstadoPillComponent, AnalisesAbaComponent, PaginacaoComponent],
-  providers: [provideIcons({ lucideBug, lucideTriangleAlert, lucideBan, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideExternalLink, lucideFlag, lucideLoaderCircle, lucideRocket, lucideRotateCcw, lucideShieldCheck, lucideUserCheck, lucideX, lucideBot, lucideBox, lucideFastForward, lucideFilePlus, lucideFlaskConical, lucideLayers, lucideList, lucideMonitor })],
+  providers: [provideIcons({ lucideBug, lucideTriangleAlert, lucideBan, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideExternalLink, lucideFlag, lucideLoaderCircle, lucideRocket, lucideRotateCcw, lucideShieldCheck, lucideUserCheck, lucideX, lucideBot, lucideBox, lucideFastForward, lucideFilePlus, lucideFlaskConical, lucideLayers, lucideList, lucideMonitor, lucideBookOpen })],
   template: `
     <section class="panel" id="detalhe" [attr.aria-label]="'Etapa ' + nome()" data-testid="etapa-painel">
       <div class="ph">
@@ -34,6 +34,9 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
         <div class="ph-dir">
           @if (aplicacaoNoAr(); as url) {
             <a data-testid="aplicacao-link" [href]="url" target="_blank" rel="noopener noreferrer" class="btn g sm"><ng-icon name="lucideMonitor" class="i" aria-hidden="true" />Abrir a aplicação<span class="sr-only"> (abre em nova aba)</span></a>
+          }
+          @if (documentacao(); as url) {
+            <a data-testid="documentacao-link" [href]="url" target="_blank" rel="noopener noreferrer" class="btn g sm"><ng-icon name="lucideBookOpen" class="i" aria-hidden="true" />Abrir a documentação<span class="sr-only"> (abre em nova aba)</span></a>
           }
           @if (link(); as url) {
             <a data-testid="pipeline-link" [href]="url" target="_blank" rel="noopener noreferrer" class="btn g sm"><ng-icon name="lucideExternalLink" class="i" aria-hidden="true" />Abrir a pipeline<span class="sr-only"> (abre em nova aba)</span></a>
@@ -337,6 +340,7 @@ export class EtapaPainelComponent {
   protected readonly textoDoGate = textoDoGate;
   protected readonly nome = computed(() => nomeDaEtapa(this.etapa().etapa));
   protected readonly rotulo = computed(() => rotuloDaEtapa(this.etapa().estado));
+  protected readonly documentacao = computed(() => (urlSegura(this.etapa().linkDaDocumentacao ?? null) ? this.etapa().linkDaDocumentacao : null));
   protected readonly aplicacaoNoAr = computed(() => (urlSegura(this.etapa().linkDaAplicacao ?? null) ? this.etapa().linkDaAplicacao : null));
   protected readonly link = computed(() => (urlSegura(this.etapa().pipelineUrl) ? this.etapa().pipelineUrl : null));
   protected falha = falhaTraduzida;

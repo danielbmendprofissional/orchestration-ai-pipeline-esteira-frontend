@@ -70,18 +70,18 @@ describe('[A1] AplicacaoDetalhePage', () => {
     expect(raiz.textContent).toContain('Ativa');
   });
 
-  it('monta as 4 abas, com Projetos selecionada', async () => {
+  it('monta as 5 abas, com Projetos selecionada', async () => {
     await montar(true);
 
     const abas = Array.from(raiz.querySelectorAll('[role=tab]')).map((t) => t.textContent?.replace(/\d+/g, '').trim());
-    expect(abas).toEqual(['Projetos', 'Ambientes e destinos', 'Política de segurança', 'Pessoas e papéis']);
+    expect(abas).toEqual(['Projetos', 'Ambientes e destinos', 'Documentação', 'Política de segurança', 'Pessoas e papéis']);
     expect(raiz.querySelector('[role=tab][aria-selected=true]')?.textContent).toContain('Projetos');
   });
 
   it('nenhuma aba é mais "em construção": cada uma mostra o próprio conteúdo', async () => {
     await montar(true);
 
-    for (const nome of ['Projetos', 'Ambientes e destinos', 'Política de segurança', 'Pessoas e papéis']) {
+    for (const nome of ['Projetos', 'Ambientes e destinos', 'Documentação', 'Política de segurança', 'Pessoas e papéis']) {
       const aba = Array.from(raiz.querySelectorAll<HTMLElement>('[role=tab]')).find((x) => x.textContent?.includes(nome))!;
       aba.click();
       await estavel();

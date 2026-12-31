@@ -11,6 +11,8 @@ import type {
   CriarAplicacaoRequest,
   Destino,
   DestinoRequest,
+  Documentacao,
+  DocumentacaoRequest,
   FiltroApi,
   GrupoGitLabConsultado,
   PapelResumo,
@@ -121,6 +123,18 @@ export class AplicacoesApiService {
 
   async removerDestino(projetoId: string, ambiente: string, destinoId: string): Promise<void> {
     await firstValueFrom(this.http.delete<void>(`${PROJETOS}/${projetoId}/ambientes/${ambiente}/destinos/${destinoId}`));
+  }
+
+  criarDocumentacao(projetoId: string, pedido: DocumentacaoRequest): Promise<Documentacao> {
+    return firstValueFrom(this.http.post<Documentacao>(`${PROJETOS}/${projetoId}/documentacoes`, pedido));
+  }
+
+  alterarDocumentacao(projetoId: string, documentacaoId: string, pedido: DocumentacaoRequest): Promise<Documentacao> {
+    return firstValueFrom(this.http.put<Documentacao>(`${PROJETOS}/${projetoId}/documentacoes/${documentacaoId}`, pedido));
+  }
+
+  async removerDocumentacao(projetoId: string, documentacaoId: string): Promise<void> {
+    await firstValueFrom(this.http.delete<void>(`${PROJETOS}/${projetoId}/documentacoes/${documentacaoId}`));
   }
 
   alterarPolitica(id: string, ambiente: string, pedido: AlterarPoliticaRequest): Promise<Politica> {

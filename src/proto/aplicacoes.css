@@ -117,3 +117,5 @@ table.clic tr:focus-visible,.apl:focus-visible{outline:2px solid var(--blue-tx);
 .btn.g.esq{margin-right:auto}
 .filtrobar .campo{min-width:300px}
 }
+/* seis abas: cabem em 1280 px; em tela menor quebram a linha em vez de cortar */
+.tabs.cadastro{flex-wrap:wrap}.tabs.cadastro .tab{padding-left:8px;padding-right:8px}
