@@ -125,6 +125,10 @@ export class AplicacoesApiService {
     await firstValueFrom(this.http.delete<void>(`${PROJETOS}/${projetoId}/ambientes/${ambiente}/destinos/${destinoId}`));
   }
 
+  alterarScan(projetoId: string, scan: string): Promise<ProjetoResumo> {
+    return firstValueFrom(this.http.put<ProjetoResumo>(`${PROJETOS}/${projetoId}/scan`, { scan }));
+  }
+
   criarDocumentacao(projetoId: string, pedido: DocumentacaoRequest): Promise<Documentacao> {
     return firstValueFrom(this.http.post<Documentacao>(`${PROJETOS}/${projetoId}/documentacoes`, pedido));
   }

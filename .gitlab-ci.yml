@@ -18,5 +18,11 @@ variables:
   TEST_COMMAND: test:ci
   # Rota de saúde do nginx do template.
   HEALTH_PATH: /healthz
+  # Repositório da própria Esteira: a escolha do scan fica aqui, não na tela. Para um scan completo numa publicação,
+  # escolha no New pipeline. Completo e superficial diferem só no qa.
+  DAST_SCAN:
+    value: "superficial"
+    options: ["superficial", "completo", "desligado"]
+    description: "Scan DAST (ZAP): superficial só observa | completo ataca e grava dados no qa, até 15 min"
   # Repositório da própria Esteira: fora do esquema de Entrega, sem esteira-abrir.
   ESTEIRA_FALLBACK: "true"

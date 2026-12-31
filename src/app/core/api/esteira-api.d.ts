@@ -10173,6 +10173,7 @@ export interface components {
             caminho?: string;
             stack?: string;
             ativo?: boolean;
+            scan?: null | string;
             ambientes?: components["schemas"]["AmbienteProjetoDto"][];
             dependeDe?: string[];
             documentacoes?: components["schemas"]["DocumentacaoDto"][];

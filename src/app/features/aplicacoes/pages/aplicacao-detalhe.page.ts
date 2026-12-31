@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ViewEncapsulation, computed, inject, signal, viewChild } from '@angular/core';
 import { AuthService } from '../../../core/auth/auth.service';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideBookOpen, lucideBox, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideFilePen, lucideGitCommitHorizontal, lucideLayoutGrid, lucidePlus, lucideServer, lucideSettings, lucideShield, lucideUsers } from '@ng-icons/lucide';
+import { lucideBookOpen, lucideBox, lucideBug, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideFilePen, lucideGitCommitHorizontal, lucideLayoutGrid, lucidePlus, lucideServer, lucideSettings, lucideShield, lucideUsers } from '@ng-icons/lucide';
 import { BrnTabsImports } from '@spartan-ng/brain/tabs';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AplicacaoGavetaComponent } from '../components/aplicacao-gaveta.component';
 import { AmbientesAbaComponent } from '../components/ambientes-aba.component';
+import { DastAbaComponent } from '../components/dast-aba.component';
 import { DocumentacaoAbaComponent } from '../components/documentacao-aba.component';
 import { PessoasAbaComponent } from '../components/pessoas-aba.component';
 import { PoliticaAbaComponent } from '../components/politica-aba.component';
@@ -22,6 +23,7 @@ const ABAS = [
   { id: 'ambientes', rotulo: 'Ambientes e destinos', icone: 'lucideServer' },
   { id: 'documentacao', rotulo: 'Documentação', icone: 'lucideBookOpen' },
   { id: 'politica', rotulo: 'Política de segurança', icone: 'lucideShield' },
+  { id: 'dast', rotulo: 'DAST', icone: 'lucideBug' },
   { id: 'pessoas', rotulo: 'Pessoas e papéis', icone: 'lucideUsers' },
 ] as const;
 
@@ -30,8 +32,8 @@ const ABAS = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   styleUrl: '../../../../proto/aplicacoes.css',
-  providers: [provideIcons({ lucideBookOpen, lucideBox, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideFilePen, lucideGitCommitHorizontal, lucideLayoutGrid, lucidePlus, lucideServer, lucideSettings, lucideShield, lucideUsers })],
-  imports: [RouterLink, NgIcon, BrnTabsImports, AplicacaoGavetaComponent, ProjetosAbaComponent, AmbientesAbaComponent, DocumentacaoAbaComponent, PoliticaAbaComponent, PessoasAbaComponent, WorkspaceCampoComponent, TetoCustoCampoComponent, PrazoLimpezaCampoComponent],
+  providers: [provideIcons({ lucideBookOpen, lucideBox, lucideBug, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideFilePen, lucideGitCommitHorizontal, lucideLayoutGrid, lucidePlus, lucideServer, lucideSettings, lucideShield, lucideUsers })],
+  imports: [RouterLink, NgIcon, BrnTabsImports, AplicacaoGavetaComponent, ProjetosAbaComponent, AmbientesAbaComponent, DocumentacaoAbaComponent, PoliticaAbaComponent, DastAbaComponent, PessoasAbaComponent, WorkspaceCampoComponent, TetoCustoCampoComponent, PrazoLimpezaCampoComponent],
   template: `
     @if (dominio.naoEncontrada()) {
       <h1>Aplicação não encontrada</h1>
@@ -120,6 +122,16 @@ const ABAS = [
               [aplicacaoId]="a.id ?? ''"
               [auditoria]="flags.isEnabled('X1')"
               [excecoes]="flags.isEnabled('E2b')"
+            />
+          </div>
+
+          <div brnTabsContent="dast">
+            <est-dast-aba
+              [projetos]="a.projetos ?? []"
+              [podeEditar]="dominio.permissoes()?.podeEditarPolitica ?? false"
+              [salvar]="salvarScan"
+              [aplicacaoId]="a.id ?? ''"
+              [auditoria]="flags.isEnabled('X1')"
             />
           </div>
 
@@ -222,6 +234,8 @@ export class AplicacaoDetalhePage {
 
   protected readonly salvarDocumentacao = (projetoId: string, documentacaoId: string | null, form: FormDocumentacao) =>
     this.dominio.salvarDocumentacao(projetoId, documentacaoId, form);
+
+  protected readonly salvarScan = (projetoId: string, scan: string) => this.dominio.alterarScan(projetoId, scan);
 
   protected readonly alterarCadastro = (v: { nome: string; sigla: string; ativa: boolean }) =>
     this.dominio.alterar(this.idDaAplicacao(), { nome: v.nome, sigla: v.sigla, ativa: v.ativa });

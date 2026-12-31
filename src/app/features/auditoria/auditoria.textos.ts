@@ -5,7 +5,7 @@ import type { ObjetoDoRegistro } from './auditoria.tipos';
  * verbos, nomes de campo e valores de enum. O que não está aqui aparece legível, nunca escondido.
  */
 const ENTIDADES: Record<string, string> = {
-  Aplicacao: 'Aplicação', Projeto: 'Projeto', AmbienteProjeto: 'Ambiente do Projeto', Destino: 'Destino', Documentacao: 'Documentação', PoliticaSeveridade: 'Política de severidade',
+  Aplicacao: 'Aplicação', Projeto: 'Projeto', AmbienteProjeto: 'Ambiente do Projeto', Destino: 'Destino', Documentacao: 'Documentação', ScanDast: 'Scan DAST', PoliticaSeveridade: 'Política de severidade',
   PapelAplicacao: 'Papel na Aplicação', AcaoBot: 'Tarefa do bot', Entrega: 'Entrega', EtapaFluxo: 'Etapa', Fluxo: 'Fluxo', PedidoDeHotfix: 'Pedido de hotfix',
   Fatia: 'Fatia', FatiaExcluida: 'Fatia excluída', LiberacaoDaFatia: 'Liberação da Fatia', DivergenciaDeFlag: 'Divergência de flag',
   NotaDeEntrega: 'Nota de entrega', Excecao: 'Exceção',
@@ -79,6 +79,7 @@ const CAMPOS: Record<string, string> = {
   grupoGitLabId: 'Grupo do GitLab (ID)', habilitado: 'Habilitado', id: 'Identificador', issue: 'Issue', issueDeLimpeza: 'Issue de limpeza', media: 'Médias (máx. sem Exceção)',
   modo: 'Modo', motivo: 'Motivo', mrIid: 'MR', nome: 'Nome', nova: 'Nova Entrega', ordem: 'Ordem', ordenadaPor: 'Ordenada por', origem: 'Origem', papel: 'Papel',
   politicas: 'Política', prazoLimpezaDias: 'Prazo de limpeza (dias)', projeto: 'Projeto', projetoGitLabId: 'Projeto no GitLab (ID)', projetoId: 'Projeto',
+  scan: 'Scan no QA',
   real: 'Flag no ambiente', reexecucaoDe: 'Reexecução de', resolvida: 'Resolvida', resultado: 'Resultado', rotuloTentativa: 'Tentativa do rótulo',
   semFatias: 'Sem Fatias', semFlag: 'Sem flag', shaAlvo: 'SHA alvo', sigla: 'Sigla', situacao: 'Situação', stack: 'Stack', tentativa: 'Tentativa',
   tetoCustoAgentesUsd: 'Teto de custo dos agentes (USD)', tipo: 'Tipo', tipoDaMudanca: 'Tipo da mudança', usuario: 'Pessoa (identificador)', validaAte: 'Válida até',
@@ -130,6 +131,7 @@ const VALORES: Record<string, Record<string, string>> = {
   decisao: { liberado: 'Liberado', avisou: 'Avisou', bloqueado: 'Bloqueado' },
   modo: { avisa: 'Avisa', bloqueia: 'Bloqueia' },
   origem: { gerada: 'Gerada', editada: 'Editada', pedido: 'Pedido', lote: 'Em lote' },
+  scan: { completo: 'Completo', superficial: 'Superficial', desligado: 'Desligado' },
   stack: { dotnet: '.NET', angular: 'Angular', outro: 'Outra' },
   destino: { reverter: 'Reverter', absorver: 'Absorver' },
   escopo: { unico: 'Só este Fluxo', 'entrega-inteira': 'A Entrega inteira', desvincular: 'Desvinculando o outro Fluxo' },

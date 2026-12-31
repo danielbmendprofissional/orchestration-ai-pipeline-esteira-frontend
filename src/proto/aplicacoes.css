@@ -119,3 +119,6 @@ table.clic tr:focus-visible,.apl:focus-visible{outline:2px solid var(--blue-tx);
 }
 /* seis abas: cabem em 1280 px; em tela menor quebram a linha em vez de cortar */
 .tabs.cadastro{flex-wrap:wrap}.tabs.cadastro .tab{padding-left:8px;padding-right:8px}
+.modos{display:flex;flex-direction:column;gap:8px}.modo{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--ln2);border-radius:10px;padding:12px 14px;cursor:pointer}
+.modo.on{border-color:var(--blue2);background:var(--blue-bg)}.modo small{display:block;color:var(--tx2);margin-top:3px}.modo input{accent-color:var(--blue2);margin-top:3px}
+.obs-scan{display:flex;gap:8px;align-items:flex-start;margin:12px 0 0;color:var(--tx2);font-size:13px}

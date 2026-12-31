@@ -486,6 +486,10 @@ export class AplicacoesService {
     }
   }
 
+  alterarScan(projetoId: string, scan: string): Promise<ResultadoComando> {
+    return this.comandoDeProjeto(() => this.api.alterarScan(projetoId, scan));
+  }
+
   /** `documentacaoId` ausente cria; presente altera (o ambiente não muda). */
   async salvarDocumentacao(projetoId: string, documentacaoId: string | null, form: FormDocumentacao): Promise<ResultadoComando> {
     try {

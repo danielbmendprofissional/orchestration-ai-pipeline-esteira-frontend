@@ -54,6 +54,7 @@ const novoProjeto = (id: string, caminho: string, stack: string): ProjetoResumo 
   nome: caminho.split('/').pop(),
   caminho,
   stack,
+  scan: 'superficial',
   ativo: true,
   dependeDe: [],
   ambientes: AMBIENTES.map((ambiente) => ({ id: `${id}-${ambiente}`, ambiente, habilitado: true, destinos: [] })),
@@ -255,6 +256,12 @@ export class AplicacoesApiService {
     return Promise.resolve();
   }
 
+
+  alterarScan(projetoId: string, scan: string): Promise<ProjetoResumo> {
+    const projeto = acharProjeto(this.projetos, projetoId);
+    projeto.scan = scan;
+    return Promise.resolve({ ...projeto });
+  }
 
   criarDocumentacao(projetoId: string, pedido: DocumentacaoRequest): Promise<Documentacao> {
     const projeto = acharProjeto(this.projetos, projetoId);
