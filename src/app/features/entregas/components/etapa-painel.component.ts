@@ -42,6 +42,9 @@ import type { Ordem } from '../../../shared/ui/ordenar/ordenar';
             <a data-testid="documentacao-link" [href]="url" target="_blank" rel="noopener noreferrer" class="btn g sm"><ng-icon name="lucideBookOpen" class="i" aria-hidden="true" />Abrir a documentação<span class="sr-only"> (abre em nova aba)</span></a>
           }
           @if (link(); as url) {
+            @if (etapa().estado === 'falhou' || etapa().estado === 'executando') {
+              <button type="button" data-testid="ver-execucao" class="btn g sm" (click)="verExecucao.emit()">{{ etapa().estado === 'falhou' ? 'Ver o erro' : 'Acompanhar' }}</button>
+            }
             <a data-testid="pipeline-link" [href]="url" target="_blank" rel="noopener noreferrer" class="btn g sm"><ng-icon name="lucideExternalLink" class="i" aria-hidden="true" />Abrir a pipeline<span class="sr-only"> (abre em nova aba)</span></a>
           }
           <button type="button" aria-label="Fechar painel da Etapa" class="x" (click)="fechar.emit()"><ng-icon name="lucideX" class="i" aria-hidden="true" /></button>
@@ -268,6 +271,7 @@ export class EtapaPainelComponent {
   readonly confirmar = output<string | null>();
   readonly abrirReprovar = output<void>();
   readonly abrirReexecutar = output<void>();
+  readonly verExecucao = output<void>();
   readonly pedirExcecao = output<PedidoDoAchado>();
   readonly aceitarTodos = output<void>();
   readonly fechar = output<void>();

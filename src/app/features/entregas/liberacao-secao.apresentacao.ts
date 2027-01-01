@@ -40,7 +40,7 @@ export interface FatiaDaLiberacao {
   podeReaplicar: boolean;
   podeReexecutar: boolean;
   /** Pipeline que ligou (ou está ligando) o flag em produção, por Projeto. */
-  pipelines: { projeto: string; url: string }[];
+  pipelines: { projeto: string; url: string; fluxoId: string; estado: string; semRegistro: boolean }[];
   /** O que aconteceu com o flag que foi desligado em produção, por Projeto; a pipeline acima é a execução. */
   desligamentos: { projeto: string; emAndamento: boolean }[];
 }
@@ -85,8 +85,9 @@ export function fatiasDaLiberacao(entrega: Entrega): FatiaDaLiberacao[] {
         podeReaplicar: daFatia.some((f) => !!f.permissoes?.podeReaplicar),
         podeReexecutar: daFatia.some((f) => !!f.permissoes?.podeReexecutarLiberacao),
         pipelines: daFatia.flatMap((f) => {
-          const url = f.flagsDeProducao?.find((x) => x.fatia === fatia.codigo)?.pipelineUrl;
-          return url && urlSegura(url) ? [{ projeto: f.projeto.nome, url }] : [];
+          const flag = f.flagsDeProducao?.find((x) => x.fatia === fatia.codigo);
+          const url = flag?.pipelineUrl;
+          return flag && url && urlSegura(url) ? [{ projeto: f.projeto.nome, url, fluxoId: f.id, estado: flag.estado, semRegistro: !!flag.resultadoNaoRegistrado }] : [];
         }),
         desligamentos: daFatia.flatMap((f) => {
           const flag = f.flagsDeProducao?.find((x) => x.fatia === fatia.codigo);

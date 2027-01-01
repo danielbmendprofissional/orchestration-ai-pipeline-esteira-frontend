@@ -9593,6 +9593,17 @@ export interface components {
             estado: string;
             divergente: boolean;
             pipelineUrl?: string;
+            resultadoNaoRegistrado?: boolean;
+        };
+        ExecucaoDto: {
+            soORegistroFalhou: boolean;
+            podeRegistrarDeNovo: boolean;
+            passos: components["schemas"]["PassoDaExecucaoDto"][];
+        };
+        PassoDaExecucaoDto: {
+            nome: string;
+            estado: string;
+            erros: string[];
         };
         FlagDoProjetoDto: {
             /** Format: uuid */

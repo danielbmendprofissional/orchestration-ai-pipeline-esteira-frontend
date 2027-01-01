@@ -121,6 +121,10 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
                 </p>
               }
               @for (p of f.pipelines; track p.url) {
+                @if (p.semRegistro) {
+                  <p data-testid="sem-registro" class="aviso-etapa" style="margin:0"><ng-icon name="lucideTriangleAlert" class="i" aria-hidden="true" /><span>{{ p.projeto }}: a Fatia foi publicada, mas o resultado não foi registrado na Esteira.</span></p>
+                }
+                <button type="button" data-testid="ver-execucao" class="btn g sm" (click)="verExecucao.emit({ codigo: f.codigo, fluxoId: p.fluxoId, projeto: p.projeto, url: p.url, podeReexecutar: f.liberacao?.estado === 'falha-ao-liberar' && f.podeReexecutar })">{{ p.estado === 'falhou' || p.semRegistro ? 'Ver o erro' : 'Ver a execução' }} ({{ p.projeto }})</button>
                 <a data-testid="liberacao-pipeline" class="lnk" [href]="p.url" target="_blank" rel="noopener noreferrer">Pipeline de {{ p.projeto }} ↗<span class="sr-only"> (abre em outra aba)</span></a>
               }
               @if (f.flagComProblema) {
@@ -225,6 +229,7 @@ export class LiberacaoSecaoComponent {
   readonly excluir = output<void>();
   /** Pedem a ação sobre a Fatia (a page abre a gaveta de Desligar e chama o serviço com `entrega.aplicacao.id`). */
   readonly desligar = output<string>();
+  readonly verExecucao = output<{ codigo: string; fluxoId: string; projeto: string; url: string; podeReexecutar: boolean }>();
   /** Reexecutar já confirmado na própria seção. */
   readonly reexecutar = output<string>();
   /** Reaplicar já confirmado na própria seção. */

@@ -23,6 +23,8 @@ import { SubstituirGavetaComponent } from '../components/substituir-gaveta.compo
 import { CancelarGavetaComponent, type PedidoDeCancelamento } from '../components/cancelar-gaveta.component';
 import { RollbackGavetaComponent, type AlvoDeProjeto, type PedidoDeRollback } from '../components/rollback-gaveta.component';
 import { ReversaoDaEntregaService } from '../reversao-da-entrega.service';
+import type { EntregaEtapa, EntregaFluxo } from '../entregas.tipos';
+import { ExecucaoGavetaComponent, type ExecucaoAberta } from '../components/execucao-gaveta.component';
 import { ReexecutarGavetaComponent } from '../components/reexecutar-gaveta.component';
 import { OrquestracaoDaEntregaService } from '../orquestracao-da-entrega.service';
 import { ExcecoesDaEntregaService } from '../excecoes-da-entrega.service';
@@ -54,7 +56,7 @@ const INTERVALO_DA_ESPERA_MS = 3000;
   // As regras do protótipo desta tela são globais (`.map`, `.fs`…), prefixadas por `est-entrega-page`; carregam com a rota.
   encapsulation: ViewEncapsulation.None,
   styleUrl: '../../../../proto/entrega.css',
-  imports: [DatePipe, NgIcon, RouterLink, EstadoPillComponent, FluxoFaixaComponent, RollbackExecucaoComponent, EtapaPainelComponent, EntregaTempoRealDevComponent, PedirExcecaoGavetaComponent, ExcecaoLoteDialogComponent, ReprovarEtapaGavetaComponent, AtalhoGavetaComponent, SubstituirGavetaComponent, ReexecutarGavetaComponent, NotasDeEntregaComponent, LiberacaoSecaoComponent, ExcluirGavetaComponent, LiberarGavetaComponent, DesligarDialogoComponent, LiberacaoAcompanhamentoComponent, CancelarGavetaComponent, RollbackGavetaComponent, ExcecaoGavetaComponent],
+  imports: [DatePipe, NgIcon, RouterLink, EstadoPillComponent, FluxoFaixaComponent, RollbackExecucaoComponent, EtapaPainelComponent, EntregaTempoRealDevComponent, PedirExcecaoGavetaComponent, ExcecaoLoteDialogComponent, ReprovarEtapaGavetaComponent, AtalhoGavetaComponent, SubstituirGavetaComponent, ExecucaoGavetaComponent, ReexecutarGavetaComponent, NotasDeEntregaComponent, LiberacaoSecaoComponent, ExcluirGavetaComponent, LiberarGavetaComponent, DesligarDialogoComponent, LiberacaoAcompanhamentoComponent, CancelarGavetaComponent, RollbackGavetaComponent, ExcecaoGavetaComponent],
   providers: [provideIcons({ lucideBan, lucideBriefcase, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleX, lucideClock, lucideExternalLink, lucideFilePlus, lucideGitBranch, lucideHistory, lucideLayoutGrid, lucideList, lucideLoader, lucideLock, lucideTag, lucideTriangleAlert, lucideUndo2, lucideX })],
   template: `
     <section data-testid="entrega-page">
@@ -209,6 +211,7 @@ const INTERVALO_DA_ESPERA_MS = 3000;
               [reexecutando]="orquestracao.enviando()"
               [erroDaReexecucao]="alvoDaReexecucao() || fluxoASubstituir() ? null : orquestracao.erro()"
               (abrirReexecutar)="abrirReexecutar(p.fluxo.id, p.etapa.etapa)"
+              (verExecucao)="verExecucaoDaEtapa(e.id, p.fluxo, p.etapa)"
               [erroDaDecisao]="aprovacoes.reprovarAberto() || aprovacoes.atalhoAberto() ? null : aprovacoes.erro()"
               (aprovar)="aprovacoes.aprovar(e.id, p.fluxo.id, p.etapa.etapa, $event)"
               (confirmar)="aprovacoes.confirmar(e.id, p.fluxo.id, $event)"
@@ -268,6 +271,7 @@ const INTERVALO_DA_ESPERA_MS = 3000;
             (excluir)="abrirExcluir()"
             (reexecutar)="liberacao.limparErro(); liberacao.reexecutar(e.id, $event)"
             (reaplicar)="liberacao.limparErro(); liberacao.reaplicar(e.aplicacao.id, $event)"
+            (verExecucao)="verExecucaoDaFatia(e.id, $event)"
           />
           } @else {
             <section class="panel" data-testid="liberacao-fechada" aria-labelledby="t-liberacao-fechada">
@@ -387,6 +391,7 @@ const INTERVALO_DA_ESPERA_MS = 3000;
           />
         }
         @if (orquestracao.habilitado()) {
+          <est-execucao-gaveta [aberta]="execucaoAberta()" (fechar)="execucaoAberta.set(null)" (reexecutar)="reexecutarDaExecucao($event)" />
           <est-reexecutar-gaveta
             [aberta]="!!alvoDaReexecucao()"
             [etapa]="alvoDaReexecucao()?.etapa ?? null"
@@ -937,6 +942,35 @@ export class EntregaPage implements OnDestroy {
 
   /** Etapa que falhou cuja confirmação de Reexecutar está aberta. */
   protected readonly alvoDaReexecucao = signal<{ fluxoId: string; etapa: string } | null>(null);
+
+  protected readonly execucaoAberta = signal<ExecucaoAberta | null>(null);
+
+  protected verExecucaoDaEtapa(entregaId: string, fluxo: EntregaFluxo, etapa: EntregaEtapa): void {
+    this.execucaoAberta.set({
+      entregaId, fluxoId: fluxo.id, etapa: etapa.etapa,
+      titulo: `${nomeDaEtapa(etapa.etapa)} de ${fluxo.projeto.nome}`, subtitulo: 'O que a pipeline desta Etapa fez.',
+      pipelineUrl: urlSegura(etapa.pipelineUrl) ? etapa.pipelineUrl : null,
+      podeReexecutar: etapa.estado === 'falhou' && this.orquestracao.habilitado() && !!fluxo.permissoes?.podeReexecutar && etapa.podeReexecutar !== false,
+    });
+  }
+
+  protected verExecucaoDaFatia(entregaId: string, f: { codigo: string; fluxoId: string; projeto: string; url: string; podeReexecutar: boolean }): void {
+    this.execucaoAberta.set({
+      entregaId, fluxoId: f.fluxoId, fatia: f.codigo,
+      titulo: `Flag da Fatia ${f.codigo} em ${f.projeto}`, subtitulo: 'O que a pipeline em produção fez.',
+      pipelineUrl: f.url, podeReexecutar: f.podeReexecutar,
+    });
+  }
+
+  protected reexecutarDaExecucao(alvo: ExecucaoAberta): void {
+    this.execucaoAberta.set(null);
+    if (alvo.fatia) {
+      this.liberacao.limparErro();
+      void this.liberacao.reexecutar(alvo.entregaId, alvo.fatia);
+    } else if (alvo.etapa) {
+      this.abrirReexecutar(alvo.fluxoId, alvo.etapa);
+    }
+  }
 
   protected abrirReexecutar(fluxoId: string, etapa: string): void {
     this.orquestracao.limparErro();
