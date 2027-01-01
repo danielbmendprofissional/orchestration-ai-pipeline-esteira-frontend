@@ -80,6 +80,14 @@ export function estadoDaEtapaNaTela(fluxo: FluxoQueInicia, nome: string): string
 
 export const rotuloDaEtapa = (estado: string): RotuloDeEstado => ETAPA[estado] ?? DESCONHECIDO(estado);
 export const rotuloDaEntrega = (estado: string): RotuloDeEstado => ENTREGA[estado] ?? DESCONHECIDO(estado);
+/** Entrega concluída com o flag de uma Fatia em execução: o que está acontecendo vale mais que "Concluída". */
+const FLAG_EM_EXECUCAO: Record<string, RotuloDeEstado> = {
+  ligando: { texto: 'Ligando flag', icone: 'lucideLoader', tom: 'azul', gira: true },
+  desligando: { texto: 'Desligando flag', icone: 'lucideLoader', tom: 'azul', gira: true },
+  falha: { texto: 'Falha no flag', icone: 'lucideCircleX', tom: 'vermelho' },
+};
+export const rotuloDoFlagEmExecucao = (flag: string | null | undefined): RotuloDeEstado | null => (flag ? (FLAG_EM_EXECUCAO[flag] ?? null) : null);
+
 /** Estado do Fluxo na faixa; só o `em-rollback` (E6) tem rótulo próprio, os demais já aparecem pelas Etapas e pelos selos da E4c. */
 export const rotuloDoFluxo = (estado: string): RotuloDeEstado => (estado === 'em-rollback' ? ENTREGA['em-rollback'] : DESCONHECIDO(estado));
 

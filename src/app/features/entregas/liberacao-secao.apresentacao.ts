@@ -118,6 +118,15 @@ export function flagsEmAplicacao(entrega: Pick<Entrega, 'fluxos'>): { fatia: str
     (f.flagsDeProducao ?? []).filter((x) => x.estado === 'aplicando').map((x) => ({ fatia: x.fatia, projeto: f.projeto.nome, ligando: x.ligado })));
 }
 
+/** O que a Entrega concluída ainda executa nos flags; `null` = nada. */
+export function flagDaEntrega(entrega: Pick<Entrega, 'fluxos'>): 'falha' | 'ligando' | 'desligando' | null {
+  const flags = vivos(entrega).flatMap((f) => f.flagsDeProducao ?? []);
+  const liberacoes = vivos(entrega).flatMap((f) => f.fatias.map((x) => x.liberacao?.estado));
+  if (flags.some((x) => x.estado === 'falhou') || liberacoes.includes('falha-ao-liberar')) return 'falha';
+  if (flags.some((x) => x.estado === 'aplicando' && x.ligado) || liberacoes.includes('liberando')) return 'ligando';
+  return flags.some((x) => x.estado === 'aplicando') ? 'desligando' : null;
+}
+
 /** Endereços de produção publicados, para o "Abrir a aplicação": o do front; sem front, os que houver. */
 export function enderecosDaProducao(entrega: Pick<Entrega, 'fluxos'>): { projeto: string; url: string }[] {
   const todos = vivos(entrega).flatMap((f) => {

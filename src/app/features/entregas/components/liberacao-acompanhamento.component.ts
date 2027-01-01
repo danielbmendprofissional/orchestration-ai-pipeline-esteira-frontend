@@ -49,7 +49,9 @@ function esperaDe(f: FlagEmAcompanhamento, todos: readonly FlagEmAcompanhamento[
                   <td data-l="Ações">
                     <span class="acoes-l">
                       <a class="btn g sm" data-testid="abrir-fatia" routerLink="/fatias" [queryParams]="{ aplicacao: aplicacaoId(), fatia: l.fatia }" [attr.aria-label]="'Abrir Fatia ' + l.fatia + ' no Painel de Fatias'">Abrir Fatia</a>
-                      @if (l.ligado && desligaveis().includes(l.fatia)) {
+                      @if (l.estado === 'aplicando') {
+                        <button type="button" data-testid="desligar-flag" class="btn d sm" disabled title="Aguarde a pipeline terminar." [attr.aria-label]="'Desligar o flag da Fatia ' + l.fatia">Desligar o flag</button>
+                      } @else if (l.ligado && desligaveis().includes(l.fatia)) {
                         <button type="button" data-testid="desligar-flag" class="btn d sm" [attr.aria-label]="'Desligar o flag da Fatia ' + l.fatia" (click)="desligar.emit(l.fatia)">Desligar o flag</button>
                       }
                     </span>

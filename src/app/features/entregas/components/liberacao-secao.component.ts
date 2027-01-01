@@ -8,7 +8,7 @@ import { HlmTabsImports } from '@spartan-ng/helm/tabs';
 import type { RotuloDeEstado, TomDoEstado } from '../entregas.apresentacao';
 import {
   MOTIVO_DA_FATIA_EM_DOIS_FLUXOS, MOTIVO_DE_DESLIGAR_DESATIVADO, MOTIVO_DE_REAPLICAR_DESATIVADO, MOTIVO_DE_REEXECUTAR_DESATIVADO,
-  MOTIVO_DO_LIBERAR_DESATIVADO, fatiasDaLiberacao, motivoDeNaoExcluir, podeLiberar, podemFicarParaDepois, rotuloDaLiberacao,
+  MOTIVO_DO_LIBERAR_DESATIVADO, fatiasDaLiberacao, flagDaEntrega, motivoDeNaoExcluir, podeLiberar, podemFicarParaDepois, rotuloDaLiberacao,
   type FatiaDaLiberacao, type ParteDaFatia, enderecosDaProducao
 } from '../liberacao-secao.apresentacao';
 import type { Entrega } from '../entregas.tipos';
@@ -46,7 +46,7 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
         @for (e of enderecos(); track e.url) {
           <a data-testid="liberacao-abrir-aplicacao" class="btn g sm" [href]="e.url" target="_blank" rel="noopener noreferrer">Abrir a aplicação{{ enderecos().length > 1 ? ' (' + e.projeto + ')' : '' }} ↗<span class="sr-only"> (abre em outra aba)</span></a>
         }
-        @if (concluida()) {
+        @if (concluida() && !flagEmExecucao()) {
           <span data-testid="liberacao-concluida" class="pill ok"><ng-icon name="lucideCircleCheck" class="i" aria-hidden="true" />Concluída</span>
         }
       </div>
@@ -97,12 +97,14 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
               }
               @if (f.situacao !== 'sem-flag' && f.liberacao; as l) {
                 @let r = rotuloDaFatia(f);
+                <span class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5">
                 <span data-testid="estado-liberacao" class="pill" [class]="pill(r.tom)">
                   <ng-icon [name]="r.icone" class="i" aria-hidden="true" [class.motion-safe:animate-spin]="r.gira" />{{ r.texto }}
                 </span>
                 @if (l.decididaPor && !f.desligada) {
-                  <span data-testid="liberacao-decidida" class="txt">por {{ l.decididaPor }}@if (l.autoaprovacao) { · <strong class="text-run-fg">autoaprovação</strong> }</span>
+                  <span data-testid="liberacao-decidida" class="txt whitespace-nowrap">por {{ l.decididaPor }}@if (l.autoaprovacao) { · <strong class="text-run-fg">autoaprovação</strong> }</span>
                 }
+                </span>
               }
             </td>
             <td data-l="Flags por Ambiente">
@@ -117,12 +119,12 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
               </ul>
               @for (d of f.desligamentos; track d.projeto) {
                 <p data-testid="desligamento" role="status" class="txt" style="margin:0">
-                  @if (d.emAndamento) { <ng-icon name="lucideLoader" class="i motion-safe:animate-spin" aria-hidden="true" /> Desligando em produção ({{ d.projeto }}). A pipeline abaixo mostra a execução. }
+                  @if (d.emAndamento) { <ng-icon name="lucideLoader" class="i motion-safe:animate-spin" aria-hidden="true" /> Desligando em {{ d.projeto }}… }
                   @else { Desligada em produção ({{ d.projeto }}). }
                 </p>
               }
               @for (p of f.ligando; track p) {
-                <p data-testid="ligando" role="status" class="txt" style="margin:0"><ng-icon name="lucideLoader" class="i motion-safe:animate-spin" aria-hidden="true" /> Ligando em produção ({{ p }}). A pipeline abaixo mostra a execução.</p>
+                <p data-testid="ligando" role="status" class="txt" style="margin:0"><ng-icon name="lucideLoader" class="i motion-safe:animate-spin" aria-hidden="true" /> Ligando em {{ p }}…</p>
               }
               @for (p of f.pipelines; track p.url) {
                 @if (p.semRegistro) {
@@ -141,9 +143,9 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
             <td data-l="Ações">
               @if (f.situacao !== 'sem-flag') {
               @if (f.liberacao || f.flagComProblema) {
-                <div class="acoes-l">
-                  @if (f.podeLigar && (f.desligada || f.liberacao?.estado === 'liberada-em-parte')) {
-                    <button type="button" data-testid="ligar-fatia" class="btn p sm" [disabled]="enviando()" (click)="ligar.emit(f.codigo)"><ng-icon name="lucidePower" class="i" aria-hidden="true" />{{ f.desligamentos.length ? 'Ligar de novo' : 'Ligar' }}</button>
+                <div class="acoes-l whitespace-nowrap">
+                  @if (mostraLigar(f)) {
+                    <button type="button" data-testid="ligar-fatia" class="btn p sm" [disabled]="enviando() || emExecucao(f)" (click)="ligar.emit(f.codigo)"><ng-icon name="lucidePower" class="i" aria-hidden="true" />Ligar o flag</button>
                   }
                   @if (f.liberacao?.estado === 'falha-ao-liberar') {
                     <button type="button" data-testid="reexecutar-fatia" class="btn g sm" [disabled]="enviando() || !f.podeReexecutar" [attr.title]="f.podeReexecutar ? null : motivoReexecutar" [attr.aria-describedby]="f.podeReexecutar ? null : 'motivo-reexecutar-' + f.codigo" (click)="pedir('reexecutar', f.codigo)"><ng-icon name="lucideRotateCcw" class="i" aria-hidden="true" />Reexecutar</button>
@@ -153,9 +155,9 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
                     <button type="button" data-testid="reaplicar-fatia" class="btn g sm" [disabled]="enviando() || !f.podeReaplicar" [attr.title]="f.podeReaplicar ? null : motivoReaplicar" [attr.aria-describedby]="f.podeReaplicar ? null : 'motivo-reaplicar-' + f.codigo" (click)="pedir('reaplicar', f.codigo)"><ng-icon name="lucideRotateCcw" class="i" aria-hidden="true" />Reaplicar</button>
                     @if (!f.podeReaplicar) { <span [id]="'motivo-reaplicar-' + f.codigo" class="sr-only">{{ motivoReaplicar }}</span> }
                   }
-                  @if (f.liberacao?.estado === 'liberada' || f.liberacao?.estado === 'liberada-em-parte' || f.liberacao?.estado === 'falha-ao-liberar') {
-                    <button type="button" data-testid="desligar-fatia" class="btn d sm" [disabled]="enviando() || !f.podeDesligar" [attr.title]="f.podeDesligar ? null : motivoDesligar" [attr.aria-describedby]="f.podeDesligar ? null : 'motivo-desligar-' + f.codigo" (click)="desligar.emit(f.codigo)"><ng-icon name="lucidePower" class="i" aria-hidden="true" />Desligar o flag</button>
-                    @if (!f.podeDesligar) { <span [id]="'motivo-desligar-' + f.codigo" class="sr-only">{{ motivoDesligar }}</span> }
+                  @if (mostraDesligar(f)) {
+                    <button type="button" data-testid="desligar-fatia" class="btn d sm" [disabled]="enviando() || emExecucao(f) || !f.podeDesligar" [attr.title]="motivoDeNaoDesligar(f)" [attr.aria-describedby]="motivoDeNaoDesligar(f) ? 'motivo-desligar-' + f.codigo : null" (click)="desligar.emit(f.codigo)"><ng-icon name="lucidePower" class="i" aria-hidden="true" />Desligar o flag</button>
+                    @if (motivoDeNaoDesligar(f); as motivo) { <span [id]="'motivo-desligar-' + f.codigo" class="sr-only">{{ motivo }}</span> }
                   }
                 </div>
               }
@@ -248,7 +250,6 @@ export class LiberacaoSecaoComponent {
 
   protected readonly aba = signal('fatias');
   protected readonly motivoDesativado = MOTIVO_DO_LIBERAR_DESATIVADO;
-  protected readonly motivoDesligar = MOTIVO_DE_DESLIGAR_DESATIVADO;
   protected readonly motivoReaplicar = MOTIVO_DE_REAPLICAR_DESATIVADO;
   protected readonly motivoReexecutar = MOTIVO_DE_REEXECUTAR_DESATIVADO;
   protected readonly motivoExcluir = computed(() => motivoDeNaoExcluir(this.entrega()));
@@ -261,6 +262,16 @@ export class LiberacaoSecaoComponent {
   /** Confirmação simples de Reexecutar/Reaplicar, na própria Fatia. */
   protected readonly confirmando = signal<{ acao: 'reexecutar' | 'reaplicar'; codigo: string } | null>(null);
   protected readonly motivoDoisFluxos = MOTIVO_DA_FATIA_EM_DOIS_FLUXOS;
+
+  private readonly desligando = (f: FatiaDaLiberacao) => f.desligamentos.some((d) => d.emAndamento);
+  /** Uma pipeline está ligando ou desligando: o botão da ação continua no lugar, inativo, até ela terminar. */
+  protected readonly emExecucao = (f: FatiaDaLiberacao) => f.liberacao?.estado === 'liberando' || f.ligando.length > 0 || this.desligando(f);
+  protected readonly mostraLigar = (f: FatiaDaLiberacao) =>
+    f.liberacao?.estado === 'liberando' || (!this.desligando(f) && f.podeLigar && (f.desligada || f.liberacao?.estado === 'liberada-em-parte'));
+  protected readonly mostraDesligar = (f: FatiaDaLiberacao) =>
+    this.desligando(f) || ['liberada', 'liberada-em-parte', 'falha-ao-liberar'].includes(f.liberacao?.estado ?? '');
+  protected readonly motivoDeNaoDesligar = (f: FatiaDaLiberacao) =>
+    this.emExecucao(f) ? 'Aguarde a pipeline terminar.' : f.podeDesligar ? null : MOTIVO_DE_DESLIGAR_DESATIVADO;
 
   protected readonly podeEscolher = (f: FatiaDaLiberacao) => podemFicarParaDepois(f.partes).length > 0;
 
@@ -281,6 +292,7 @@ export class LiberacaoSecaoComponent {
   protected readonly temMarcaveis = computed(() => this.fatias().some((f) => f.situacao === 'marcavel'));
   protected readonly pode = computed(() => podeLiberar(this.entrega()));
   protected readonly aguardando = computed(() => this.entrega().estado === 'publicada-aguardando-liberacao');
+  protected readonly flagEmExecucao = computed(() => flagDaEntrega(this.entrega()));
   protected readonly concluida = computed(() => this.entrega().estado === 'concluida');
   protected readonly notasVisiveis = computed(() => {
     const fluxos = this.entrega().fluxos.filter((f) => f.estado !== 'superado');

@@ -9364,6 +9364,7 @@ export interface components {
             fatias: string[];
             fluxos: components["schemas"]["FluxoNaListaDto"][];
             tipo?: string;
+            flag?: string | null;
         };
         Erro: {
             code: string;

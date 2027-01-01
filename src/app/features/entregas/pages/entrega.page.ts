@@ -11,7 +11,7 @@ import { EstadoPillComponent } from '../components/estado-pill.component';
 import { EtapaPainelComponent } from '../components/etapa-painel.component';
 import { FluxoFaixaComponent } from '../components/fluxo-faixa.component';
 import { RollbackExecucaoComponent } from '../components/rollback-execucao.component';
-import { CODIGO_SEM_VERSAO_ANTERIOR, MOTIVO_DO_CANCELAR_DESATIVADO, MOTIVO_DO_DESVINCULAR_DESATIVADO, MOTIVO_DO_ROLLBACK_DESATIVADO, MOTIVO_DO_VOLTAR_DESATIVADO, TEXTO_DA_ENTREGA_SUPERADA, estadoDaEntregaNaTela, motivoDoBotao, rotuloDaEntrega, rotuloDaEtapa, rotuloDaVez, rotuloDoTempoReal, falhaTraduzida, nomeDaEtapa, focoDoMapa, urlSegura, etapasVisiveis } from '../entregas.apresentacao';
+import { CODIGO_SEM_VERSAO_ANTERIOR, MOTIVO_DO_CANCELAR_DESATIVADO, MOTIVO_DO_DESVINCULAR_DESATIVADO, MOTIVO_DO_ROLLBACK_DESATIVADO, MOTIVO_DO_VOLTAR_DESATIVADO, TEXTO_DA_ENTREGA_SUPERADA, estadoDaEntregaNaTela, motivoDoBotao, rotuloDaEntrega, rotuloDoFlagEmExecucao, rotuloDaEtapa, rotuloDaVez, rotuloDoTempoReal, falhaTraduzida, nomeDaEtapa, focoDoMapa, urlSegura, etapasVisiveis } from '../entregas.apresentacao';
 import { AnalisesService } from '../analises.service';
 import type { EstadoDasAnalises } from '../analises.tipos';
 import { EntregasService } from '../entregas.service';
@@ -43,7 +43,7 @@ import { ExcluirGavetaComponent, type PedidoDeExcluir } from '../components/excl
 import { fatiasExcluiveis } from '../liberacao-secao.apresentacao';
 import { DesligarDialogoComponent, type PedidoDeDesligar, type ProjetoLigado } from '../../../shared/ui/desligar/desligar-dialogo.component';
 import { LiberacaoAcompanhamentoComponent, type FlagEmAcompanhamento } from '../components/liberacao-acompanhamento.component';
-import { fatiasDaLiberacao, flagsEmAplicacao, seraAutoaprovacaoDaLiberacao } from '../liberacao-secao.apresentacao';
+import { fatiasDaLiberacao, flagDaEntrega, flagsEmAplicacao, seraAutoaprovacaoDaLiberacao } from '../liberacao-secao.apresentacao';
 import { NotasApiService } from '../notas-api.service';
 import type { VisaoDasNotas } from '../notas.tipos';
 import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-excecao-gaveta.component';
@@ -117,7 +117,7 @@ const INTERVALO_DA_ESPERA_MS = 3000;
           @for (x of aplicando(); track x.fatia + x.projeto) {
             <div class="faixa run" role="status" data-testid="aplicando-flag"><ng-icon name="lucideLoader" class="i spin" aria-hidden="true" /><div><strong>{{ x.ligando ? 'Ligando' : 'Desligando' }} {{ x.fatia }} em produção ({{ x.projeto }})</strong><p>Uma pipeline está aplicando o flag. A tela atualiza sozinha.</p><button type="button" class="btn g sm" data-testid="ver-na-liberacao" (click)="verLiberacao()">Ver na Liberação</button></div></div>
           }
-          @if (aguardandoGitLab()) {
+          @if (aguardandoGitLab() && !aplicando().length) {
             <div class="faixa cinza" role="status" data-testid="aguardando-gitlab"><ng-icon name="lucideLoader" class="i spin" aria-hidden="true" /><div><p>Aguardando o GitLab. A tela atualiza sozinha.</p></div></div>
           }
           @if (orquestracao.habilitado() && e.estado === 'superada') {
@@ -493,7 +493,8 @@ export class EntregaPage implements OnDestroy {
 
   protected readonly rotulo = computed(() => {
     const e = this.entregas.entrega();
-    return rotuloDaEntrega(e ? estadoDaEntregaNaTela(e, this.reversao.habilitado()) : '');
+    const estado = e ? estadoDaEntregaNaTela(e, this.reversao.habilitado()) : '';
+    return (e && estado === 'concluida' ? rotuloDoFlagEmExecucao(flagDaEntrega(e)) : null) ?? rotuloDaEntrega(estado);
   });
   protected readonly textoDaSuperada = TEXTO_DA_ENTREGA_SUPERADA;
 
@@ -593,10 +594,12 @@ export class EntregaPage implements OnDestroy {
     if (!this.aguardandoGitLab() && !this.aplicando().length) return;
     const consulta = setInterval(() => void this.entregas.acompanharEspera(), INTERVALO_DA_ESPERA_MS);
     // A bolinha global fica do clique até a etapa mudar, não só enquanto há chamada no ar (as consultas daqui são silenciosas).
-    untracked(() => this.carregando.comecar());
+    // Com flag em execução ela não aparece: o aviso do topo e a Liberação já mostram, e ela taparia a tela.
+    const comBolinha = !this.aplicando().length;
+    if (comBolinha) untracked(() => this.carregando.comecar());
     aoLimpar(() => {
       clearInterval(consulta);
-      this.carregando.terminar();
+      if (comBolinha) this.carregando.terminar();
     });
   });
 

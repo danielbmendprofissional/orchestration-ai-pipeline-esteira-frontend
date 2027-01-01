@@ -46,7 +46,7 @@ describe('[E7c] LiberacaoSecaoComponent: estado da Liberação e do flag', () =>
     fx.componentInstance.ligar.subscribe((c) => ligar.push(c));
     expect(q(el, 'estado-liberacao')!.textContent).toContain('Desligada');
     expect(q(el, 'liberacao-decidida')).toBeNull();
-    expect(q(el, 'ligar-fatia')!.textContent).toContain('Ligar de novo');
+    expect(q(el, 'ligar-fatia')!.textContent).toContain('Ligar o flag');
     q<HTMLButtonElement>(el, 'ligar-fatia')!.click();
     expect(ligar).toEqual(['E7']);
   });
@@ -56,6 +56,18 @@ describe('[E7c] LiberacaoSecaoComponent: estado da Liberação e do flag', () =>
       flagsDeProducao: [flagPrd({ ligado: false, estado: 'aplicando' })] } as Partial<EntregaFluxo>), 'concluida'));
     expect(q(el, 'estado-liberacao')!.textContent).toContain('Desligando');
     expect(q(el, 'ligar-fatia')).toBeNull();
+    expect(q<HTMLButtonElement>(el, 'desligar-fatia')!.disabled).toBe(true);
+  });
+
+  it('ligando: o botão continua no lugar, inativo; quando termina, vira "Desligar o flag"', () => {
+    const ligando = montar(entrega(fluxo([fatia('E7', lib('liberando'))], { flagsDeProducao: [flagPrd({ estado: 'aplicando' })] } as Partial<EntregaFluxo>), 'concluida')).el;
+    expect(q<HTMLButtonElement>(ligando, 'ligar-fatia')!.disabled).toBe(true);
+    expect(q(ligando, 'desligar-fatia')).toBeNull();
+    expect(q(ligando, 'liberacao-concluida')).toBeNull();
+
+    const pronto = montar(entrega(fluxo([fatia('E7', lib('liberada'))], { flagsDeProducao: [flagPrd()] } as Partial<EntregaFluxo>), 'concluida')).el;
+    expect(q(pronto, 'ligar-fatia')).toBeNull();
+    expect(q<HTMLButtonElement>(pronto, 'desligar-fatia')!.disabled).toBe(false);
   });
 
   it('liberando mostra spinner que respeita motion-safe', () => {

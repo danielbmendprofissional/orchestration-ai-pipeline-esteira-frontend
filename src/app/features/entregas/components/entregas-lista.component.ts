@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideBan, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideClock, lucideLoader, lucideLayers, lucideLock, lucideUndo2, lucideSkipForward } from '@ng-icons/lucide';
-import { rotuloDaEntrega, rotuloDaVez, type TomDoEstado, focoDoMapa, nomeDaEtapa } from '../entregas.apresentacao';
+import { rotuloDaEntrega, rotuloDoFlagEmExecucao, rotuloDaVez, type TomDoEstado, focoDoMapa, nomeDaEtapa } from '../entregas.apresentacao';
 import { OrdenarColuna, sentidoDe, type Ordem } from '../../../shared/ui/ordenar/ordenar';
 import { haQuanto, passosDoFluxo } from '../lista-entregas.apresentacao';
 import type { EntregaNaLista, GrupoDeEntrega } from '../lista-entregas.tipos';
@@ -116,7 +116,7 @@ export class EntregasListaComponent {
       aplicacao: e.aplicacao.nome,
       fatias: e.fatias,
       fluxos: e.fluxos.map((f) => ({ projeto: f.projeto, versao: f.versao, passos: passosDoFluxo(f, e.liberacao) })),
-      estado: rotuloDaEntrega(e.estado),
+      estado: rotuloDoFlagEmExecucao(e.flag) ?? rotuloDaEntrega(e.estado),
       etapaAtual: etapaAtualDe(e),
       vez: e.vezDe ? rotuloDaVez(e.vezDe) : '—',
       quando: haQuanto(e.atualizadaEm, agora),
