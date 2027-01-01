@@ -41,7 +41,7 @@ function etapaAtualDe(e: EntregaNaLista): string | null {
       } @else if (vazio()) {
         <div data-testid="vazio" class="lista-msg"><ng-icon class="i lg" name="lucideLayers" size="20" aria-hidden="true" /><p class="nome" style="justify-content:center">{{ textoVazio() }}</p></div>
       } @else {
-        <div class="cab"><span><est-ordenar rotulo="Entrega" [sentido]="sentido(ordem(), 'abertaEm')" (alternar)="ordenar.emit('abertaEm')">Entrega</est-ordenar></span><span>Projetos e etapas</span><span>Estado</span><span>Vez</span><span></span></div>
+        <div class="cab"><span><est-ordenar rotulo="Entrega" [sentido]="sentido(ordem(), 'abertaEm')" (alternar)="ordenar.emit('abertaEm')">Entrega</est-ordenar></span><span>Fatias</span><span>Projetos e etapas</span><span>Estado</span><span>Vez</span><span></span></div>
         <ul>
           @for (l of linhas(); track l.id) {
             <li>
@@ -53,6 +53,10 @@ function etapaAtualDe(e: EntregaNaLista): string | null {
                     @if (l.hotfix) { <span data-testid="marca-hotfix" class="pill">hotfix</span> }
                   </span>
                   <span data-testid="aplicacao" class="sub2 block"><span class="sr-only">Aplicação: </span>{{ l.aplicacao }}</span>
+                </span>
+                <span data-testid="fatias" class="fats">
+                  <span class="sr-only">Fatias: </span>
+                  @for (c of l.fatias; track c) { <span class="chip mono">{{ c }}</span> } @empty { <span class="sub2">—</span> }
                 </span>
                 <span class="faixas">
                   @for (f of l.fluxos; track f.projeto.id) {
@@ -110,6 +114,7 @@ export class EntregasListaComponent {
       hotfix: e.tipo === 'hotfix',
       nome: e.nome || e.fatias.join(', '),
       aplicacao: e.aplicacao.nome,
+      fatias: e.fatias,
       fluxos: e.fluxos.map((f) => ({ projeto: f.projeto, versao: f.versao, passos: passosDoFluxo(f, e.liberacao) })),
       estado: rotuloDaEntrega(e.estado),
       etapaAtual: etapaAtualDe(e),

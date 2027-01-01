@@ -37,7 +37,7 @@ describe('[E7c] LiberacaoSecaoComponent', () => {
   it('mostra a ordem API para front e o texto das não marcadas (critério 2)', () => {
     const { el } = montar(duas());
     expect(q(el, 'ordem-liberacao')!.textContent).toMatch(/1\s*·\s*API[\s\S]*2\s*·\s*Front/);
-    expect(q(el, 'texto-nao-marcadas')!.textContent).toMatch(/Aguardando liberação/);
+    expect(q(el, 'texto-nao-marcadas')!.textContent).toMatch(/Desligada[\s\S]*ligada depois/);
     expect(el.querySelectorAll('[data-testid="fatia-liberacao"]').length).toBe(2);
   });
 

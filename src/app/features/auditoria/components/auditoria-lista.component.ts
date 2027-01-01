@@ -1,10 +1,12 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideBot, lucideChevronRight, lucideClock, lucideFlag, lucideGitBranch, lucideLayers, lucideLayoutGrid, lucideListChecks, lucideRocket, lucideShield,
   lucideShieldCheck, lucideUserCheck, lucideUsers,
 } from '@ng-icons/lucide';
 import type { GrupoDoDia } from '../auditoria.service';
+import type { ColunaOrdenavel } from '../auditoria.tipos';
+import { OrdenarColuna, sentidoDe, type Ordem } from '../../../shared/ui/ordenar/ordenar';
 import { categoriaDe, horaDe, iconeDaOrigem } from '../auditoria.apresentacao';
 import { codigoDoObjeto, descricaoDoObjeto, fraseDaAcao, resumoLegivel } from '../auditoria.textos';
 
@@ -15,7 +17,7 @@ import { codigoDoObjeto, descricaoDoObjeto, fraseDaAcao, resumoLegivel } from '.
 @Component({
   selector: 'est-auditoria-lista',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIcon],
+  imports: [NgIcon, OrdenarColuna],
   providers: [
     provideIcons({
       lucideBot, lucideChevronRight, lucideClock, lucideFlag, lucideGitBranch, lucideLayers, lucideLayoutGrid, lucideListChecks, lucideRocket, lucideShield,
@@ -40,25 +42,31 @@ import { codigoDoObjeto, descricaoDoObjeto, fraseDaAcao, resumoLegivel } from '.
           }
         </div>
       } @else {
-        @for (g of grupos(); track g.dia) {
-          <section [attr.aria-labelledby]="'dia-' + g.dia" [attr.aria-busy]="carregando()">
-            <h2 data-testid="dia" [id]="'dia-' + g.dia" class="dia">{{ g.rotulo }}</h2>
+        <div class="cab-aud">
+          @for (c of colunas; track c.coluna) {
+            <span><est-ordenar [rotulo]="c.titulo" [sentido]="sentido(ordem(), c.coluna)" (alternar)="ordenar.emit(c.coluna)">{{ c.titulo }}</est-ordenar></span>
+          }
+          <span></span>
+        </div>
+        @for (g of grupos(); track $index) {
+          <section [attr.aria-labelledby]="porDia() ? 'dia-' + g.dia : null" [attr.aria-busy]="carregando()">
+            @if (porDia()) { <h2 data-testid="dia" [id]="'dia-' + g.dia" class="dia">{{ g.rotulo }}</h2> }
             <ul>
               @for (r of g.registros; track r.id) {
                 <li>
                   <button type="button" data-testid="registro" class="ev" (click)="abrir.emit(r.id)">
-                    <time class="hora" [attr.datetime]="r.quando">{{ hora(r.quando) }}</time>
+                    <time class="hora" [attr.datetime]="r.quando">@if (!porDia()) { <span class="block">{{ g.rotulo }}</span> }{{ hora(r.quando) }}</time>
                     <span class="ci" [attr.title]="categoria(r.categoria).rotulo">
                       <ng-icon [name]="categoria(r.categoria).icone" size="14" aria-hidden="true" />
                       <span class="sr-only">{{ categoria(r.categoria).rotulo }}:</span>
                     </span>
+                    <span class="quem ator-bot">
+                      @if (iconeOrigem(r.quem.origem); as icone) {
+                        <ng-icon [name]="icone" size="14" aria-hidden="true" />
+                      }<strong>{{ r.quem.nome }}</strong>
+                    </span>
                     <span class="corpo">
                       <span class="fr">
-                        <span class="ator-bot">
-                          @if (iconeOrigem(r.quem.origem); as icone) {
-                            <ng-icon [name]="icone" size="14" aria-hidden="true" />
-                          }<strong>{{ r.quem.nome }}</strong>
-                        </span>
                         {{ frase(r.verbo, r.objeto) }}
                         @if (codigo(r.objeto); as cod) {
                           <span class="obj">{{ cod }}</span>
@@ -90,9 +98,18 @@ export class AuditoriaListaComponent {
   readonly comFiltro = input(false);
   /** Quem não é MOR: o vazio lembra que só as Aplicações com papel aparecem. */
   readonly avisoDeEscopo = input(false);
+  readonly ordem = input<Ordem | null>(null);
+  readonly ordenar = output<ColunaOrdenavel>();
   readonly abrir = output<string>();
   readonly tentarDeNovo = output<void>();
 
+  protected readonly colunas: { coluna: ColunaOrdenavel; titulo: string }[] = [
+    { coluna: 'quando', titulo: 'Quando' }, { coluna: 'categoria', titulo: 'Tipo' }, { coluna: 'quemNome', titulo: 'Quem' },
+    { coluna: 'objetoCodigo', titulo: 'O que fez' }, { coluna: 'aplicacaoNome', titulo: 'Aplicação' },
+  ];
+  /** O agrupamento por dia só faz sentido em ordem de data; nas outras, a data vai na própria linha. */
+  protected readonly porDia = computed(() => (this.ordem()?.coluna ?? 'quando') === 'quando');
+  protected readonly sentido = sentidoDe;
   protected readonly categoria = categoriaDe;
   protected readonly frase = fraseDaAcao;
   protected readonly codigo = codigoDoObjeto;

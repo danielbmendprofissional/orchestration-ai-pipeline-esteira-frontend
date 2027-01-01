@@ -12,7 +12,7 @@ import { FatiasApiService } from '../fatias/fatias-api.service';
 export const FLAG_LIBERACAO = 'E7c';
 const GENERICO = 'Não foi possível concluir a ação. Tente de novo.';
 /** Estado mudado por outra pessoa ou pelo bot: a tela recarrega para mostrar o estado real (a gaveta segue aberta com a mensagem). */
-const CODES_DE_ESTADO_VELHO = ['liberacao.ja-decidida', 'liberacao.entrega-nao-publicada', 'liberacao.reexecucao-invalida', 'flag.nao-esta-ligada'];
+const CODES_DE_ESTADO_VELHO = ['liberacao.ja-decidida', 'liberacao.entrega-nao-publicada', 'liberacao.reexecucao-invalida', 'liberacao.fatia-nao-aguarda', 'flag.nao-esta-ligada'];
 
 /**
  * Liberar, Reexecutar, Desligar e Reaplicar na tela da Entrega (E7c), atrás de `Features:E7c` (ausente = desligado: nada é
@@ -35,6 +35,20 @@ export class LiberacaoDaEntregaService {
   readonly enviando = this.enviando$.asReadonly();
   /** Mensagem da API do último erro (ou texto genérico); `null` sem erro. */
   readonly erro = this.erro$.asReadonly();
+
+  /** Liberar depois: liga a Fatia que ficou desligada. `null` = aceita; senão o code da recusa (a mensagem fica em `erro`). */
+  async ligar(aplicacaoId: string, codigo: string, motivo: string | null): Promise<string | null> {
+    let code = '';
+    const ok = await this.enviar(async () => {
+      try {
+        await this.injector.get(FatiasApiService).liberarDepois(aplicacaoId, codigo, motivo);
+      } catch (erro) {
+        code = errosDaResposta(erro)[0]?.code ?? '';
+        throw erro;
+      }
+    });
+    return ok ? null : code;
+  }
 
   private readonly retidos$ = signal<{ fatia: string; projetoId: string }[]>([]);
   /** Projetos (o front) que ficam para depois em cada Fatia marcada. */

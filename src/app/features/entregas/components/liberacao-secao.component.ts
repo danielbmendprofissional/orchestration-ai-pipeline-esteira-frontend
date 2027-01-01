@@ -5,7 +5,7 @@ import {
   lucidePower, lucideRocket, lucideRotateCcw, lucideToggleLeft, lucideToggleRight, lucideTrash2, lucideTriangleAlert,
 } from '@ng-icons/lucide';
 import { HlmTabsImports } from '@spartan-ng/helm/tabs';
-import type { TomDoEstado } from '../entregas.apresentacao';
+import type { RotuloDeEstado, TomDoEstado } from '../entregas.apresentacao';
 import {
   MOTIVO_DA_FATIA_EM_DOIS_FLUXOS, MOTIVO_DE_DESLIGAR_DESATIVADO, MOTIVO_DE_REAPLICAR_DESATIVADO, MOTIVO_DE_REEXECUTAR_DESATIVADO,
   MOTIVO_DO_LIBERAR_DESATIVADO, fatiasDaLiberacao, motivoDeNaoExcluir, podeLiberar, podemFicarParaDepois, rotuloDaLiberacao,
@@ -96,10 +96,11 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
                 <span [id]="'espera-' + f.codigo" data-testid="fatia-espera" class="dir2"><ng-icon name="lucideLock" class="i" aria-hidden="true" />espera os dois Fluxos em produção</span>
               }
               @if (f.situacao !== 'sem-flag' && f.liberacao; as l) {
-                <span data-testid="estado-liberacao" class="pill" [class]="pill(rotulo(l.estado).tom)">
-                  <ng-icon [name]="rotulo(l.estado).icone" class="i" aria-hidden="true" [class.motion-safe:animate-spin]="rotulo(l.estado).gira" />{{ rotulo(l.estado).texto }}
+                @let r = rotuloDaFatia(f);
+                <span data-testid="estado-liberacao" class="pill" [class]="pill(r.tom)">
+                  <ng-icon [name]="r.icone" class="i" aria-hidden="true" [class.motion-safe:animate-spin]="r.gira" />{{ r.texto }}
                 </span>
-                @if (l.decididaPor) {
+                @if (l.decididaPor && !f.desligada) {
                   <span data-testid="liberacao-decidida" class="txt">por {{ l.decididaPor }}@if (l.autoaprovacao) { · <strong class="text-run-fg">autoaprovação</strong> }</span>
                 }
               }
@@ -120,12 +121,17 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
                   @else { Desligada em produção ({{ d.projeto }}). }
                 </p>
               }
+              @for (p of f.ligando; track p) {
+                <p data-testid="ligando" role="status" class="txt" style="margin:0"><ng-icon name="lucideLoader" class="i motion-safe:animate-spin" aria-hidden="true" /> Ligando em produção ({{ p }}). A pipeline abaixo mostra a execução.</p>
+              }
               @for (p of f.pipelines; track p.url) {
                 @if (p.semRegistro) {
                   <p data-testid="sem-registro" class="aviso-etapa" style="margin:0"><ng-icon name="lucideTriangleAlert" class="i" aria-hidden="true" /><span>{{ p.projeto }}: a Fatia foi publicada, mas o resultado não foi registrado na Esteira.</span></p>
                 }
+                <div class="acoes-l">
                 <button type="button" data-testid="ver-execucao" class="btn g sm" (click)="verExecucao.emit({ codigo: f.codigo, fluxoId: p.fluxoId, projeto: p.projeto, url: p.url, podeReexecutar: f.liberacao?.estado === 'falha-ao-liberar' && f.podeReexecutar })">{{ p.estado === 'falhou' || p.semRegistro ? 'Ver o erro' : 'Ver a execução' }} ({{ p.projeto }})</button>
                 <a data-testid="liberacao-pipeline" class="lnk" [href]="p.url" target="_blank" rel="noopener noreferrer">Pipeline de {{ p.projeto }} ↗<span class="sr-only"> (abre em outra aba)</span></a>
+                </div>
               }
               @if (f.flagComProblema) {
                 <p data-testid="aviso-divergencia" class="aviso-etapa" style="margin:0"><ng-icon name="lucideTriangleAlert" class="i" aria-hidden="true" /><span>O flag de produção desta Fatia diverge do que a Esteira registrou, ou a última aplicação falhou. Reaplicar só repete a aplicação; não corrige mais nada.</span></p>
@@ -136,6 +142,9 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
               @if (f.situacao !== 'sem-flag') {
               @if (f.liberacao || f.flagComProblema) {
                 <div class="acoes-l">
+                  @if (f.podeLigar && (f.desligada || f.liberacao?.estado === 'liberada-em-parte')) {
+                    <button type="button" data-testid="ligar-fatia" class="btn p sm" [disabled]="enviando()" (click)="ligar.emit(f.codigo)"><ng-icon name="lucidePower" class="i" aria-hidden="true" />{{ f.desligamentos.length ? 'Ligar de novo' : 'Ligar' }}</button>
+                  }
                   @if (f.liberacao?.estado === 'falha-ao-liberar') {
                     <button type="button" data-testid="reexecutar-fatia" class="btn g sm" [disabled]="enviando() || !f.podeReexecutar" [attr.title]="f.podeReexecutar ? null : motivoReexecutar" [attr.aria-describedby]="f.podeReexecutar ? null : 'motivo-reexecutar-' + f.codigo" (click)="pedir('reexecutar', f.codigo)"><ng-icon name="lucideRotateCcw" class="i" aria-hidden="true" />Reexecutar</button>
                     @if (!f.podeReexecutar) { <span [id]="'motivo-reexecutar-' + f.codigo" class="sr-only">{{ motivoReexecutar }}</span> }
@@ -181,7 +190,7 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
         <div hlmTabsContent="ordem">
           <p data-testid="ordem-liberacao" class="ordem"><span class="chip">1 · API</span><ng-icon name="lucideArrowRight" class="i" aria-hidden="true" /><span class="chip">2 · Front</span></p>
           <p class="txt" style="margin-top:8px">A Esteira liga a API e depois o front. Uma Fatia que depende de outra só liga depois dela.</p>
-          <p data-testid="texto-nao-marcadas" class="txt" style="margin-top:8px">Fatia não marcada fica <strong>Aguardando liberação</strong>. Sem o front marcado, ela fica <strong>Liberada em parte</strong>.</p>
+          <p data-testid="texto-nao-marcadas" class="txt" style="margin-top:8px">Fatia não marcada fica <strong>Desligada</strong> e pode ser ligada depois, aqui ou no Painel de Fatias. Sem o front marcado, ela fica <strong>Liberada em parte</strong>.</p>
         </div>
       </hlm-tabs>
 
@@ -227,6 +236,8 @@ export class LiberacaoSecaoComponent {
   readonly liberar = output<void>();
   /** Pede a gaveta de Excluir. */
   readonly excluir = output<void>();
+  /** Pede a gaveta de ligar (liberar depois). */
+  readonly ligar = output<string>();
   /** Pedem a ação sobre a Fatia (a page abre a gaveta de Desligar e chama o serviço com `entrega.aplicacao.id`). */
   readonly desligar = output<string>();
   readonly verExecucao = output<{ codigo: string; fluxoId: string; projeto: string; url: string; podeReexecutar: boolean }>();
@@ -241,7 +252,11 @@ export class LiberacaoSecaoComponent {
   protected readonly motivoReaplicar = MOTIVO_DE_REAPLICAR_DESATIVADO;
   protected readonly motivoReexecutar = MOTIVO_DE_REEXECUTAR_DESATIVADO;
   protected readonly motivoExcluir = computed(() => motivoDeNaoExcluir(this.entrega()));
-  protected readonly rotulo = rotuloDaLiberacao;
+  /** Depois da decisão, `aguardando` quer dizer desligada em produção: é o que a pessoa precisa ler. */
+  protected readonly rotuloDaFatia = (f: FatiaDaLiberacao): RotuloDeEstado =>
+    !f.desligada ? rotuloDaLiberacao(f.liberacao!.estado)
+      : f.desligamentos.some((d) => d.emAndamento) ? { texto: 'Desligando', icone: 'lucideLoader', tom: 'azul', gira: true }
+        : { texto: 'Desligada', icone: 'lucidePower', tom: 'neutro' };
   protected readonly pill = (tom: TomDoEstado) => ({ neutro: '', azul: 'blue', ambar: 'run', verde: 'ok', vermelho: 'bad' })[tom];
   /** Confirmação simples de Reexecutar/Reaplicar, na própria Fatia. */
   protected readonly confirmando = signal<{ acao: 'reexecutar' | 'reaplicar'; codigo: string } | null>(null);

@@ -15,6 +15,7 @@ import { CODIGO_SEM_VERSAO_ANTERIOR, MOTIVO_DO_CANCELAR_DESATIVADO, MOTIVO_DO_DE
 import { AnalisesService } from '../analises.service';
 import type { EstadoDasAnalises } from '../analises.tipos';
 import { EntregasService } from '../entregas.service';
+import { LiberarDepoisGavetaComponent } from '../../fatias/components/liberar-depois-gaveta.component';
 import { ExcecaoLoteDialogComponent } from '../components/excecao-lote-dialog.component';
 import { AprovacoesDaEntregaService } from '../aprovacoes-da-entrega.service';
 import { ReprovarEtapaGavetaComponent } from '../components/reprovar-etapa-gaveta.component';
@@ -42,7 +43,7 @@ import { ExcluirGavetaComponent, type PedidoDeExcluir } from '../components/excl
 import { fatiasExcluiveis } from '../liberacao-secao.apresentacao';
 import { DesligarDialogoComponent, type PedidoDeDesligar, type ProjetoLigado } from '../../../shared/ui/desligar/desligar-dialogo.component';
 import { LiberacaoAcompanhamentoComponent, type FlagEmAcompanhamento } from '../components/liberacao-acompanhamento.component';
-import { fatiasDaLiberacao, seraAutoaprovacaoDaLiberacao } from '../liberacao-secao.apresentacao';
+import { fatiasDaLiberacao, flagsEmAplicacao, seraAutoaprovacaoDaLiberacao } from '../liberacao-secao.apresentacao';
 import { NotasApiService } from '../notas-api.service';
 import type { VisaoDasNotas } from '../notas.tipos';
 import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-excecao-gaveta.component';
@@ -56,7 +57,7 @@ const INTERVALO_DA_ESPERA_MS = 3000;
   // As regras do protótipo desta tela são globais (`.map`, `.fs`…), prefixadas por `est-entrega-page`; carregam com a rota.
   encapsulation: ViewEncapsulation.None,
   styleUrl: '../../../../proto/entrega.css',
-  imports: [DatePipe, NgIcon, RouterLink, EstadoPillComponent, FluxoFaixaComponent, RollbackExecucaoComponent, EtapaPainelComponent, EntregaTempoRealDevComponent, PedirExcecaoGavetaComponent, ExcecaoLoteDialogComponent, ReprovarEtapaGavetaComponent, AtalhoGavetaComponent, SubstituirGavetaComponent, ExecucaoGavetaComponent, ReexecutarGavetaComponent, NotasDeEntregaComponent, LiberacaoSecaoComponent, ExcluirGavetaComponent, LiberarGavetaComponent, DesligarDialogoComponent, LiberacaoAcompanhamentoComponent, CancelarGavetaComponent, RollbackGavetaComponent, ExcecaoGavetaComponent],
+  imports: [LiberarDepoisGavetaComponent, DatePipe, NgIcon, RouterLink, EstadoPillComponent, FluxoFaixaComponent, RollbackExecucaoComponent, EtapaPainelComponent, EntregaTempoRealDevComponent, PedirExcecaoGavetaComponent, ExcecaoLoteDialogComponent, ReprovarEtapaGavetaComponent, AtalhoGavetaComponent, SubstituirGavetaComponent, ExecucaoGavetaComponent, ReexecutarGavetaComponent, NotasDeEntregaComponent, LiberacaoSecaoComponent, ExcluirGavetaComponent, LiberarGavetaComponent, DesligarDialogoComponent, LiberacaoAcompanhamentoComponent, CancelarGavetaComponent, RollbackGavetaComponent, ExcecaoGavetaComponent],
   providers: [provideIcons({ lucideBan, lucideBriefcase, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleX, lucideClock, lucideExternalLink, lucideFilePlus, lucideGitBranch, lucideHistory, lucideLayoutGrid, lucideList, lucideLoader, lucideLock, lucideTag, lucideTriangleAlert, lucideUndo2, lucideX })],
   template: `
     <section data-testid="entrega-page">
@@ -113,6 +114,9 @@ const INTERVALO_DA_ESPERA_MS = 3000;
             }
           </div>
         <div class="faixas">
+          @for (x of aplicando(); track x.fatia + x.projeto) {
+            <div class="faixa run" role="status" data-testid="aplicando-flag"><ng-icon name="lucideLoader" class="i spin" aria-hidden="true" /><div><strong>{{ x.ligando ? 'Ligando' : 'Desligando' }} {{ x.fatia }} em produção ({{ x.projeto }})</strong><p>Uma pipeline está aplicando o flag. A tela atualiza sozinha.</p><button type="button" class="btn g sm" data-testid="ver-na-liberacao" (click)="verLiberacao()">Ver na Liberação</button></div></div>
+          }
           @if (aguardandoGitLab()) {
             <div class="faixa cinza" role="status" data-testid="aguardando-gitlab"><ng-icon name="lucideLoader" class="i spin" aria-hidden="true" /><div><p>Aguardando o GitLab. A tela atualiza sozinha.</p></div></div>
           }
@@ -268,6 +272,7 @@ const INTERVALO_DA_ESPERA_MS = 3000;
             (selecionarTodas)="liberacao.selecionarTodas(e)"
             (liberar)="abrirLiberar()"
             (desligar)="abrirDesligar($event)"
+            (ligar)="abrirLigar($event)"
             (excluir)="abrirExcluir()"
             (reexecutar)="liberacao.limparErro(); liberacao.reexecutar(e.id, $event)"
             (reaplicar)="liberacao.limparErro(); liberacao.reaplicar(e.aplicacao.id, $event)"
@@ -298,6 +303,19 @@ const INTERVALO_DA_ESPERA_MS = 3000;
             [erro]="excluirAberta() ? liberacao.erro() : null"
             (confirmado)="excluir(e.aplicacao.id, $event)"
             (cancelar)="fecharExcluir()"
+          />
+        }
+        @if (secaoDaLiberacao()) {
+          <est-liberar-depois-gaveta
+            [aberta]="!!fatiaALigar()"
+            [codigo]="fatiaALigar() ?? ''"
+            [religar]="true"
+            [repositorios]="[]"
+            [pedeMotivo]="autoaprovacaoDaLiberacao() || pedeMotivoParaLigar()"
+            [enviando]="liberacao.enviando()"
+            [erro]="fatiaALigar() ? liberacao.erro() : null"
+            (confirmar)="ligar(e.aplicacao.id, $event)"
+            (cancelar)="fecharLigar()"
           />
         }
         @if (liberacao.habilitado()) {
@@ -533,6 +551,18 @@ export class EntregaPage implements OnDestroy {
     this.vendoLiberacao.set(true);
   }
 
+  /** Abre a Liberação e rola até ela (ela fica no fim da tela). */
+  protected verLiberacao(): void {
+    this.abrirLiberacao();
+    setTimeout(() => document.getElementById('titulo-liberacao')?.scrollIntoView?.({ block: 'start' }));
+  }
+
+  private readonly rotaDaEntrega = inject(ActivatedRoute);
+  protected readonly aplicando = computed(() => {
+    const e = this.entregas.entrega();
+    return e && this.liberacao.habilitado() ? flagsEmAplicacao(e) : [];
+  });
+
   /**
    * Ao abrir a tela já vem um módulo: a Liberação se é o que se espera, a produção da Entrega concluída, ou onde a Entrega está.
    * Uma vez por Entrega (fechou, fica fechado).
@@ -546,6 +576,8 @@ export class EntregaPage implements OnDestroy {
       if (!e || !id || this.detalheAbertoDe === id) return;
       this.detalheAbertoDe = id;
       this.vendoLiberacao.set(false);
+      // quem veio de ligar ou desligar no Painel de Fatias quer ver a Liberação, mesmo com a Entrega concluída
+      if (this.rotaDaEntrega.snapshot?.queryParamMap?.get('ver') === 'liberacao' && this.secaoDaLiberacao()) return this.verLiberacao();
       if (this.entregas.etapaAberta()) return;
       if (e.estado === 'publicada-aguardando-liberacao' && this.secaoDaLiberacao()) this.vendoLiberacao.set(true);
       else if (foco && e.estado !== 'concluida') this.entregas.abrirEtapa(foco.fluxoId, foco.etapa);
@@ -558,7 +590,7 @@ export class EntregaPage implements OnDestroy {
   private readonly carregando = inject(CarregandoService);
   protected readonly aguardandoGitLab = computed(() => !!this.entregas.entrega()?.fluxos.some((f) => f.aguardandoGitLab));
   private readonly efeitoDaEspera = effect((aoLimpar) => {
-    if (!this.aguardandoGitLab()) return;
+    if (!this.aguardandoGitLab() && !this.aplicando().length) return;
     const consulta = setInterval(() => void this.entregas.acompanharEspera(), INTERVALO_DA_ESPERA_MS);
     // A bolinha global fica do clique até a etapa mudar, não só enquanto há chamada no ar (as consultas daqui são silenciosas).
     untracked(() => this.carregando.comecar());
@@ -851,6 +883,28 @@ export class EntregaPage implements OnDestroy {
   protected abrirDesligar(codigo: string): void {
     this.liberacao.limparErro();
     this.fatiaADesligar.set(codigo);
+  }
+
+  protected readonly fatiaALigar = signal<string | null>(null);
+  protected readonly pedeMotivoParaLigar = signal(false);
+
+  protected abrirLigar(codigo: string): void {
+    this.liberacao.limparErro();
+    this.pedeMotivoParaLigar.set(false);
+    this.fatiaALigar.set(codigo);
+  }
+
+  protected fecharLigar(): void {
+    this.fatiaALigar.set(null);
+    this.liberacao.limparErro();
+  }
+
+  protected async ligar(aplicacaoId: string, motivo: string | null): Promise<void> {
+    const codigo = this.fatiaALigar();
+    if (!codigo) return;
+    const recusa = await this.liberacao.ligar(aplicacaoId, codigo, motivo);
+    if (recusa === null) this.fecharLigar();
+    else if (recusa === 'liberacao.motivo-invalido' || recusa === 'aprovacao.quem-abriu-nao-decide') this.pedeMotivoParaLigar.set(true);
   }
 
   protected fecharDesligar(): void {

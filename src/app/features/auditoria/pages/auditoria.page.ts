@@ -48,6 +48,8 @@ const igual = (a: ParamsDaUrl, b: ParamsDaUrl) => {
         [vazio]="auditoria.vazio()"
         [comFiltro]="auditoria.comFiltro()"
         [avisoDeEscopo]="!ehMor()"
+        [ordem]="auditoria.ordem()"
+        (ordenar)="auditoria.ordenarPor($event)"
         (abrir)="abrirRegistro($event)"
         (tentarDeNovo)="auditoria.carregar()"
       />

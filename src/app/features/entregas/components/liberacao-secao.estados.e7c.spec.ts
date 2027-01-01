@@ -38,6 +38,26 @@ describe('[E7c] LiberacaoSecaoComponent: estado da Liberação e do flag', () =>
     }
   });
 
+  it('depois da decisão, aguardando aparece como Desligada e quem pode tem "Ligar de novo"', () => {
+    const pode = { ...PODE, podeLiberarDepois: true } as PermissoesDoFluxo;
+    const { el, fx } = montar(entrega(fluxo([fatia('E7', lib('aguardando', { decididaPor: 'Ana' }))], {
+      permissoes: pode, flagsDeProducao: [flagPrd({ ligado: false })] } as Partial<EntregaFluxo>), 'concluida'));
+    const ligar: string[] = [];
+    fx.componentInstance.ligar.subscribe((c) => ligar.push(c));
+    expect(q(el, 'estado-liberacao')!.textContent).toContain('Desligada');
+    expect(q(el, 'liberacao-decidida')).toBeNull();
+    expect(q(el, 'ligar-fatia')!.textContent).toContain('Ligar de novo');
+    q<HTMLButtonElement>(el, 'ligar-fatia')!.click();
+    expect(ligar).toEqual(['E7']);
+  });
+
+  it('sem permissão não há botão de ligar; com a pipeline desligando, o estado é Desligando', () => {
+    const { el } = montar(entrega(fluxo([fatia('E7', lib('aguardando'))], {
+      flagsDeProducao: [flagPrd({ ligado: false, estado: 'aplicando' })] } as Partial<EntregaFluxo>), 'concluida'));
+    expect(q(el, 'estado-liberacao')!.textContent).toContain('Desligando');
+    expect(q(el, 'ligar-fatia')).toBeNull();
+  });
+
   it('liberando mostra spinner que respeita motion-safe', () => {
     const { el } = montar(so(lib('liberando')));
     expect(q(el, 'estado-liberacao')!.querySelector('ng-icon.motion-safe\\:animate-spin')).not.toBeNull();

@@ -39,6 +39,12 @@ export interface FatiaDaLiberacao {
   podeDesligar: boolean;
   podeReaplicar: boolean;
   podeReexecutar: boolean;
+  /** Ficou desligada depois da decisão (ou ligada só em parte) e quem lê pode ligar. */
+  podeLigar: boolean;
+  /** A Liberação já foi decidida: Fatia `aguardando` daqui em diante está desligada em produção. */
+  desligada: boolean;
+  /** Projetos em que a pipeline está ligando o flag em produção. */
+  ligando: string[];
   /** Pipeline que ligou (ou está ligando) o flag em produção, por Projeto. */
   pipelines: { projeto: string; url: string; fluxoId: string; estado: string; semRegistro: boolean }[];
   /** O que aconteceu com o flag que foi desligado em produção, por Projeto; a pipeline acima é a execução. */
@@ -84,6 +90,13 @@ export function fatiasDaLiberacao(entrega: Entrega): FatiaDaLiberacao[] {
         podeDesligar: daFatia.some((f) => !!f.permissoes?.podeDesligar),
         podeReaplicar: daFatia.some((f) => !!f.permissoes?.podeReaplicar),
         podeReexecutar: daFatia.some((f) => !!f.permissoes?.podeReexecutarLiberacao),
+        podeLigar: daFatia.some((f) => !!f.permissoes?.podeLiberarDepois),
+        desligada: entrega.estado !== 'publicada-aguardando-liberacao'
+          && daFatia.some((f) => f.fatias.some((x) => x.codigo === fatia.codigo && x.liberacao?.estado === 'aguardando')),
+        ligando: daFatia.flatMap((f) => {
+          const flag = f.flagsDeProducao?.find((x) => x.fatia === fatia.codigo);
+          return flag?.ligado && flag.estado === 'aplicando' ? [f.projeto.nome] : [];
+        }),
         pipelines: daFatia.flatMap((f) => {
           const flag = f.flagsDeProducao?.find((x) => x.fatia === fatia.codigo);
           const url = flag?.pipelineUrl;
@@ -97,6 +110,12 @@ export function fatiasDaLiberacao(entrega: Entrega): FatiaDaLiberacao[] {
     }
   }
   return linhas;
+}
+
+/** Flags que uma pipeline está aplicando em produção agora, para o aviso no topo da Entrega. */
+export function flagsEmAplicacao(entrega: Pick<Entrega, 'fluxos'>): { fatia: string; projeto: string; ligando: boolean }[] {
+  return vivos(entrega).flatMap((f) =>
+    (f.flagsDeProducao ?? []).filter((x) => x.estado === 'aplicando').map((x) => ({ fatia: x.fatia, projeto: f.projeto.nome, ligando: x.ligado })));
 }
 
 /** Endereços de produção publicados, para o "Abrir a aplicação": o do front; sem front, os que houver. */

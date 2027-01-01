@@ -18,7 +18,7 @@ export type CategoriaContagemBruta = Esquemas['CategoriaContagemDto'];
 export type CategoriaDeAuditoria = 'aprovacao' | 'fatias' | 'entrega' | 'publicacao' | 'excecao' | 'politica' | 'cadastro' | 'papeis' | 'liberacao';
 export type OrigemDoRegistro = 'tela' | 'bot' | 'pipeline';
 export type PeriodoEmDias = 7 | 30 | 90;
-export type ColunaOrdenavel = 'quando';
+export type ColunaOrdenavel = 'quando' | 'categoria' | 'quemNome' | 'objetoCodigo' | 'aplicacaoNome';
 
 /** Contagem já com `total` numérico (o OpenAPI o declara `number | string`). */
 export interface CategoriaContagem {

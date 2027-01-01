@@ -533,10 +533,18 @@ export class FatiasPage implements OnInit {
     if (this.dominio.enviando() === null) this.gavetaDeLiberacao.set(null);
   }
 
-  protected liberarDepois(motivo: string | null): Promise<void> {
-    return this.concluir((f) => this.dominio.liberarDepois(f, motivo), (r) => {
+  protected async liberarDepois(motivo: string | null): Promise<void> {
+    const alvo = this.alvoLiberacao();
+    await this.concluir((f) => this.dominio.liberarDepois(f, motivo), (r) => {
       if (r.codigo === 'liberacao.motivo-invalido' || r.codigo === 'aprovacao.quem-abriu-nao-decide') this.pedeMotivo.set(true);
     });
+    const entrega = alvo?.liberacao?.entregaId ?? alvo?.entregaId;
+    if (this.gavetaDeLiberacao() === null && entrega) this.irParaEntrega(entrega);
+  }
+
+  /** Quem executa é uma pipeline: a Entrega abre já na Liberação, com o andamento e o link. */
+  private irParaEntrega(entrega: string): void {
+    void this.roteador.navigate(['/entregas', entrega], { queryParams: { ver: 'liberacao' } });
   }
 
   // excluir Fatia Pronta (E8): a gaveta fica aberta com o resultado (link da issue de limpeza ou reenvio)
@@ -593,7 +601,7 @@ export class FatiasPage implements OnInit {
     await this.concluir((f) => this.dominio.desligar(f, pedido.motivo, pedido.projetos));
     // quem executa é uma pipeline: leva à Entrega, onde a Liberação mostra o andamento e o link
     const entrega = alvo?.liberacao?.entregaId ?? alvo?.entregaId;
-    if (this.gavetaDeLiberacao() === null && entrega) return void this.roteador.navigate(['/entregas', entrega]);
+    if (this.gavetaDeLiberacao() === null && entrega) return this.irParaEntrega(entrega);
     // a gaveta continua aberta: relê onde o flag segue ligado
     const aberta = this.fatiaAberta();
     if (this.gavetaDeLiberacao() === null && aberta) await this.carregarProjetosLigados(aberta);

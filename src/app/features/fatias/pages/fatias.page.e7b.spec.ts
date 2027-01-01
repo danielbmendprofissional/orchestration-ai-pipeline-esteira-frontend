@@ -285,7 +285,7 @@ describe('[E7b] FatiasPage: Aguardando liberação', () => {
     await estavel();
     expect(liberacao['desligarFlag']).toHaveBeenCalledExactlyOnceWith('a1', 'Q8', 'erro na API em produção', 'p-api');
     // o desligar é uma pipeline: a tela leva à Entrega, onde se acompanha
-    expect(TestBed.inject(Router).navigate).toHaveBeenCalledExactlyOnceWith(['/entregas', 'e1']);
+    expect(TestBed.inject(Router).navigate).toHaveBeenCalledExactlyOnceWith(['/entregas', 'e1'], { queryParams: { ver: 'liberacao' } });
   });
 
   it('erro de Reaplicar aparece no aviso da gaveta, como texto', async () => {

@@ -99,6 +99,10 @@ test.describe('[E7b] Aguardando liberação', () => {
     await page.getByTestId('liberar-depois-confirmar').click();
     await expect(page.getByTestId('liberar-depois-gaveta')).toHaveCount(0);
     expect(posts[0].url).toBe('Q2/liberar');
+    // quem liga é uma pipeline: a tela vai para a Entrega, já na Liberação
+    await expect(page).toHaveURL(/\/entregas\/[^/]+\?ver=liberacao$/);
+    await page.goBack();
+    await page.getByRole('tab', { name: /Aguardando liberação/ }).click();
     await expect(page.getByTestId('fatia-linha')).toHaveCount(2);
     await expect(page.getByRole('tab', { name: /Aguardando liberação\s*2/ })).toBeVisible();
 
@@ -199,7 +203,7 @@ test.describe('[ADR-0029] Desligar pela gaveta da Fatia', () => {
     await page.getByTestId('desligar-motivo').fill('erro na API em produção');
     await page.getByTestId('desligar-confirmar').click();
     await expect(page.getByTestId('desligar-dialogo')).toHaveCount(0);
-    await expect(page).toHaveURL(new RegExp(`/entregas/${fatia.liberacao!.entregaId}$`));
+    await expect(page).toHaveURL(new RegExp(`/entregas/${fatia.liberacao!.entregaId}\\?ver=liberacao$`));
     expect(desligados).toEqual([{ motivo: 'erro na API em produção', projetoId: 'p-api' }]);
   });
 

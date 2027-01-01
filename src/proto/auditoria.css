@@ -13,7 +13,10 @@
 .pg-aud .ativo button{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:0;background:var(--s3);color:var(--tx)}
 .pg-aud .lista{border:1px solid var(--ln);border-radius:12px;background:var(--s1);box-shadow:inset 0 1px 0 var(--hl);overflow:hidden}
 .pg-aud .dia{padding:8px 20px;font-size:12px;font-weight:600;color:var(--mu);background:var(--s2);border-bottom:1px solid var(--ln)}
-.pg-aud .ev{display:grid;grid-template-columns:44px 28px minmax(0,1fr) minmax(110px,160px) 20px;gap:14px;align-items:center;width:100%;padding:12px 20px;border:0;border-bottom:1px solid var(--ln);background:none;text-align:left;color:inherit;font-size:13.5px}
+.pg-aud :is(.ev,.cab-aud){display:grid;grid-template-columns:74px 56px minmax(120px,180px) minmax(0,1fr) minmax(110px,160px) 20px;gap:14px;align-items:center}
+.pg-aud .cab-aud{height:38px;padding:0 20px;color:var(--di);font-size:12px;border-bottom:1px solid var(--ln);background:var(--s2)}
+.pg-aud .quem{min-width:0;font-size:13px;overflow-wrap:anywhere}
+.pg-aud .ev{width:100%;padding:12px 20px;border:0;border-bottom:1px solid var(--ln);background:none;text-align:left;color:inherit;font-size:13.5px}
 .pg-aud .lista section:last-child li:last-child .ev{border-bottom:0}
 .pg-aud .ev:hover{background:var(--s2)}
 .pg-aud .ev:focus-visible{outline:2px solid var(--blue-tx);outline-offset:-2px}
@@ -41,5 +44,5 @@
 .g-aud .motivo-box{border-left:2px solid var(--ln2);padding:2px 0 2px 14px;color:var(--tx2);font-size:13.5px;line-height:1.6;white-space:pre-wrap}
 .g-aud .acoes{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:24px}
 .g-aud .completo{display:block;width:100%;font-family:var(--mono);font-size:11.5px;color:var(--di)}
-@media (max-width:900px){.pg-aud .ev{grid-template-columns:44px 28px minmax(0,1fr);row-gap:4px}.pg-aud .ev .app{grid-column:3}.pg-aud .ev>:last-child{display:none}}
+@media (max-width:900px){.pg-aud .cab-aud{display:flex;flex-wrap:wrap;height:auto;padding:8px 20px}.pg-aud .ev{grid-template-columns:74px 28px minmax(0,1fr);row-gap:4px}.pg-aud .ev .app,.pg-aud .ev .corpo{grid-column:3}.pg-aud .ev>:last-child{display:none}}
 }

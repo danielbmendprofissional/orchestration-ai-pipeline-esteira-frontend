@@ -1,9 +1,10 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { codigoDoErro } from '../../core/http/erro-api';
 import type { Pagina } from '../../core/http/paginacao';
+import { proximaOrdem, type Ordem } from '../../shared/ui/ordenar/ordenar';
 import { AuditoriaApiService } from './auditoria-api.service';
 import type {
-  AplicacaoDoRegistro, CategoriaContagem, FiltroAuditoria, ObjetoDoRegistro, PeriodoEmDias, PessoaDoFiltro, RegistroDaLista, RegistroDetalhe,
+  AplicacaoDoRegistro, CategoriaContagem, ColunaOrdenavel, FiltroAuditoria, ObjetoDoRegistro, PeriodoEmDias, PessoaDoFiltro, RegistroDaLista, RegistroDetalhe,
 } from './auditoria.tipos';
 
 export const TAMANHO_DA_PAGINA = 5;
@@ -135,9 +136,21 @@ export class AuditoriaService {
       ['objeto', limpo(params['objeto'])], ['busca', limpo(params['q'])],
     ];
     for (const [chave, valor] of pares) if (valor) (filtro as Record<string, unknown>)[chave] = valor;
-    this.filtro$.set(filtro);
+    // a ordem escolhida não vai na URL: sobrevive à releitura dela
+    const { sort, order } = this.filtro$();
+    this.filtro$.set(sort ? { ...filtro, sort, order } : filtro);
     this.pagina$.set(1);
     return this.carregar();
+  }
+
+  /** A ordem da lista (sem escolha, o mais recente primeiro). */
+  readonly ordem = computed<Ordem<ColunaOrdenavel>>(() => ({ coluna: this.filtro$().sort ?? 'quando', sentido: this.filtro$().order ?? 'desc' }));
+
+  /** Clique no título da coluna: a API ordena, e a lista volta à página 1. */
+  ordenarPor(coluna: ColunaOrdenavel): Promise<void> {
+    const nova = proximaOrdem(this.ordem(), coluna);
+    this.filtro$.update((f) => ({ ...f, sort: nova.coluna, order: nova.sentido }));
+    return this.irParaPagina(1);
   }
 
   filtrar(mudanca: MudancaDeFiltro): Promise<void> {

@@ -49,6 +49,21 @@ describe('[X1] AuditoriaListaComponent', () => {
     expect(linhas[1].textContent).toContain('autoaprovação');
   });
 
+  it('os títulos ordenam; fora da ordem de data não há cabeçalho de dia e a data vai na linha', () => {
+    const { fx, el } = montar();
+    const pedidas: string[] = [];
+    fx.componentInstance.ordenar.subscribe((c) => pedidas.push(c));
+    const titulos = el.querySelectorAll<HTMLButtonElement>('.cab-aud button');
+    expect(Array.from(titulos).map((t) => t.textContent!.trim())).toEqual(['Quando', 'Tipo', 'Quem', 'O que fez', 'Aplicação']);
+    titulos[4].click();
+    expect(pedidas).toEqual(['aplicacaoNome']);
+
+    fx.componentRef.setInput('ordem', { coluna: 'aplicacaoNome', sentido: 'asc' });
+    fx.detectChanges();
+    expect(el.querySelector('[data-testid="dia"]')).toBeNull();
+    expect(el.querySelector('[data-testid="registro"] time')!.textContent).toContain('Hoje');
+  });
+
   it('clicar na linha pede a gaveta daquele registro', () => {
     const { el, abrir } = montar();
     el.querySelectorAll<HTMLButtonElement>('[data-testid="registro"]')[1].click();

@@ -51,6 +51,17 @@ describe('[X1] AuditoriaService', () => {
     expect(servico.comFiltro()).toBe(true);
   });
 
+  it('ordenar por título manda sort e order à API, volta à página 1 e sobrevive à releitura da URL', async () => {
+    await servico.aplicarUrl({});
+    await servico.irParaPagina(2);
+
+    await servico.ordenarPor('quando');
+    expect(api.listar).toHaveBeenLastCalledWith({ periodoDias: 30, sort: 'quando', order: 'asc' }, { pagina: 1, tamanho: 5 });
+
+    await servico.aplicarUrl({});
+    expect(servico.ordem()).toEqual({ coluna: 'quando', sentido: 'asc' });
+  });
+
   it('periodo=tudo não manda período; valor inválido volta ao padrão de 30 dias', async () => {
     await servico.aplicarUrl({ periodo: 'tudo' });
     expect(api.listar).toHaveBeenLastCalledWith({ periodoDias: null }, expect.anything());

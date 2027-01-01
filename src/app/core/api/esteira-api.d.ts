@@ -10100,6 +10100,7 @@ export interface components {
             podeDesvincular?: boolean;
             podeCancelarEntrega?: boolean;
             podeReexecutarLiberacao?: boolean;
+            podeLiberarDepois?: boolean;
         };
         PermissoesDoHotfixDto: {
             podeAprovar: boolean;

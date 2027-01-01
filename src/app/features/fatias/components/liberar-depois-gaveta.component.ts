@@ -27,7 +27,7 @@ import { MOTIVO_MAXIMO_DA_APROVACAO, MOTIVO_MINIMO_DA_APROVACAO } from '../../en
                 tabindex="-1"
                 data-testid="liberar-depois-titulo"
                 class="outline-none"
-              >Liberar {{ codigo() }} depois</h2>
+              >{{ religar() ? 'Ligar ' + codigo() : 'Liberar ' + codigo() + ' depois' }}</h2>
               <p hlmSheetDescription class="txt [overflow-wrap:anywhere]">{{ titulo() }}</p>
             </div>
             <button type="button" class="x" data-testid="liberar-depois-fechar" aria-label="Fechar" (click)="cancelar.emit()">
@@ -95,6 +95,8 @@ export class LiberarDepoisGavetaComponent {
   readonly aberta = input.required<boolean>();
   readonly codigo = input.required<string>();
   readonly titulo = input('');
+  /** Aberta pela Entrega para ligar a Fatia desligada: o título fala em ligar. */
+  readonly religar = input(false);
   /** Projetos da Fatia; com `api` e `frontend` a gaveta explica a ordem. */
   readonly repositorios = input<string[]>([]);
   /** Será autoaprovação (ou a API recusou por falta de motivo): o campo aparece. */
