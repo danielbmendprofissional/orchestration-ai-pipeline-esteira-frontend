@@ -59,6 +59,8 @@ describe('[E7b] FatiasPage: Aguardando liberação', () => {
         { provide: FeatureFlagsService, useValue: { isEnabled: (c: string) => (opcoes.flag ?? true) && c === 'E7b' } },
       ],
     });
+    // o desligar leva à Entrega; aqui não há rota para ela
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     fixture = TestBed.createComponent(FatiasPage);
     await estavel();
   }
@@ -279,12 +281,11 @@ describe('[E7b] FatiasPage: Aguardando liberação', () => {
     await estavel();
     document.querySelectorAll<HTMLInputElement>('[data-testid="desligar-projeto"]')[0].click();
     await digitar('desligar-motivo', 'erro na API em produção');
-    const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     q('desligar-confirmar')!.click();
     await estavel();
     expect(liberacao['desligarFlag']).toHaveBeenCalledExactlyOnceWith('a1', 'Q8', 'erro na API em produção', 'p-api');
     // o desligar é uma pipeline: a tela leva à Entrega, onde se acompanha
-    expect(navegar).toHaveBeenCalledExactlyOnceWith(['/entregas', 'e1']);
+    expect(TestBed.inject(Router).navigate).toHaveBeenCalledExactlyOnceWith(['/entregas', 'e1']);
   });
 
   it('erro de Reaplicar aparece no aviso da gaveta, como texto', async () => {
