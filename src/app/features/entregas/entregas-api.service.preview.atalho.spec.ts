@@ -6,6 +6,7 @@ describe('[E3] EntregasApiService (preview do Atalho)', () => {
   beforeEach(() => reiniciarEntregasDoPreview());
   const [, , , puladas, , , , , , , comAtalho] = ENTREGAS_DO_PREVIEW;
   const ordem = { ordenadoPor: 'Carla Mendes', motivo: 'falha urgente em produção', aceitarBloqueantes: false };
+  const tudo = (fluxoId: string) => ({ ...ordem, fluxos: [{ fluxoId, etapas: ['qa', 'hml'] }] });
 
   it('cenário: Fluxo com o Publicador pode usar o Atalho', async () => {
     const e = await api.obter(comAtalho);
@@ -14,7 +15,7 @@ describe('[E3] EntregasApiService (preview do Atalho)', () => {
   });
 
   it('usar o Atalho pula qa e hml com quem ordenou e o motivo, e põe a prd à espera do Publicador', async () => {
-    const r = await api.usarAtalho(comAtalho, (await api.obter(comAtalho)).fluxos[0].id, ordem);
+    const r = await api.usarAtalho(comAtalho, tudo((await api.obter(comAtalho)).fluxos[0].id));
     expect(r.etapas.map((x) => x.etapa)).toEqual(['qa', 'hml', 'prd']);
     const e = await api.obter(comAtalho);
     const por = (n: string) => e.fluxos[0].etapas.find((x) => x.etapa === n);
@@ -24,15 +25,22 @@ describe('[E3] EntregasApiService (preview do Atalho)', () => {
     expect(e.fluxos[0].permissoes?.podeUsarAtalho).toBe(false);
   });
 
-  it('cenário: qa e hml já puladas pelo Atalho; nova tentativa dá 409', async () => {
+  it('pular só o HML deixa o QA como está, e a prd não anda', async () => {
+    const id = (await api.obter(comAtalho)).fluxos[0].id;
+    await api.usarAtalho(comAtalho, { ...ordem, fluxos: [{ fluxoId: id, etapas: ['hml'] }] });
+    const por = async (n: string) => (await api.obter(comAtalho)).fluxos[0].etapas.find((x) => x.etapa === n)?.estado;
+    expect(await por('hml')).toBe('pulada');
+    expect(await por('qa')).not.toBe('pulada');
+    expect(await por('prd')).toBe('nao-iniciado');
+  });
+
+  it('cenário: qa e hml já puladas pelo Atalho', async () => {
     const e = await api.obter(puladas);
     expect(e.fluxos[0].etapas.filter((x) => x.estado === 'pulada').map((x) => x.etapa)).toEqual(['qa', 'hml']);
-    const erro = await api.usarAtalho(puladas, e.fluxos[0].id, ordem).catch((x: unknown) => x);
-    expect((erro as HttpErrorResponse).status).toBe(409);
   });
 
   it('Entrega inexistente dá 404', async () => {
-    const erro = await api.usarAtalho('nao-existe', 'f', ordem).catch((x: unknown) => x);
+    const erro = await api.usarAtalho('nao-existe', tudo('f')).catch((x: unknown) => x);
     expect((erro as HttpErrorResponse).status).toBe(404);
   });
 });

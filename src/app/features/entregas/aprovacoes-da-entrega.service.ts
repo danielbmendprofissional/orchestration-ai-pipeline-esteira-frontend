@@ -23,7 +23,7 @@ export class AprovacoesDaEntregaService {
   private readonly decidindo$ = signal(false);
   private readonly erro$ = signal<string | null>(null);
   private readonly reprovarAberto$ = signal(false);
-  private readonly alvoDoAtalho$ = signal<{ entregaId: string; fluxoId: string } | null>(null);
+  private readonly alvoDoAtalho$ = signal<string | null>(null);
   private readonly alvoDaReprovacao$ = signal<{ entregaId: string; fluxoId: string; etapa: string } | null>(null);
 
   private readonly producaoBarrada$ = signal(false);
@@ -40,7 +40,6 @@ export class AprovacoesDaEntregaService {
   readonly erro = this.erro$.asReadonly();
   readonly reprovarAberto = this.reprovarAberto$.asReadonly();
   readonly atalhoAberto = computed(() => this.alvoDoAtalho$() !== null);
-  readonly fluxoDoAtalho = computed(() => this.alvoDoAtalho$()?.fluxoId ?? null);
   readonly etapaDaReprovacao = computed(() => this.alvoDaReprovacao$()?.etapa ?? null);
 
   aprovar(entregaId: string, fluxoId: string, etapa: string, motivo: string | null): Promise<boolean> {
@@ -63,9 +62,9 @@ export class AprovacoesDaEntregaService {
     this.erro$.set(null);
   }
 
-  abrirAtalho(entregaId: string, fluxoId: string): void {
+  abrirAtalho(entregaId: string): void {
     this.erro$.set(null);
-    this.alvoDoAtalho$.set({ entregaId, fluxoId });
+    this.alvoDoAtalho$.set(entregaId);
   }
 
   fecharAtalho(): void {
@@ -77,7 +76,7 @@ export class AprovacoesDaEntregaService {
   async usarAtalho(ordem: OrdemDoAtalho): Promise<boolean> {
     const alvo = this.alvoDoAtalho$();
     if (!alvo) return false;
-    const ok = await this.decidir(() => this.injector.get(EntregasApiService).usarAtalho(alvo.entregaId, alvo.fluxoId, ordem));
+    const ok = await this.decidir(() => this.injector.get(EntregasApiService).usarAtalho(alvo, ordem));
     if (ok) this.fecharAtalho();
     return ok;
   }

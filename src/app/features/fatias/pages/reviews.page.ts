@@ -17,6 +17,9 @@ const INTERVALO_DE_RELEITURA_MS = 60_000;
 const TAMANHO_DOS_REVIEWS = 20;
 const MAXIMO_RECENTES = 5;
 
+import { AvisosDaTela } from '../../../shared/ui/avisos/avisos-da-tela';
+import { PopComponent } from '../../../shared/ui/avisos/pop.component';
+import { SinoDeAvisosComponent } from '../../../shared/ui/avisos/sino-de-avisos.component';
 /**
  * Reviews (smart): todas as Fatias Em revisão numa lista só, com o preview e a decisão. `?fatia=<código>&aplicacao=<id>`
  * (o botão de review da gaveta do Painel chega assim) filtra a Aplicação e destaca a linha. Instância própria do
@@ -28,20 +31,30 @@ const MAXIMO_RECENTES = 5;
   styleUrls: ['../../../../proto/painel.css', '../../../../proto/reviews.css'],
   host: { class: 'pf rv' },
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIcon, FiltroAplicacoesComponent, FatiasAvisosComponent, PaginacaoComponent, ReviewsListaComponent, AprovarDialogoComponent, ReprovarDialogoComponent, PreviewDialogoComponent],
-  providers: [FatiasService, provideIcons({ lucideCircleAlert, lucideGitBranch, lucideGitPullRequest })],
+  imports: [PopComponent, SinoDeAvisosComponent, NgIcon, FiltroAplicacoesComponent, FatiasAvisosComponent, PaginacaoComponent, ReviewsListaComponent, AprovarDialogoComponent, ReprovarDialogoComponent, PreviewDialogoComponent],
+  providers: [AvisosDaTela, FatiasService, provideIcons({ lucideCircleAlert, lucideGitBranch, lucideGitPullRequest })],
   template: `
     <div class="crumb"><ng-icon name="lucideGitBranch" size="16" aria-hidden="true" />Painel de Fatias / Reviews</div>
-    <div class="topo"><h1>Reviews</h1></div>
+    <div class="topo"><div class="titulo-e-sino"><h1>Reviews</h1><est-sino-de-avisos /></div></div>
     @if (dominio.resposta()) {
       <p data-testid="reviews-resumo" class="resumo-t">{{ resumo() }}</p>
     }
 
-    @if (dominio.avisos().length) {
-      <div class="mb-3.5">
+
+    <div class="pops">
+      @if (dominio.avisos().length) {
         <est-fatias-avisos [avisos]="dominio.avisos()" [carregando]="dominio.carregando()" (tentarDeNovo)="dominio.carregar()" />
-      </div>
+      }
+    @if (avisoDoPreview(); as aviso) {
+      <est-pop chave="preview"><div data-testid="preview-aviso" role="status" class="faixa cinza"><span>{{ aviso }}</span></div></est-pop>
     }
+    @if (avisoDeDecisao(); as aviso) {
+      <est-pop chave="decisao"><div data-testid="decisao-aviso" role="alert" class="faixa bad">
+        <ng-icon name="lucideCircleAlert" size="16" class="shrink-0" aria-hidden="true" />
+        <span>{{ aviso }}</span>
+      </div></est-pop>
+    }
+    </div>
 
     <div class="filtrobar" role="search" aria-label="Filtros dos Reviews">
       <est-filtro-aplicacoes
@@ -52,16 +65,7 @@ const MAXIMO_RECENTES = 5;
       />
     </div>
 
-    @if (avisoDoPreview(); as aviso) {
-      <div data-testid="preview-aviso" role="status" class="faixa cinza"><span>{{ aviso }}</span></div>
-    }
 
-    @if (avisoDeDecisao(); as aviso) {
-      <div data-testid="decisao-aviso" role="alert" class="faixa bad">
-        <ng-icon name="lucideCircleAlert" size="16" class="shrink-0" aria-hidden="true" />
-        <span>{{ aviso }}</span>
-      </div>
-    }
 
     <section aria-label="Fatias em revisão" [attr.aria-busy]="dominio.carregando()">
       @if (dominio.falhouAoCarregar()) {

@@ -43,7 +43,7 @@ describe('[P1] FatiasAvisosComponent', () => {
   });
 
   describe('[P1] Tentar de novo (critério 15)', () => {
-    const botoes = (raiz: HTMLElement) => Array.from(raiz.querySelectorAll<HTMLButtonElement>('button'));
+    const botoes = (raiz: HTMLElement) => Array.from(raiz.querySelectorAll<HTMLButtonElement>('button:not(.pop-x)'));
 
     it('só gitlab.indisponivel e painel.indisponivel oferecem o botão, e ele emite', () => {
       const raiz = montar([aviso('gitlab.indisponivel'), aviso('painel.indisponivel'), aviso('gitlab.bot-nao-configurado'), aviso('painel.sem-workspace')]);

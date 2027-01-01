@@ -3,14 +3,14 @@ import { ChangeDetectionStrategy, Component, Injector, OnDestroy, ViewEncapsulat
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AplicacoesApiService } from '../../aplicacoes/aplicacoes-api.service';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideBan, lucideBriefcase, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleX, lucideClock, lucideExternalLink, lucideFilePlus, lucideGitBranch, lucideHistory, lucideLayoutGrid, lucideList, lucideLoader, lucideLock, lucideTag, lucideTriangleAlert, lucideUndo2, lucideX } from '@ng-icons/lucide';
+import { lucideBan, lucideBriefcase, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleX, lucideClock, lucideExternalLink, lucideFastForward, lucideFilePlus, lucideGitBranch, lucideHistory, lucideLayoutGrid, lucideList, lucideLoader, lucideLock, lucideTag, lucideTriangleAlert, lucideUndo2, lucideX } from '@ng-icons/lucide';
 import { FeatureFlagsService } from '../../../core/config/feature-flags.service';
 import { EntregaTempoRealDevComponent } from '../components/tempo-real-dev.component';
 import { EstadoPillComponent } from '../components/estado-pill.component';
 import { EtapaPainelComponent } from '../components/etapa-painel.component';
 import { FluxoFaixaComponent } from '../components/fluxo-faixa.component';
 import { RollbackExecucaoComponent } from '../components/rollback-execucao.component';
-import { CODIGO_SEM_VERSAO_ANTERIOR, MOTIVO_DO_CANCELAR_DESATIVADO, MOTIVO_DO_DESVINCULAR_DESATIVADO, MOTIVO_DO_ROLLBACK_DESATIVADO, MOTIVO_DO_VOLTAR_DESATIVADO, TEXTO_DA_ENTREGA_SUPERADA, estadoDaEntregaNaTela, motivoDoBotao, rotuloDaEntrega, rotuloDoFlagEmExecucao, rotuloDaEtapa, rotuloDaVez, rotuloDoTempoReal, falhaTraduzida, nomeDaEtapa, focoDoMapa, urlSegura, etapasVisiveis, estadoDaEtapaNaTela } from '../entregas.apresentacao';
+import { CODIGO_SEM_VERSAO_ANTERIOR, MOTIVO_DO_CANCELAR_DESATIVADO, MOTIVO_DO_DESVINCULAR_DESATIVADO, MOTIVO_DO_ROLLBACK_DESATIVADO, MOTIVO_DO_VOLTAR_DESATIVADO, TEXTO_DA_ENTREGA_SUPERADA, estadoDaEntregaNaTela, motivoDoBotao, rotuloDaEntrega, rotuloDoFlagEmExecucao, rotuloDaEtapa, rotuloDaVez, rotuloDoTempoReal, falhaTraduzida, nomeDaEtapa, focoDoMapa, urlSegura, etapasVisiveis, estadoDaEtapaNaTela, projetosDoAtalho, MOTIVO_DO_ATALHO_DESATIVADO } from '../entregas.apresentacao';
 import { AnalisesService } from '../analises.service';
 import type { EstadoDasAnalises } from '../analises.tipos';
 import { EntregasService } from '../entregas.service';
@@ -47,6 +47,9 @@ import { NotasApiService } from '../notas-api.service';
 import type { VisaoDasNotas } from '../notas.tipos';
 import { PedirExcecaoGavetaComponent } from '../../excecoes/components/pedir-excecao-gaveta.component';
 
+import { AvisosDaTela } from '../../../shared/ui/avisos/avisos-da-tela';
+import { PopComponent } from '../../../shared/ui/avisos/pop.component';
+import { SinoDeAvisosComponent } from '../../../shared/ui/avisos/sino-de-avisos.component';
 /** Tela da Entrega (E1b): estado no topo, uma faixa por Fluxo, painel da Etapa. Com `Features:E3`, as decisões da Etapa (aprovar, reprovar, confirmar produção). */
 const INTERVALO_DA_ESPERA_MS = 3000;
 
@@ -56,8 +59,8 @@ const INTERVALO_DA_ESPERA_MS = 3000;
   // As regras do protótipo desta tela são globais (`.map`, `.fs`…), prefixadas por `est-entrega-page`; carregam com a rota.
   encapsulation: ViewEncapsulation.None,
   styleUrl: '../../../../proto/entrega.css',
-  imports: [LiberarDepoisGavetaComponent, DatePipe, NgIcon, RouterLink, EstadoPillComponent, FluxoFaixaComponent, RollbackExecucaoComponent, EtapaPainelComponent, EntregaTempoRealDevComponent, PedirExcecaoGavetaComponent, ExcecaoLoteDialogComponent, ReprovarEtapaGavetaComponent, AtalhoGavetaComponent, SubstituirGavetaComponent, ExecucaoGavetaComponent, ReexecutarGavetaComponent, NotasDeEntregaComponent, LiberacaoSecaoComponent, ExcluirGavetaComponent, LiberarGavetaComponent, DesligarDialogoComponent, LiberacaoAcompanhamentoComponent, CancelarGavetaComponent, RollbackGavetaComponent, ExcecaoGavetaComponent],
-  providers: [provideIcons({ lucideBan, lucideBriefcase, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleX, lucideClock, lucideExternalLink, lucideFilePlus, lucideGitBranch, lucideHistory, lucideLayoutGrid, lucideList, lucideLoader, lucideLock, lucideTag, lucideTriangleAlert, lucideUndo2, lucideX })],
+  imports: [PopComponent, SinoDeAvisosComponent, LiberarDepoisGavetaComponent, DatePipe, NgIcon, RouterLink, EstadoPillComponent, FluxoFaixaComponent, RollbackExecucaoComponent, EtapaPainelComponent, EntregaTempoRealDevComponent, PedirExcecaoGavetaComponent, ExcecaoLoteDialogComponent, ReprovarEtapaGavetaComponent, AtalhoGavetaComponent, SubstituirGavetaComponent, ExecucaoGavetaComponent, ReexecutarGavetaComponent, NotasDeEntregaComponent, LiberacaoSecaoComponent, ExcluirGavetaComponent, LiberarGavetaComponent, DesligarDialogoComponent, LiberacaoAcompanhamentoComponent, CancelarGavetaComponent, RollbackGavetaComponent, ExcecaoGavetaComponent],
+  providers: [AvisosDaTela, provideIcons({ lucideBan, lucideBriefcase, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleX, lucideClock, lucideExternalLink, lucideFastForward, lucideFilePlus, lucideGitBranch, lucideHistory, lucideLayoutGrid, lucideList, lucideLoader, lucideLock, lucideTag, lucideTriangleAlert, lucideUndo2, lucideX })],
   template: `
     <section data-testid="entrega-page">
       @if (entregas.erro() === 'nao-encontrada') {
@@ -83,13 +86,19 @@ const INTERVALO_DA_ESPERA_MS = 3000;
         <div class="crumb"><ng-icon name="lucideLayoutGrid" class="i" aria-hidden="true" /><span data-testid="aplicacao">{{ e.aplicacao.nome }}</span><ng-icon name="lucideChevronRight" class="i" aria-hidden="true" /><a routerLink="/entregas">Entregas</a><ng-icon name="lucideChevronRight" class="i" aria-hidden="true" />{{ e.nome || 'Entrega de ' + e.aplicacao.nome }}</div>
         <header data-testid="cabecalho">
           <div class="head">
+            <div class="titulo-e-sino">
             <h1>{{ e.nome || 'Entrega de ' + e.aplicacao.nome }}
               @if (hotfix()) { <span data-testid="marca-hotfix" class="pill run">Hotfix</span> }
               <span data-testid="estado-da-entrega"><span class="sr-only">Estado da Entrega:</span><est-estado-pill [rotulo]="rotulo()" /></span>
             </h1>
+              <est-sino-de-avisos />
+            </div>
             <div class="acoes-topo">
               @if (linkDoGitLab(); as url) {
                 <a data-testid="abrir-no-gitlab" [href]="url" target="_blank" rel="noopener noreferrer" class="btn g"><ng-icon name="lucideExternalLink" class="i" aria-hidden="true" />Abrir no GitLab<span class="sr-only"> (abre em nova aba)</span></a>
+              }
+              @if (botaoDoAtalho(); as a) {
+                <button type="button" data-testid="usar-atalho" class="btn g" [disabled]="!a.pode" [attr.title]="a.pode ? null : motivoDoAtalho" (click)="aprovacoes.abrirAtalho(e.id)"><ng-icon name="lucideFastForward" class="i" aria-hidden="true" />Usar o Atalho</button>
               }
               @if (acoesDaEntrega(); as acoes) {
                 <div class="acoes-topo" data-testid="acoes-da-entrega">
@@ -112,18 +121,21 @@ const INTERVALO_DA_ESPERA_MS = 3000;
               <span data-testid="tempo-real" aria-live="polite"><span aria-hidden="true" class="size-1.5 rounded-full" [class]="entregas.estadoTempoReal() === 'ao-vivo' ? 'bg-ok-fg' : 'bg-fg-dim'"></span>{{ rotulo }}</span>
             }
           </div>
-        <div class="faixas">
+        <div class="pops">
+          @for (x of liberacao.excluidas(); track x.codigo) {
+            <est-pop [chave]="'excluida|' + x.codigo"><div class="faixa cinza" role="status" data-testid="fatia-excluida-aviso"><ng-icon name="lucideCircleCheck" class="i" aria-hidden="true" /><div><strong>Fatia {{ x.codigo }} excluída</strong>@if (x.issue; as url) { <p>A issue de limpeza foi aberta.</p><a class="link-aud" [href]="url" target="_blank" rel="noopener noreferrer">Ver a issue<span class="sr-only"> (abre em nova aba)</span></a> }</div></div></est-pop>
+          }
           @for (x of aplicando(); track x.fatia + x.projeto) {
-            <div class="faixa run" role="status" data-testid="aplicando-flag"><ng-icon name="lucideLoader" class="i spin" aria-hidden="true" /><div><strong>{{ x.ligando ? 'Ligando' : 'Desligando' }} {{ x.fatia }} em produção ({{ x.projeto }})</strong><p>Uma pipeline está aplicando o flag. A tela atualiza sozinha.</p><button type="button" class="btn g sm" data-testid="ver-na-liberacao" (click)="verLiberacao()">Ver na Liberação</button></div></div>
+            <est-pop [chave]="'flag|' + x.fatia + '|' + x.projeto"><div class="faixa run" role="status" data-testid="aplicando-flag"><ng-icon name="lucideLoader" class="i spin" aria-hidden="true" /><div><strong>{{ x.ligando ? 'Ligando' : 'Desligando' }} {{ x.fatia }} em produção ({{ x.projeto }})</strong><p>Uma pipeline está aplicando o flag. A tela atualiza sozinha.</p><button type="button" class="btn g sm" data-testid="ver-na-liberacao" (click)="verLiberacao()">Ver na Liberação</button></div></div></est-pop>
           }
           @if (aguardandoGitLab() && !aplicando().length) {
-            <div class="faixa cinza" role="status" data-testid="aguardando-gitlab"><ng-icon name="lucideLoader" class="i spin" aria-hidden="true" /><div><p>Aguardando o GitLab. A tela atualiza sozinha.</p></div></div>
+            <est-pop chave="gitlab"><div class="faixa cinza" role="status" data-testid="aguardando-gitlab"><ng-icon name="lucideLoader" class="i spin" aria-hidden="true" /><div><p>Aguardando o GitLab. A tela atualiza sozinha.</p></div></div></est-pop>
           }
           @if (orquestracao.habilitado() && e.estado === 'superada') {
-            <div class="faixa cinza"><ng-icon name="lucideTriangleAlert" class="i" aria-hidden="true" /><div><p data-testid="entrega-superada">{{ textoDaSuperada }}</p></div></div>
+            <est-pop chave="superada"><div class="faixa cinza"><ng-icon name="lucideTriangleAlert" class="i" aria-hidden="true" /><div><p data-testid="entrega-superada">{{ textoDaSuperada }}</p></div></div></est-pop>
           }
           @for (a of alertas(); track a.chave) {
-            <div class="faixa bad"><ng-icon [name]="a.icone" class="i" aria-hidden="true" /><div><strong>{{ a.titulo }}</strong><p>{{ a.texto }}</p>@if (a.link; as url) { <a data-testid="alerta-pipeline" class="link-aud" style="margin:0" [href]="url" target="_blank" rel="noopener noreferrer">Abrir a pipeline no GitLab<span class="sr-only"> do {{ a.onde }} (abre em nova aba)</span></a> }</div></div>
+            <est-pop [chave]="a.chave"><div class="faixa bad"><ng-icon [name]="a.icone" class="i" aria-hidden="true" /><div><strong>{{ a.titulo }}</strong><p>{{ a.texto }}</p>@if (a.link; as url) { <a data-testid="alerta-pipeline" class="link-aud" style="margin:0" [href]="url" target="_blank" rel="noopener noreferrer">Abrir a pipeline no GitLab<span class="sr-only"> do {{ a.onde }} (abre em nova aba)</span></a> }</div></div></est-pop>
           }
           @for (f of e.fluxos; track f.id) {
             <est-fluxo-avisos parte="avisos" [fluxo]="f" [orquestracaoHabilitada]="orquestracao.habilitado()" [reversaoHabilitada]="reversao.habilitado()" />
@@ -250,8 +262,8 @@ const INTERVALO_DA_ESPERA_MS = 3000;
               }
             </est-etapa-painel>
             <div class="barra-acao">
-              @for (f of p.etapa.etapa === 'abertura' ? e.fluxos : [p.fluxo]; track f.id) {
-                <est-fluxo-acoes parte="acoes" [attr.data-testid]="'fluxo-' + f.id" [fluxo]="f" [painelDe]="p.etapa.etapa" [atalhoHabilitado]="aprovacoes.habilitado()" (usarAtalho)="aprovacoes.abrirAtalho(e.id, f.id)" [orquestracaoHabilitada]="orquestracao.habilitado()" (substituir)="abrirSubstituir(f.id)" [reversaoHabilitada]="reversao.habilitado()" (cancelar)="abrirCancelarFluxo(f.id)" (reverter)="abrirRollbackFluxo(f.id)" (reexecutarRollback)="reversao.reexecutarRollback(e.id, f.id)" />
+              @for (f of excluida() ? [] : p.etapa.etapa === 'abertura' ? e.fluxos : [p.fluxo]; track f.id) {
+                <est-fluxo-acoes parte="acoes" [attr.data-testid]="'fluxo-' + f.id" [fluxo]="f" [painelDe]="p.etapa.etapa" [orquestracaoHabilitada]="orquestracao.habilitado()" (substituir)="abrirSubstituir(f.id)" [reversaoHabilitada]="reversao.habilitado()" (cancelar)="abrirCancelarFluxo(f.id)" (reverter)="abrirRollbackFluxo(f.id)" (reexecutarRollback)="reversao.reexecutarRollback(e.id, f.id)" />
               }
             </div>
           </div>
@@ -390,7 +402,7 @@ const INTERVALO_DA_ESPERA_MS = 3000;
           <est-atalho-gaveta
             [aberta]="aprovacoes.atalhoAberto()"
             [pessoas]="pessoasDaAplicacao()"
-            [semHml]="atalhoSemHml()"
+            [projetos]="projetosQuePodemPular()"
             [enviando]="aprovacoes.decidindo()"
             [erro]="aprovacoes.atalhoAberto() ? aprovacoes.erro() : null"
             (enviar)="aprovacoes.usarAtalho($event)"
@@ -523,6 +535,7 @@ export class EntregaPage implements OnDestroy {
     if (!e || !this.liberacao.habilitado() || e.tipo === 'hotfix') return null;
     const estados = e.fluxos.flatMap((f) => f.fatias.map((x) => x.liberacao?.estado));
     const flags = e.fluxos.flatMap((f) => f.flagsDeProducao ?? []);
+    if (e.estado === 'excluida') return { texto: 'Excluída', classes: 'void', stat: 'none' };
     if (estados.includes('falha-ao-liberar')) return { texto: 'Falhou', classes: 'fail', stat: 'bad' };
     if (estados.includes('liberando')) return { texto: 'Liberando', classes: 'run', stat: 'run' };
     if (flags.some((x) => x.estado === 'aplicando')) return { texto: 'Aplicando', classes: 'run', stat: 'run' };
@@ -579,7 +592,7 @@ export class EntregaPage implements OnDestroy {
       // quem veio de ligar ou desligar no Painel de Fatias quer ver a Liberação, mesmo com a Entrega concluída
       if (this.rotaDaEntrega.snapshot?.queryParamMap?.get('ver') === 'liberacao' && this.secaoDaLiberacao()) return this.verLiberacao();
       if (this.entregas.etapaAberta()) return;
-      if (e.estado === 'publicada-aguardando-liberacao' && this.secaoDaLiberacao()) this.vendoLiberacao.set(true);
+      if ((e.estado === 'publicada-aguardando-liberacao' || e.estado === 'excluida') && this.secaoDaLiberacao()) this.vendoLiberacao.set(true);
       else if (foco && e.estado !== 'concluida') this.entregas.abrirEtapa(foco.fluxoId, foco.etapa);
       else if (e.fluxos[0]) this.entregas.abrirEtapa(e.fluxos[0].id, 'prd');
     });
@@ -637,10 +650,15 @@ export class EntregaPage implements OnDestroy {
   protected async confirmarLote(ordem: OrdemDeLote): Promise<void> {
     if (await this.excecoes.confirmarLote(ordem)) this.aprovacoes.limparErro();
   }
-  protected readonly atalhoSemHml = computed(() => {
-    const fluxo = this.entregas.entrega()?.fluxos.find((f) => f.id === this.aprovacoes.fluxoDoAtalho());
-    return !!fluxo && !etapasVisiveis([fluxo]).includes('hml');
-  });
+  /** Não sobrou Fatia: a tela só conta o que houve, sem botão nenhum. */
+  protected readonly excluida = computed(() => this.entregas.entrega()?.estado === 'excluida');
+
+  // --- Atalho: um botão da Entrega; a gaveta escolhe o que pular em cada Projeto ---
+  protected readonly motivoDoAtalho = MOTIVO_DO_ATALHO_DESATIVADO;
+  private readonly comAtalho = computed(() => (this.aprovacoes.habilitado() ? projetosDoAtalho(this.entregas.entrega()?.fluxos ?? []) : []));
+  protected readonly projetosQuePodemPular = computed(() => this.comAtalho().filter((p) => p.pode));
+  /** Nulo = não há o que pular: o botão não aparece. */
+  protected readonly botaoDoAtalho = computed(() => (this.comAtalho().length && !this.excluida() ? { pode: this.projetosQuePodemPular().length > 0 } : null));
   protected readonly colunas = computed(() => etapasVisiveis(this.entregas.entrega()?.fluxos ?? []));
   protected readonly ehFront = (nome: string): boolean => /front|web/i.test(nome);
   protected readonly fluxosEmRollback = computed(() => (this.entregas.entrega()?.fluxos ?? []).filter((f) => !!f.rollback));
@@ -672,7 +690,7 @@ export class EntregaPage implements OnDestroy {
   /** Botões do cabeçalho: nulos quando não cabem (flag desligada, Entrega cancelada ou nada a cancelar/voltar); `pode` e o motivo vêm de `permissoes`. */
   protected readonly acoesDaEntrega = computed(() => {
     const e = this.entregas.entrega();
-    if (!e || !this.reversao.habilitado() || estadoDaEntregaNaTela(e, true) === 'cancelada') return null;
+    if (!e || !this.reversao.habilitado() || ['cancelada', 'excluida'].includes(estadoDaEntregaNaTela(e, true))) return null;
     const vivos = e.fluxos.filter((f) => !f.cancelamento && f.estado !== 'superado');
     const publicados = e.fluxos.some((f) => ['concluido', 'falhou'].includes(f.etapas.find((x) => x.etapa === 'prd')?.estado ?? '') || f.permissoes?.podeVoltarEntrega);
     const comMotivoDeCancelar = e.fluxos.find((f) => f.permissoes?.motivoDeNaoPoder?.['cancelarEntrega']) ?? e.fluxos[0];
@@ -790,7 +808,7 @@ export class EntregaPage implements OnDestroy {
   protected readonly secaoDaLiberacao = computed(() => {
     const e = this.entregas.entrega();
     if (!e || !this.liberacao.habilitado() || e.tipo === 'hotfix') return false;
-    return e.estado === 'publicada-aguardando-liberacao' || e.estado === 'concluida' || e.fluxos.some((f) => f.fatias.some((x) => !!x.liberacao));
+    return e.estado === 'publicada-aguardando-liberacao' || e.estado === 'concluida' || e.estado === 'excluida' || e.fluxos.some((f) => f.fatias.some((x) => !!x.liberacao));
   });
   protected readonly liberarAberta = signal(false);
   protected readonly fatiaADesligar = signal<string | null>(null);

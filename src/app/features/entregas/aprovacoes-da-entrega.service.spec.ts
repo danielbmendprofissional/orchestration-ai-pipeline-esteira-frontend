@@ -99,17 +99,17 @@ describe('[E3] AprovacoesDaEntregaService', () => {
   it('Atalho: abre no alvo, envia a ordem, fecha e recarrega', async () => {
     const s = servico();
     const ordem = { ordenadoPor: 'Carla', motivo: 'falha urgente em produção', aceitarBloqueantes: false };
-    s.abrirAtalho('e1', 'f1');
+    s.abrirAtalho('e1');
     expect(s.atalhoAberto()).toBe(true);
     expect(await s.usarAtalho(ordem)).toBe(true);
-    expect(api.usarAtalho).toHaveBeenCalledWith('e1', 'f1', ordem);
+    expect(api.usarAtalho).toHaveBeenCalledWith('e1', ordem);
     expect(s.atalhoAberto()).toBe(false);
     expect(entregas.recarregar).toHaveBeenCalledTimes(1);
   });
 
   it('Atalho com erro mantém a gaveta aberta com a mensagem; 409 recarrega a Entrega', async () => {
     const s = servico();
-    s.abrirAtalho('e1', 'f1');
+    s.abrirAtalho('e1');
     api.usarAtalho.mockRejectedValueOnce(erroDaApi(409, 'atalho.etapa-ja-decidida', 'Uma Etapa já foi decidida.'));
     expect(await s.usarAtalho({ ordenadoPor: 'Carla', motivo: 'falha urgente em produção', aceitarBloqueantes: false })).toBe(false);
     expect(s.atalhoAberto()).toBe(true);

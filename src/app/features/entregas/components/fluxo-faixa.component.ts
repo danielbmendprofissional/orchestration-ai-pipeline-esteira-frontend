@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideChevronRight, lucideFilePlus, lucideFlaskConical, lucideMonitor, lucideRocket, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideClock, lucideLoader, lucideLock, lucideSkipForward, lucideBan, lucideFastForward, lucideReplace, lucideFlag, lucideRotateCcw, lucideTriangleAlert, lucideUndo2, lucideCheck, lucideGitBranch, lucideX, lucideExternalLink } from '@ng-icons/lucide';
-import { ambienteDaFila, ETAPAS_PENDENTES, etapasVisiveis, ICONE_DA_ETAPA, MOTIVO_DO_ATALHO_DESATIVADO, MOTIVO_DO_CANCELAR_DESATIVADO, MOTIVO_DO_ROLLBACK_DESATIVADO, MOTIVO_DO_SUBSTITUIR_DESATIVADO, motivoDoBotao, estadoDaEtapaNaTela, nomeDaEtapa, rotuloDaEtapa, textoDoCancelamento, urlSegura } from '../entregas.apresentacao';
+import { ambienteDaFila, ETAPAS_PENDENTES, etapasVisiveis, ICONE_DA_ETAPA, MOTIVO_DO_CANCELAR_DESATIVADO, MOTIVO_DO_ROLLBACK_DESATIVADO, MOTIVO_DO_SUBSTITUIR_DESATIVADO, motivoDoBotao, estadoDaEtapaNaTela, nomeDaEtapa, rotuloDaEtapa, textoDoCancelamento, urlSegura } from '../entregas.apresentacao';
 import type { EntregaEtapa, EntregaFluxo } from '../entregas.tipos';
 
 /** Quem decidiu (reprovada) ou ordenou (pulada), e o motivo, na faixa: o texto vem de pessoa, entra só por interpolação. */
@@ -11,16 +11,16 @@ function detalheDaEtapa(e: EntregaEtapa | undefined): string | null {
   return null;
 }
 
-const PULAVEIS = ['nao-iniciado', 'executando', 'aguardando-aprovacao', 'bloqueada', 'falhou'];
 
 /**
  * Faixa de um Fluxo: Projeto, tipo da mudança, SHA curto e as Etapas Abertura → QA → HML → PRD (estilo GitHub Actions).
  * Cada Etapa é um botão que só abre o painel dela; ícone + texto, nunca só cor. Em ≤ 760 px vira lista vertical.
  */
+import { PopComponent } from '../../../shared/ui/avisos/pop.component';
 @Component({
   selector: 'est-fluxo-faixa,est-fluxo-avisos,est-fluxo-acoes',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIcon],
+  imports: [NgIcon, PopComponent],
   providers: [provideIcons({ lucideChevronRight, lucideFilePlus, lucideFlaskConical, lucideMonitor, lucideRocket, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideClock, lucideLoader, lucideLock, lucideSkipForward, lucideBan, lucideFastForward, lucideReplace, lucideFlag, lucideRotateCcw, lucideTriangleAlert, lucideUndo2, lucideCheck, lucideGitBranch, lucideX, lucideExternalLink })],
   template: `
     @if (parte() === 'tudo' || parte() === 'mapa') {
@@ -61,25 +61,25 @@ const PULAVEIS = ['nao-iniciado', 'executando', 'aguardando-aprovacao', 'bloquea
     }
     @if (parte() === 'tudo' || parte() === 'avisos') {
       @if (naFila(); as fila) {
-        <div class="faixa run" data-testid="estado-do-fluxo" aria-live="polite"><ng-icon name="lucideClock" class="i" aria-hidden="true" /><div><strong>{{ fluxo().projeto.nome }}</strong><p>{{ fila.titulo }} · posição {{ fila.posicao }}@if (fila.ocupadoPor) { · ocupado por {{ fila.ocupadoPor }} }</p></div></div>
+        <est-pop [chave]="fluxo().id + '|estado-do-fluxo-0'"><div class="faixa run" data-testid="estado-do-fluxo" aria-live="polite"><ng-icon name="lucideClock" class="i" aria-hidden="true" /><div><strong>{{ fluxo().projeto.nome }}</strong><p>{{ fila.titulo }} · posição {{ fila.posicao }}@if (fila.ocupadoPor) { · ocupado por {{ fila.ocupadoPor }} }</p></div></div></est-pop>
       }
       @if (fluxo().aguardaProjeto; as antes) {
-        <div class="faixa cinza" data-testid="fluxo-aguarda-projeto" aria-live="polite"><ng-icon name="lucideClock" class="i" aria-hidden="true" /><div><strong>{{ fluxo().projeto.nome }}</strong><p>aguardando {{ antes }}: a API sempre vai antes do front</p></div></div>
+        <est-pop [chave]="fluxo().id + '|fluxo-aguarda-projeto-1'"><div class="faixa cinza" data-testid="fluxo-aguarda-projeto" aria-live="polite"><ng-icon name="lucideClock" class="i" aria-hidden="true" /><div><strong>{{ fluxo().projeto.nome }}</strong><p>aguardando {{ antes }}: a API sempre vai antes do front</p></div></div></est-pop>
       }
       @if (superadoPor(); as por) {
-        <div class="faixa cinza" data-testid="estado-do-fluxo"><ng-icon name="lucideBan" class="i" aria-hidden="true" /><div><strong>{{ fluxo().projeto.nome }}</strong><p class="[overflow-wrap:anywhere]">Superado por {{ por }}</p></div></div>
+        <est-pop [chave]="fluxo().id + '|estado-do-fluxo-2'"><div class="faixa cinza" data-testid="estado-do-fluxo"><ng-icon name="lucideBan" class="i" aria-hidden="true" /><div><strong>{{ fluxo().projeto.nome }}</strong><p class="[overflow-wrap:anywhere]">Superado por {{ por }}</p></div></div></est-pop>
       }
       @if (cancelado(); as c) {
-        <div class="faixa cinza" data-testid="fluxo-cancelado"><ng-icon name="lucideBan" class="i" aria-hidden="true" /><div><strong>{{ c.titulo }}</strong><p class="[overflow-wrap:anywhere]">{{ fluxo().projeto.nome }} · por {{ c.por }} — {{ c.motivo }}</p></div></div>
+        <est-pop [chave]="fluxo().id + '|fluxo-cancelado-3'"><div class="faixa cinza" data-testid="fluxo-cancelado"><ng-icon name="lucideBan" class="i" aria-hidden="true" /><div><strong>{{ c.titulo }}</strong><p class="[overflow-wrap:anywhere]">{{ fluxo().projeto.nome }} · por {{ c.por }} — {{ c.motivo }}</p></div></div></est-pop>
       }
       @if (reversao(); as r) {
-        <div class="faixa bad" data-testid="fluxo-rollback"><ng-icon name="lucideUndo2" class="i" aria-hidden="true" /><div><strong>{{ r.titulo }}</strong><p class="[overflow-wrap:anywhere]">{{ fluxo().projeto.nome }} · {{ r.detalhe }}</p></div></div>
+        <est-pop [chave]="fluxo().id + '|fluxo-rollback-4'"><div class="faixa bad" data-testid="fluxo-rollback"><ng-icon name="lucideUndo2" class="i" aria-hidden="true" /><div><strong>{{ r.titulo }}</strong><p class="[overflow-wrap:anywhere]">{{ fluxo().projeto.nome }} · {{ r.detalhe }}</p></div></div></est-pop>
       }
       @for (c of fatiasComContract(); track c) {
-        <div class="faixa cinza" data-testid="fatia-contract"><ng-icon name="lucideTriangleAlert" class="i" aria-hidden="true" /><div><p><span class="mono">{{ c }}</span>: roda migração <span class="mono">contract</span> (bloqueia o rollback)</p></div></div>
+        <est-pop [chave]="fluxo().id + '|fatia-contract-5' + '|' + c"><div class="faixa cinza" data-testid="fatia-contract"><ng-icon name="lucideTriangleAlert" class="i" aria-hidden="true" /><div><p><span class="mono">{{ c }}</span>: roda migração <span class="mono">contract</span> (bloqueia o rollback)</p></div></div></est-pop>
       }
       @for (a of avisosDeFlag(); track a) {
-        <div class="faixa cinza" data-testid="aviso-flag-no-qa"><ng-icon name="lucideFlag" class="i" aria-hidden="true" /><div><p><span class="mono">{{ a }}</span>: flag ainda ligado no qa até o próximo deploy</p></div></div>
+        <est-pop [chave]="fluxo().id + '|aviso-flag-no-qa-6' + '|' + a"><div class="faixa cinza" data-testid="aviso-flag-no-qa"><ng-icon name="lucideFlag" class="i" aria-hidden="true" /><div><p><span class="mono">{{ a }}</span>: flag ainda ligado no qa até o próximo deploy</p></div></div></est-pop>
       }
     }
     @if ((parte() === 'tudo' || parte() === 'acoes') && temAcoes()) {
@@ -90,9 +90,6 @@ const PULAVEIS = ['nao-iniciado', 'executando', 'aguardando-aprovacao', 'bloquea
         }
         @if (mostraSubstituir()) {
           <button type="button" data-testid="substituir" class="btn g" [disabled]="!podeSubstituir()" [attr.title]="podeSubstituir() ? null : motivoDoSubstituir" (click)="substituir.emit()"><ng-icon name="lucideReplace" class="i" aria-hidden="true" />Substituir</button>
-        }
-        @if (mostraAtalho()) {
-          <button type="button" data-testid="usar-atalho" class="btn g" [disabled]="!podeAtalho()" [attr.title]="podeAtalho() ? null : motivoDoAtalho" (click)="usarAtalho.emit()"><ng-icon name="lucideFastForward" class="i" aria-hidden="true" />Usar o Atalho</button>
         }
         @if (mostraRollback()) {
           <button type="button" data-testid="rollback-fluxo" class="btn d" [disabled]="!podeReverter()" [attr.title]="podeReverter() ? null : motivoDoRollback()" (click)="reverter.emit()"><ng-icon name="lucideUndo2" class="i" aria-hidden="true" />Rollback {{ objeto() }}@if (alvoDaVolta(); as alvo) { para {{ alvo }} }</button>
@@ -122,7 +119,7 @@ export class FluxoFaixaComponent {
   /** Etapa do painel em que as ações estão; o Rollback é da produção. */
   readonly painelDe = input<string | null>(null);
   protected readonly versao = computed(() => this.fluxo().versao?.numero ?? this.fluxo().versao?.prevista ?? null);
-  protected readonly temAcoes = computed(() => this.temAcaoDaReversao() || this.mostraSubstituir() || this.mostraAtalho());
+  protected readonly temAcoes = computed(() => this.temAcaoDaReversao() || this.mostraSubstituir());
   protected readonly progresso = computed(() => {
     const feitas = this.fluxo().etapas.filter((e) => e.estado === 'concluido' || e.estado === 'pulada').length;
     return `${Math.round((feitas / etapasVisiveis([this.fluxo()]).length) * 100)}%`;
@@ -139,9 +136,6 @@ export class FluxoFaixaComponent {
   readonly semAbertura = input(false);
   /** Etapa em que a Entrega está agora, quando é deste Fluxo. */
   readonly aqui = input<string | null>(null);
-  /** `Features:E3` ligada: sem ela o botão do Atalho não existe. */
-  readonly atalhoHabilitado = input(false);
-  readonly usarAtalho = output<void>();
   /** `Features:E4c` ligada: sem ela a faixa é a da E3 (sem fila nem Substituir). */
   readonly orquestracaoHabilitada = input(false);
   readonly substituir = output<void>();
@@ -199,17 +193,6 @@ export class FluxoFaixaComponent {
   });
   /** Substituir só existe na fila do `hml`; na produção não há. */
   protected readonly mostraSubstituir = computed(() => this.ambiente() === 'hml');
-
-  protected readonly motivoDoAtalho = MOTIVO_DO_ATALHO_DESATIVADO;
-  protected readonly podeAtalho = computed(() => !!this.fluxo().permissoes?.podeUsarAtalho);
-  /** O Atalho pula `qa` e `hml`: só faz sentido enquanto as duas ainda podem ser puladas (não decididas nem reprovadas). */
-  protected readonly mostraAtalho = computed(() => {
-    if (!this.atalhoHabilitado() || this.superado() || this.cancelado()) return false;
-    return etapasVisiveis([this.fluxo()]).filter((n) => n === 'qa' || n === 'hml').every((n) => {
-      const estado = this.fluxo().etapas.find((x) => x.etapa === n)?.estado;
-      return !!estado && PULAVEIS.includes(estado);
-    });
-  });
 
   protected readonly etapas = computed(() =>
     etapasVisiveis([this.fluxo()]).filter((nome) => !this.semAbertura() || nome !== 'abertura').map((nome) => {

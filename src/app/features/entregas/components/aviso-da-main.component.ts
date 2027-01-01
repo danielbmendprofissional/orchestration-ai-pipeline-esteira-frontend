@@ -13,6 +13,7 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideArrowUpRight, lucideLoader, lucideTriangleAlert } from '@ng-icons/lucide';
 import { MainApiService, type MainDoProjeto } from '../main-api.service';
 
+import { PopComponent } from '../../../shared/ui/avisos/pop.component';
 export const INTERVALO_DA_MAIN_MS = 10_000;
 
 const TEXTO: Partial<Record<MainDoProjeto['estado'], string>> = {
@@ -29,16 +30,16 @@ const TEXTO: Partial<Record<MainDoProjeto['estado'], string>> = {
 @Component({
   selector: 'est-aviso-da-main',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIcon],
+  imports: [NgIcon, PopComponent],
   providers: [provideIcons({ lucideArrowUpRight, lucideLoader, lucideTriangleAlert })],
   template: `
     @if (pendentes().length) {
-      <div
+      <est-pop chave="main"><div
         data-testid="aviso-da-main"
         role="status"
-        class="mb-4 grid gap-2 rounded-xl border border-line bg-surface-1 px-4 py-3"
+        class="faixa run grid gap-2"
       >
-        <p class="text-sm font-semibold text-fg">A Entrega só abre com a main verde</p>
+        <p><strong>A Entrega só abre com a main verde</strong></p>
         <ul class="grid gap-1.5">
           @for (p of pendentes(); track p.projetoId) {
             <li
@@ -72,7 +73,7 @@ const TEXTO: Partial<Record<MainDoProjeto['estado'], string>> = {
             </li>
           }
         </ul>
-      </div>
+      </div></est-pop>
     }
   `,
 })

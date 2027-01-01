@@ -45,13 +45,16 @@ const INTERVALO_DE_RELEITURA_MS = 60_000;
 import { proximaOrdem, type Ordem } from '../../../shared/ui/ordenar/ordenar';
 import type { ColunaOrdenavel } from '../fatias.tipos';
 
+import { AvisosDaTela } from '../../../shared/ui/avisos/avisos-da-tela';
+import { PopComponent } from '../../../shared/ui/avisos/pop.component';
+import { SinoDeAvisosComponent } from '../../../shared/ui/avisos/sino-de-avisos.component';
 @Component({
   selector: 'est-fatias-page',
   encapsulation: ViewEncapsulation.None,
   styleUrl: '../../../../proto/painel.css',
   host: { class: 'pf' },
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AvisoDaMainComponent, 
+  imports: [PopComponent, SinoDeAvisosComponent, AvisoDaMainComponent, 
     NgIcon,
     RouterLink,
     FatiaOperacoesComponent,
@@ -69,11 +72,11 @@ import type { ColunaOrdenavel } from '../fatias.tipos';
     ExcluirGavetaComponent,
     DesligarDialogoComponent,
   ],
-  providers: [provideIcons({ lucideLoader, lucideCircleAlert, lucideGitBranch, lucideList, lucideListChecks, lucideMonitor, lucidePlus, lucideSearch, lucideServer, lucideX })],
+  providers: [AvisosDaTela, provideIcons({ lucideLoader, lucideCircleAlert, lucideGitBranch, lucideList, lucideListChecks, lucideMonitor, lucidePlus, lucideSearch, lucideServer, lucideX })],
   template: `
     <div class="crumb"><ng-icon name="lucideList" size="16" aria-hidden="true" />Painel de Fatias</div>
     <div class="topo">
-      <h1>Painel de Fatias</h1>
+      <div class="titulo-e-sino"><h1>Painel de Fatias</h1><est-sino-de-avisos /></div>
       <est-atualizar-fatias
         [geradoEm]="dominio.geradoEm()"
         [desatualizado]="dominio.desatualizado()"
@@ -87,11 +90,27 @@ import type { ColunaOrdenavel } from '../fatias.tipos';
       <p data-testid="fatias-resumo" class="resumo-t">{{ c.prontas }} prontas para Entrega · {{ c.aguardando }} aguardando liberação · {{ c.andamento }} em andamento</p>
     }
 
-    @if (dominio.avisos().length) {
-      <div class="mb-3.5">
+
+    <div class="pops">
+      @if (dominio.avisos().length) {
         <est-fatias-avisos [avisos]="dominio.avisos()" [carregando]="dominio.carregando()" (tentarDeNovo)="dominio.carregar()" />
-      </div>
+      }
+    @if (esperandoMerge(); as codigo) {
+      <est-pop chave="merge"><div data-testid="aguardando-merge" role="status" class="faixa run">
+        <ng-icon name="lucideLoader" size="16" class="spin shrink-0" aria-hidden="true" />
+        <span><strong>Aguardando o GitLab.</strong> A {{ codigo }} está sendo mesclada e aparece aqui sozinha.</span>
+      </div></est-pop>
     }
+    @if (avisoDeDecisao(); as aviso) {
+      <est-pop chave="decisao"><div data-testid="decisao-aviso" role="alert" class="faixa bad">
+        <ng-icon name="lucideCircleAlert" size="16" class="shrink-0" aria-hidden="true" />
+        <span>{{ aviso }}</span>
+      </div></est-pop>
+    }
+    @if (aplicacoesComProntas().length) {
+      <est-aviso-da-main [aplicacoes]="aplicacoesComProntas()" />
+    }
+    </div>
 
     <div class="filtrobar" role="search" aria-label="Filtros do Painel">
       <est-filtro-aplicacoes
@@ -141,23 +160,8 @@ import type { ColunaOrdenavel } from '../fatias.tipos';
       }
     </div>
 
-    @if (esperandoMerge(); as codigo) {
-      <div data-testid="aguardando-merge" role="status" class="faixa run">
-        <ng-icon name="lucideLoader" size="16" class="spin shrink-0" aria-hidden="true" />
-        <span><strong>Aguardando o GitLab.</strong> A {{ codigo }} está sendo mesclada e aparece aqui sozinha.</span>
-      </div>
-    }
 
-    @if (avisoDeDecisao(); as aviso) {
-      <div data-testid="decisao-aviso" role="alert" class="faixa bad">
-        <ng-icon name="lucideCircleAlert" size="16" class="shrink-0" aria-hidden="true" />
-        <span>{{ aviso }}</span>
-      </div>
-    }
 
-    @if (aplicacoesComProntas().length) {
-      <est-aviso-da-main [aplicacoes]="aplicacoesComProntas()" />
-    }
 
     <section class="box" aria-label="Fatias">
       <div id="painel-fatias" role="tabpanel" [attr.aria-labelledby]="'aba-' + dominio.aba()" [attr.aria-busy]="dominio.carregando()">

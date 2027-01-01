@@ -1,3 +1,5 @@
+import type { EntregaFluxo } from './entregas.tipos';
+
 import type { EstadoTempoReal } from '../../core/tempo-real/tempo-real.tipos';
 
 /** Apresentação da tela da Entrega (E1b): rótulo, ícone e tom de cada estado. Texto e ícone sempre; a cor só reforça. */
@@ -43,6 +45,7 @@ const ENTREGA: Record<string, RotuloDeEstado> = {
   'aguardando-aprovacao': { texto: 'Aguardando aprovação', icone: 'lucideClock', tom: 'ambar' },
   'em-andamento': { texto: 'Em andamento', icone: 'lucideLoader', tom: 'azul', gira: true },
   superada: { texto: 'Superada', icone: 'lucideSkipForward', tom: 'neutro' },
+  excluida: { texto: 'Excluída', icone: 'lucideTrash2', tom: 'neutro' },
   /** E7c: publicada em produção, a Liberação espera o Aprovador de negócio. */
   'publicada-aguardando-liberacao': { texto: 'Aguardando Liberação', icone: 'lucideClock', tom: 'ambar' },
   concluida: { texto: 'Concluída', icone: 'lucideCircleCheck', tom: 'verde' },
@@ -179,6 +182,24 @@ export const NOME_MAXIMO_DO_ATALHO = 200;
 /** Prazo máximo da Exceção em lote feita junto com o Atalho. */
 export const PRAZO_MAXIMO_DO_ATALHO = 90;
 export const MOTIVO_DO_ATALHO_DESATIVADO = 'Requer o papel Publicador (ou MOR) na Aplicação.';
+
+const ETAPAS_PULAVEIS = ['nao-iniciado', 'executando', 'aguardando-aprovacao', 'bloqueada', 'falhou'];
+
+/** Um Projeto na gaveta do Atalho: o que ainda dá para pular nele. */
+export interface ProjetoDoAtalho { fluxoId: string; nome: string; temHml: boolean; qa: boolean; hml: boolean; pode: boolean }
+
+/** Os Projetos da Entrega com qa ou hml por decidir. Fluxo cancelado, superado, revertido ou reprovado fica de fora. */
+export function projetosDoAtalho(fluxos: readonly EntregaFluxo[]): ProjetoDoAtalho[] {
+  return fluxos.flatMap((f) => {
+    if (f.estado === 'cancelado' || f.estado === 'superado' || !!f.cancelamento || !!f.rollback) return [];
+    const estado = (etapa: string) => f.etapas.find((x) => x.etapa === etapa)?.estado ?? '';
+    const temHml = etapasVisiveis([f]).includes('hml');
+    if (estado('qa') === 'reprovada' || estado('hml') === 'reprovada') return [];
+    const qa = ETAPAS_PULAVEIS.includes(estado('qa'));
+    const hml = temHml && ETAPAS_PULAVEIS.includes(estado('hml'));
+    return qa || hml ? [{ fluxoId: f.id, nome: f.projeto.nome, temHml, qa, hml, pode: !!f.permissoes?.podeUsarAtalho }] : [];
+  });
+}
 
 export const MOTIVO_MAXIMO_DO_SUBSTITUIR = 1000;
 export const MOTIVO_DO_SUBSTITUIR_DESATIVADO = 'Requer o papel Publicador (ou MOR) na Aplicação.';

@@ -19,17 +19,19 @@ const ETAPAS = ['Abertura', 'QA', 'HML', 'PRD', 'Liberação'];
 const MOTIVO_DO_HOTFIX = 'Hotfix é aberto pela tela de Entregas, quando a MR chega à main (E3c).';
 
 /** Abrir Entrega (E1a): escolhe as Fatias Prontas, nomeia, marca o tipo da mudança por Fluxo e abre. A API confere tudo de novo. */
+import { AvisosDaTela } from '../../../shared/ui/avisos/avisos-da-tela';
+import { SinoDeAvisosComponent } from '../../../shared/ui/avisos/sino-de-avisos.component';
 @Component({
   selector: 'est-abertura-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   styleUrl: '../../../../proto/abrir-entrega.css',
-  imports: [RouterLink, NgIcon, HlmButtonImports, AberturaFatiasComponent, AberturaFluxosComponent, AberturaConferenciaComponent, AvisoDaMainComponent],
-  providers: [AberturaService, AberturaDeHotfixService, provideIcons({ lucideArrowRight, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideFileText, lucideGitBranch, lucideLayers, lucideLayoutGrid, lucideList, lucideLock, lucidePackage, lucideTag, lucideTriangleAlert })],
+  imports: [SinoDeAvisosComponent, RouterLink, NgIcon, HlmButtonImports, AberturaFatiasComponent, AberturaFluxosComponent, AberturaConferenciaComponent, AvisoDaMainComponent],
+  providers: [AvisosDaTela, AberturaService, AberturaDeHotfixService, provideIcons({ lucideArrowRight, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideFileText, lucideGitBranch, lucideLayers, lucideLayoutGrid, lucideList, lucideLock, lucidePackage, lucideTag, lucideTriangleAlert })],
   template: `
     <section data-testid="abertura-page" class="pg-abrir">
       <div class="crumb"><ng-icon class="i" name="lucideList" size="16" aria-hidden="true" /><a routerLink="/fatias">Painel de Fatias</a> <ng-icon class="i" name="lucideChevronRight" size="16" aria-hidden="true" /> Abrir Entrega</div>
-      <div class="head"><h1>Abrir Entrega</h1></div>
+      <div class="head"><div class="titulo-e-sino"><h1>Abrir Entrega</h1><est-sino-de-avisos /></div></div>
       <p class="lead">{{ tipo() === 'hotfix' ? 'Hotfix sobre produção, de um Projeto só. A correção já está na main.' : 'Uma Entrega é de uma Aplicação só. Depois de aberta, a Esteira cria um Fluxo por Projeto tocado e gera o Artefato sobre o último SHA verde da main.' }}</p>
 
       @if (abertura.carregando() && !abertura.abertura()) {
@@ -48,7 +50,7 @@ const MOTIVO_DO_HOTFIX = 'Hotfix é aberto pela tela de Entregas, quando a MR ch
         </div>
       } @else if (abertura.abertura()) {
         @if (abertura.aplicacaoId(); as aplicacao) {
-          <est-aviso-da-main [aplicacoes]="[aplicacao]" [projetos]="projetosDaEntrega()" />
+          <div class="pops"><est-aviso-da-main [aplicacoes]="[aplicacao]" [projetos]="projetosDaEntrega()" /></div>
         }
         @if (abertura.erroDeDominio(); as mensagem) {
           <div data-testid="erro-dominio" role="alert" class="faixa bad"><ng-icon class="i" name="lucideTriangleAlert" size="16" aria-hidden="true" /><div><b>Não deu para abrir a Entrega</b><p>{{ mensagem }}</p><p>O formulário continua como estava.</p></div></div>

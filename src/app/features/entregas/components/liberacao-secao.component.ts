@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
@@ -32,7 +33,7 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
 @Component({
   selector: 'est-liberacao-secao',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [OrdenarColuna, NgIcon, HlmTabsImports, NotasDeEntregaComponent, PaginacaoComponent],
+  imports: [DatePipe, OrdenarColuna, NgIcon, HlmTabsImports, NotasDeEntregaComponent, PaginacaoComponent],
   providers: [
     provideIcons({
       lucideArrowRight, lucideBriefcase, lucideCircleCheck, lucideCircleHelp, lucideCircleX, lucideClock, lucideLayers, lucideLoader, lucideLock, lucideMinus,
@@ -68,6 +69,7 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
         @for (f of paginas.visiveis(); track f.codigo) {
           <tr data-testid="fatia-liberacao">
             <td data-l="Liberar">
+              @if (f.liberacao?.estado !== 'excluida') {
               <input
                 type="checkbox"
                 class="caixa"
@@ -78,6 +80,7 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
                 [disabled]="f.situacao !== 'marcavel'"
                 (change)="alternar.emit(f.codigo)"
               />
+              }
             </td>
             <td data-l="Fatia"><span class="cod">{{ f.codigo }}</span></td>
             <td data-l="Projetos">
@@ -101,10 +104,13 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
                 <span data-testid="estado-liberacao" class="pill" [class]="pill(r.tom)">
                   <ng-icon [name]="r.icone" class="i" aria-hidden="true" [class.motion-safe:animate-spin]="r.gira" />{{ r.texto }}
                 </span>
-                @if (l.decididaPor && !f.desligada) {
+                @if (l.decididaPor && !f.desligada && l.estado !== 'excluida') {
                   <span data-testid="liberacao-decidida" class="txt whitespace-nowrap">por {{ l.decididaPor }}@if (l.autoaprovacao) { · <strong class="text-run-fg">autoaprovação</strong> }</span>
                 }
                 </span>
+                @if (l.estado === 'excluida' && l.excluidaPor) {
+                  <span data-testid="exclusao" class="txt mt-1" style="display:block;overflow-wrap:anywhere">{{ l.excluidaPor }}@if (l.excluidaEm) { em {{ l.excluidaEm | date: 'dd/MM/yyyy HH:mm' }} }@if (l.motivoDaExclusao) { · “{{ l.motivoDaExclusao }}” }</span>
+                }
               }
             </td>
             <td data-l="Flags por Ambiente">
@@ -126,7 +132,7 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
               @for (p of f.ligando; track p) {
                 <p data-testid="ligando" role="status" class="txt" style="margin:0"><ng-icon name="lucideLoader" class="i motion-safe:animate-spin" aria-hidden="true" /> Ligando em {{ p }}…</p>
               }
-              @for (p of f.pipelines; track p.url) {
+              @for (p of f.liberacao?.estado === 'excluida' ? [] : f.pipelines; track p.url) {
                 @if (p.semRegistro) {
                   <p data-testid="sem-registro" class="aviso-etapa" style="margin:0"><ng-icon name="lucideTriangleAlert" class="i" aria-hidden="true" /><span>{{ p.projeto }}: a Fatia foi publicada, mas o resultado não foi registrado na Esteira.</span></p>
                 }
@@ -141,7 +147,7 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
               }
             </td>
             <td data-l="Ações">
-              @if (f.situacao !== 'sem-flag') {
+              @if (f.situacao !== 'sem-flag' && f.liberacao?.estado !== 'excluida') {
               @if (f.liberacao || f.flagComProblema) {
                 <div class="acoes-l whitespace-nowrap">
                   @if (mostraLigar(f)) {
@@ -201,6 +207,7 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
       }
     </section>
 
+    @if (entrega().estado !== 'excluida') {
     <div class="barra-acao">
       <button type="button" data-testid="excluir-liberacao" class="btn d" [disabled]="!!motivoExcluir() || enviando()" [attr.title]="motivoExcluir()" [attr.aria-describedby]="motivoExcluir() ? 'motivo-excluir' : null" (click)="excluir.emit()"><ng-icon name="lucideTrash2" class="i" aria-hidden="true" />Excluir Fatias não liberadas</button>
       @if (motivoExcluir(); as motivo) { <span id="motivo-excluir" class="sr-only">{{ motivo }}</span> }
@@ -212,6 +219,7 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
         }
       }
     </div>
+    }
   `,
 })
 export class LiberacaoSecaoComponent {

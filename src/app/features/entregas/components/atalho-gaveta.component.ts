@@ -1,17 +1,17 @@
-import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal, untracked } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideFastForward, lucideX } from '@ng-icons/lucide';
 import { BrnDialogState } from '@spartan-ng/brain/dialog';
 import { HlmSheetImports } from '@spartan-ng/helm/sheet';
 import { dataBr, dataEmDias, diasAte } from '../../excecoes/excecoes.apresentacao';
-import { MOTIVO_MAXIMO_DO_ATALHO, MOTIVO_MINIMO_DO_ATALHO, NOME_MAXIMO_DO_ATALHO, PRAZO_MAXIMO_DO_ATALHO } from '../entregas.apresentacao';
+import { MOTIVO_MAXIMO_DO_ATALHO, MOTIVO_MINIMO_DO_ATALHO, NOME_MAXIMO_DO_ATALHO, PRAZO_MAXIMO_DO_ATALHO, type ProjetoDoAtalho } from '../entregas.apresentacao';
 import type { OrdemDoAtalho } from '../entregas.tipos';
 
 
 /**
- * Gaveta do Atalho (pular qa e hml de um Fluxo): quem ordenou, motivo e, se a pessoa quiser, aceitar de antemão os achados
- * bloqueantes (Exceção em lote, com validade de até 90 dias). Burra: não chama a API; emite a ordem pronta. O erro da API chega
- * pronto (mensagem), em `role="alert"`. O Atalho NÃO pula o gate de segurança nem a trava de dependência da Liberação.
+ * Gaveta do Atalho: o que pular em cada Projeto da Entrega (vem tudo marcado), quem ordenou, motivo e, se a pessoa quiser,
+ * aceitar de antemão os achados bloqueantes (Exceção em lote, validade de até 90 dias). Burra: não chama a API; emite a ordem
+ * pronta. O erro da API chega pronto, em `role="alert"`. Pular o QA leva o HML junto: a imagem nasce no QA.
  */
 @Component({
   selector: 'est-atalho-gaveta',
@@ -26,7 +26,7 @@ import type { OrdemDoAtalho } from '../entregas.tipos';
             <header class="dh">
               <div class="min-w-0">
                 <span class="pill run"><ng-icon name="lucideFastForward" class="i" aria-hidden="true" />Atalho</span>
-                <h2 hlmSheetTitle>{{ alvo() }}</h2>
+                <h2 hlmSheetTitle>Pular etapas até a produção</h2>
               </div>
               <button type="button" class="x" data-testid="atalho-fechar" aria-label="Fechar" (click)="cancelar.emit()">
                 <ng-icon name="lucideX" size="16" aria-hidden="true" />
@@ -35,8 +35,30 @@ import type { OrdemDoAtalho } from '../entregas.tipos';
 
             <div data-testid="atalho-avisos">
               <p hlmSheetDescription class="txt">
-                O Atalho faz só o Deploy: ligar o flag é um segundo ato, com o mesmo registro. Ele <b>não pula o gate de segurança</b> sem Exceção e <b>não pula a trava de dependência</b> da Liberação.
+                O Atalho <b>não pula o gate de segurança</b> sem Exceção e <b>não pula a trava de dependência</b> da Liberação. Na produção a ordem continua: primeiro a API, depois quem depende dela. Ligar o flag é um segundo ato.
               </p>
+            </div>
+
+            <div class="box tw" style="margin-top:12px">
+              <table data-testid="atalho-etapas">
+                <thead><tr><th>Pular</th><th>QA</th>@if (temHml()) { <th>HML</th> }</tr></thead>
+                <tbody>
+                  @for (p of projetos(); track p.fluxoId) {
+                    <tr>
+                      <td>{{ p.nome }}</td>
+                      <td>@if (p.qa) { <input type="checkbox" [attr.data-testid]="'atalho-qa-' + p.fluxoId" [attr.aria-label]="'Pular QA de ' + p.nome" [checked]="marcado(p.fluxoId, 'qa')" (change)="alternar(p, 'qa')" /> }</td>
+                      @if (temHml()) { <td>@if (p.hml) { <input type="checkbox" [attr.data-testid]="'atalho-hml-' + p.fluxoId" [attr.aria-label]="'Pular HML de ' + p.nome" [checked]="marcado(p.fluxoId, 'hml')" (change)="alternar(p, 'hml')" /> }</td> }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            @if (temHml()) { <p class="cont">A imagem nasce no QA: quem pula o QA também pula o HML.</p> }
+            @if (marcadas() < total()) {
+              <button type="button" class="link-aud" data-testid="atalho-marcar-tudo" (click)="marcarTudo()">Marcar tudo de novo</button>
+            }
+            <div class="resumo" data-testid="atalho-resumo" style="margin-top:12px;padding:12px 14px">
+              @for (l of resumo(); track l.nome) { <div class="txt" style="margin:0"><b>{{ l.nome }}</b>: {{ l.texto }}</div> }
             </div>
 
             <label class="rotc" for="atalho-ordenado-por">Quem ordenou (obrigatório)</label>
@@ -68,7 +90,6 @@ import type { OrdemDoAtalho } from '../entregas.tipos';
 
             <p class="txt">A Esteira posta o motivo e o nome na MR da Fatia.</p>
 
-
             @if (erro(); as mensagem) {
               <p data-testid="atalho-erro" role="alert" class="faixa bad mt-4">{{ mensagem }}</p>
             }
@@ -76,7 +97,7 @@ import type { OrdemDoAtalho } from '../entregas.tipos';
           <div class="g-pe">
             <button type="button" class="btn g esq" data-testid="atalho-cancelar" (click)="cancelar.emit()">Cancelar</button>
             <button type="button" class="btn p" data-testid="atalho-confirmar" [disabled]="enviando() || faltam().length > 0" [attr.title]="faltam().length ? 'Falta: ' + faltam().join('; ') : null" (click)="confirmar()">
-              <ng-icon name="lucideFastForward" class="i" aria-hidden="true" />{{ enviando() ? 'Pulando…' : alvo() }}
+              <ng-icon name="lucideFastForward" class="i" aria-hidden="true" />{{ enviando() ? 'Pulando…' : rotuloDoBotao() }}
             </button>
           </div>
         </div>
@@ -86,9 +107,47 @@ import type { OrdemDoAtalho } from '../entregas.tipos';
 })
 export class AtalhoGavetaComponent {
   readonly aberta = input.required<boolean>();
-  /** O Projeto do Fluxo não tem HML: o Atalho pula só o QA. */
-  readonly semHml = input(false);
-  protected readonly alvo = computed(() => (this.semHml() ? 'Pular QA' : 'Pular QA e HML'));
+  /** Os Projetos em que a pessoa pode pular alguma etapa. */
+  readonly projetos = input<readonly ProjetoDoAtalho[]>([]);
+  protected readonly temHml = computed(() => this.projetos().some((p) => p.hml));
+  /** "fluxoId:etapa" marcadas. Só o que ainda está na tabela conta. */
+  private readonly escolhas = signal<ReadonlySet<string>>(new Set());
+  private readonly todas = computed(() => this.projetos().flatMap((p) => (['qa', 'hml'] as const).filter((e) => p[e]).map((e) => `${p.fluxoId}:${e}`)));
+  protected readonly total = computed(() => this.todas().length);
+  protected readonly marcadas = computed(() => this.todas().filter((k) => this.escolhas().has(k)).length);
+  protected readonly rotuloDoBotao = computed(() => {
+    const n = this.marcadas();
+    if (!n) return 'Pular';
+    return n === this.total() ? 'Pular tudo até a produção' : `Pular ${n} ${n === 1 ? 'etapa' : 'etapas'}`;
+  });
+  protected readonly resumo = computed(() => this.projetos().map((p) => {
+    const ainda = (['qa', 'hml'] as const).filter((e) => p[e]);
+    const fora = ainda.filter((e) => this.escolhas().has(`${p.fluxoId}:${e}`)).map((e) => e.toUpperCase());
+    const roda = ainda.find((e) => !this.escolhas().has(`${p.fluxoId}:${e}`));
+    return { nome: p.nome, texto: `${fora.length ? 'pula ' + fora.join(' e ') : 'não pula nada'}, ${roda ? 'roda ' + roda.toUpperCase() : 'vai para a produção'}` };
+  }));
+
+  protected marcado(fluxoId: string, etapa: 'qa' | 'hml'): boolean {
+    return this.escolhas().has(`${fluxoId}:${etapa}`);
+  }
+
+  protected alternar(projeto: ProjetoDoAtalho, etapa: 'qa' | 'hml'): void {
+    const novas = new Set(this.escolhas());
+    const chave = `${projeto.fluxoId}:${etapa}`;
+    if (novas.has(chave)) {
+      novas.delete(chave);
+      if (etapa === 'hml') novas.delete(`${projeto.fluxoId}:qa`);
+    } else {
+      novas.add(chave);
+      if (etapa === 'qa' && projeto.hml) novas.add(`${projeto.fluxoId}:hml`);
+    }
+    this.escolhas.set(novas);
+  }
+
+  protected marcarTudo(): void {
+    this.escolhas.set(new Set(this.todas()));
+  }
+
   readonly enviando = input(false);
   /** Mensagem da API do último envio; ausente = sem erro. */
   readonly erro = input<string | null>(null);
@@ -124,6 +183,7 @@ export class AtalhoGavetaComponent {
   /** Para o botão desativado dizer o que falta. */
   protected readonly faltam = computed(() =>
     [
+      !this.marcadas() && 'marque ao menos uma etapa',
       !this.ordenadoPor().trim() && 'informe quem ordenou',
       this.faltamNoMotivo() > 0 && `escreva o motivo (mínimo de ${MOTIVO_MINIMO_DO_ATALHO} caracteres)`,
       this.erroDaData() && 'ajuste a validade',
@@ -138,12 +198,17 @@ export class AtalhoGavetaComponent {
       this.motivo.set('');
       this.aceitar.set(false);
       this.validaAte.set('');
+      // Vem tudo marcado: o padrão é pular até a produção. A tela atualizando não desfaz a escolha.
+      untracked(() => this.marcarTudo());
     });
   }
 
   protected confirmar(): void {
     if (this.enviando() || this.faltam().length) return;
-    const base = { ordenadoPor: this.ordenadoPor().trim(), motivo: this.motivo().trim(), aceitarBloqueantes: this.aceitar() };
+    const fluxos = this.projetos()
+      .map((p) => ({ fluxoId: p.fluxoId, etapas: (['qa', 'hml'] as const).filter((e) => p[e] && this.marcado(p.fluxoId, e)) }))
+      .filter((f) => f.etapas.length);
+    const base = { ordenadoPor: this.ordenadoPor().trim(), motivo: this.motivo().trim(), aceitarBloqueantes: this.aceitar(), fluxos };
     this.enviar.emit(this.aceitar() ? { ...base, validaAte: this.validaAte() } : base);
   }
 

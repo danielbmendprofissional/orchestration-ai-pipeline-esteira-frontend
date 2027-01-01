@@ -3,6 +3,12 @@ import axe from 'axe-core';
 import type { OrdemDoAtalho } from '../entregas.tipos';
 import { AtalhoGavetaComponent } from './atalho-gaveta.component';
 
+const PROJETOS = [
+  { fluxoId: 'api', nome: 'valuto-api', temHml: true, qa: true, hml: true, pode: true },
+  { fluxoId: 'web', nome: 'valuto-frontend', temHml: false, qa: true, hml: false, pode: true },
+];
+const TUDO = [{ fluxoId: 'api', etapas: ['qa', 'hml'] }, { fluxoId: 'web', etapas: ['qa'] }];
+
 describe('[E3] AtalhoGavetaComponent', () => {
   let fixture: ComponentFixture<AtalhoGavetaComponent>;
   const enviar = vi.fn<(o: OrdemDoAtalho) => void>();
@@ -11,7 +17,7 @@ describe('[E3] AtalhoGavetaComponent', () => {
   async function montar(entradas: Record<string, unknown> = {}) {
     TestBed.resetTestingModule();
     fixture = TestBed.createComponent(AtalhoGavetaComponent);
-    for (const [k, v] of Object.entries({ aberta: true, enviando: false, erro: null, hoje: new Date(2026, 10, 29), ...entradas })) fixture.componentRef.setInput(k, v);
+    for (const [k, v] of Object.entries({ aberta: true, projetos: PROJETOS, enviando: false, erro: null, hoje: new Date(2026, 10, 29), ...entradas })) fixture.componentRef.setInput(k, v);
     fixture.componentInstance.enviar.subscribe((o) => enviar(o));
     fixture.componentInstance.cancelar.subscribe(() => cancelar());
     await atualizar();
@@ -54,7 +60,7 @@ describe('[E3] AtalhoGavetaComponent', () => {
     await preencher();
     expect(q('atalho-confirmar').hasAttribute('disabled')).toBe(false);
     q('atalho-confirmar').click();
-    expect(enviar).toHaveBeenCalledWith({ ordenadoPor: 'Carla Mendes', motivo: 'falha no extrato em produção', aceitarBloqueantes: false });
+    expect(enviar).toHaveBeenCalledWith({ ordenadoPor: 'Carla Mendes', motivo: 'falha no extrato em produção', aceitarBloqueantes: false, fluxos: TUDO });
   });
 
   it('só pede validaAte ao marcar a caixa dos bloqueantes, com limite de 90 dias', async () => {
@@ -74,7 +80,37 @@ describe('[E3] AtalhoGavetaComponent', () => {
     await digitar('atalho-validade', '2027-01-15');
     expect(document.querySelector('[data-testid="atalho-validade-erro"]')).toBeNull();
     q('atalho-confirmar').click();
-    expect(enviar).toHaveBeenCalledWith({ ordenadoPor: 'Carla Mendes', motivo: 'falha no extrato em produção', aceitarBloqueantes: true, validaAte: '2027-01-15' });
+    expect(enviar).toHaveBeenCalledWith({ ordenadoPor: 'Carla Mendes', motivo: 'falha no extrato em produção', aceitarBloqueantes: true, validaAte: '2027-01-15', fluxos: TUDO });
+  });
+
+  it('vem tudo marcado: pular tudo até a produção em todos os Projetos', async () => {
+    await montar();
+    expect(q<HTMLInputElement>('atalho-qa-api').checked).toBe(true);
+    expect(q<HTMLInputElement>('atalho-hml-api').checked).toBe(true);
+    expect(q('atalho-confirmar').textContent).toContain('Pular tudo até a produção');
+    expect(q('atalho-resumo').textContent).toContain('pula QA e HML, vai para a produção');
+    expect(document.querySelector('[data-testid="atalho-marcar-tudo"]')).toBeNull();
+  });
+
+  it('escolha parcial: pular o QA leva o HML; desmarcar o HML desmarca o QA; sem nada o botão fica desativado', async () => {
+    await montar();
+    await preencher();
+    q<HTMLInputElement>('atalho-hml-api').click();
+    await atualizar();
+    expect(q<HTMLInputElement>('atalho-qa-api').checked).toBe(false);
+    expect(q('atalho-resumo').textContent).toContain('não pula nada, roda QA');
+    expect(q('atalho-confirmar').textContent).toContain('Pular 1 etapa');
+    q('atalho-confirmar').click();
+    expect(enviar.mock.calls[0][0].fluxos).toEqual([{ fluxoId: 'web', etapas: ['qa'] }]);
+    q<HTMLInputElement>('atalho-qa-web').click();
+    await atualizar();
+    expect(q('atalho-confirmar').hasAttribute('disabled')).toBe(true);
+    q<HTMLInputElement>('atalho-qa-api').click();
+    await atualizar();
+    expect(q<HTMLInputElement>('atalho-hml-api').checked).toBe(true);
+    q('atalho-marcar-tudo').click();
+    await atualizar();
+    expect(q('atalho-confirmar').textContent).toContain('Pular tudo até a produção');
   });
 
   it('mostra o erro da API em role=alert; cancelar emite; enviando desativa', async () => {

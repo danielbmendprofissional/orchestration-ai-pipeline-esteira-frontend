@@ -44,7 +44,7 @@ describe('[E4c] EntregaPage (Entrega superada)', () => {
     expect(cab.querySelector('[data-testid="estado-da-entrega"]')!.textContent).toContain('Superada');
     expect(cab.querySelector('[data-testid="estado-da-entrega"] ng-icon')).not.toBeNull();
     expect(cab.textContent).toContain('Entrega superada: um Artefato mais novo tomou o QA; as Fatias voltaram a Prontas para Entrega');
-    expect(cab.querySelector('button')).toBeNull();
+    expect(cab.querySelector('.acoes-topo button')).toBeNull();
   });
 
   it('Features:E4c desligada: sem o texto da Entrega superada', () => {

@@ -73,7 +73,7 @@ test.describe('@E3 Atalho na tela da Entrega', () => {
     let atual = ANTES;
     await comEntrega(page, { E1b: true, E3: true }, () => atual);
     const corpos: unknown[] = [];
-    await page.route(`**/api/v1/entregas/${ID}/fluxos/f1/atalho`, (r) => {
+    await page.route(`**/api/v1/entregas/${ID}/atalho`, (r) => {
       corpos.push(r.request().postDataJSON());
       atual = PULADAS('Carla Mendes', 'falha no extrato em produção');
       return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ etapas: [], excecoesCriadas: 0 }) });
@@ -85,12 +85,12 @@ test.describe('@E3 Atalho na tela da Entrega', () => {
     await page.getByTestId('atalho-confirmar').click();
     await expect(page.locator('[data-etapa="qa"]').first()).toContainText('Carla Mendes');
     await expect(page.getByTestId('atalho')).toHaveCount(0);
-    expect(corpos).toEqual([{ ordenadoPor: 'Carla Mendes', motivo: 'falha no extrato em produção', aceitarBloqueantes: false }]);
+    expect(corpos).toEqual([{ ordenadoPor: 'Carla Mendes', motivo: 'falha no extrato em produção', aceitarBloqueantes: false, fluxos: [{ fluxoId: 'f1', etapas: ['qa', 'hml'] }] }]);
   });
 
   test('409: a gaveta mostra o erro em role=alert e a Entrega recarrega', { tag: '@E3' }, async ({ page }) => {
     await comEntrega(page, { E1b: true, E3: true }, () => ANTES);
-    await page.route(`**/api/v1/entregas/${ID}/fluxos/f1/atalho`, (r) =>
+    await page.route(`**/api/v1/entregas/${ID}/atalho`, (r) =>
       r.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ errors: [{ code: 'atalho.etapa-ja-decidida', message: 'Uma Etapa deste Fluxo já foi decidida.', type: 'Conflict' }] }) }),
     );
     await page.goto(`/entregas/${ID}`);

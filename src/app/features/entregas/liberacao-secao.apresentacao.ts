@@ -149,6 +149,7 @@ const LIBERACAO: Record<string, RotuloDeEstado> = {
   liberada: { texto: 'Liberada', icone: 'lucideCircleCheck', tom: 'verde' },
   'liberada-em-parte': { texto: 'Liberada em parte', icone: 'lucideCircleCheck', tom: 'ambar' },
   'falha-ao-liberar': { texto: 'Falha ao liberar', icone: 'lucideCircleX', tom: 'vermelho' },
+  excluida: { texto: 'Excluída', icone: 'lucideTrash2', tom: 'neutro' },
 };
 /** Estado da Liberação de uma Fatia: ícone + texto + tom (nunca só cor). */
 export const rotuloDaLiberacao = (estado: string): RotuloDeEstado => LIBERACAO[estado] ?? { texto: estado, icone: 'lucideCircleHelp', tom: 'neutro' };

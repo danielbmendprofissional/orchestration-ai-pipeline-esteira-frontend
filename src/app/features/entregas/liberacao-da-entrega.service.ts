@@ -19,6 +19,8 @@ const CODES_DE_ESTADO_VELHO = ['liberacao.ja-decidida', 'liberacao.entrega-nao-p
  * enviado). A tela não decide papel nem trava (vêm de `permissoes` e da API); aqui só se guarda a seleção, envia uma vez por
  * vez, mostra a mensagem da API sem fechar a gaveta e recarrega a Entrega ao sucesso.
  */
+import { urlSegura } from './entregas.apresentacao';
+
 @Injectable({ providedIn: 'root' })
 export class LiberacaoDaEntregaService {
   private readonly flags = inject(FeatureFlagsService);
@@ -115,10 +117,18 @@ export class LiberacaoDaEntregaService {
     return this.enviar(() => this.injector.get(LiberacaoApiService).reaplicarFlag(aplicacaoId, codigoFatia));
   }
 
+  private readonly excluidas$ = signal<{ codigo: string; issue: string | null }[]>([]);
+  /** O que foi excluído nesta visita, para o aviso com o caminho da issue de limpeza. */
+  readonly excluidas = this.excluidas$.asReadonly();
+
   /** Uma chamada por Fatia; parou na primeira recusada e a Entrega recarrega para mostrar o que já saiu. */
   async excluir(aplicacaoId: string, fatias: string[], motivo: string): Promise<boolean> {
     for (const codigo of fatias) {
-      if (await this.enviar(() => this.injector.get(FatiasApiService).excluir(aplicacaoId, codigo, motivo))) continue;
+      const excluir = async () => {
+        const feita = await this.injector.get(FatiasApiService).excluir(aplicacaoId, codigo, motivo);
+        this.excluidas$.update((l) => [...l.filter((x) => x.codigo !== codigo), { codigo, issue: urlSegura(feita?.issueDeLimpeza?.link ?? null) ? feita.issueDeLimpeza!.link : null }]);
+      };
+      if (await this.enviar(excluir)) continue;
       await this.recarregarSemFalhar();
       return false;
     }

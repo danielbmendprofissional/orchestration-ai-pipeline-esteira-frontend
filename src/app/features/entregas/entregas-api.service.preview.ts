@@ -306,28 +306,36 @@ export class EntregasApiService {
     return decidirNoPreview(entregaId, fluxoId, etapa, 'reprovada', motivo);
   }
 
-  /** Pula qa e hml com quem ordenou e o motivo e entrega a prd ao Publicador; Etapa já decidida dá 409. */
-  usarAtalho(entregaId: string, fluxoId: string, ordem: OrdemDoAtalho): Promise<AtalhoDecidido> {
-    const alvo = achar(entregaId, fluxoId, 'qa');
-    if ('erro' in alvo) return Promise.reject(alvo.erro);
-    const { entrega: e, fluxo: f } = alvo;
-    const alvos = ['qa', 'hml'].map((n) => f.etapas.find((x) => x.etapa === n)!);
-    if (alvos.some((x) => !['nao-iniciado', 'executando', 'aguardando-aprovacao', 'bloqueada', 'falhou'].includes(x.estado))) {
-      return Promise.reject(new HttpErrorResponse({ status: 409, error: { errors: [{ code: 'atalho.etapa-ja-decidida', message: 'Uma Etapa deste Fluxo já foi decidida; o Atalho não vale mais.', type: 'Conflict' }] } }));
+  /** Pula as etapas escolhidas e entrega a prd ao Publicador quando qa e hml ficam decididos; Etapa já decidida dá 409. */
+  usarAtalho(entregaId: string, ordem: OrdemDoAtalho): Promise<AtalhoDecidido> {
+    const mudadas: EntregaEtapa[] = [];
+    for (const pedido of ordem.fluxos ?? []) {
+      const alvo = achar(entregaId, pedido.fluxoId, 'qa');
+      if ('erro' in alvo) return Promise.reject(alvo.erro);
+      const { entrega: e, fluxo: f } = alvo;
+      const nomes = pedido.etapas?.includes('qa') ? ['qa', 'hml'] : ['hml'];
+      const alvos = nomes.map((n) => f.etapas.find((x) => x.etapa === n)!);
+      if (alvos.some((x) => !['nao-iniciado', 'executando', 'aguardando-aprovacao', 'bloqueada', 'falhou', 'pulada'].includes(x.estado))) {
+        return Promise.reject(new HttpErrorResponse({ status: 409, error: { errors: [{ code: 'atalho.etapa-ja-decidida', message: 'Uma Etapa deste Fluxo já foi decidida; o Atalho não vale mais.', type: 'Conflict' }] } }));
+      }
+      const agora = new Date().toISOString();
+      for (const x of alvos.filter((x) => x.estado !== 'pulada')) {
+        x.estado = 'pulada';
+        x.pulada = { por: ordem.ordenadoPor ?? null, motivo: ordem.motivo ?? null };
+        x.atualizadaEm = agora;
+        mudadas.push(x);
+      }
+      const prd = f.etapas.find((x) => x.etapa === 'prd')!;
+      if (['qa', 'hml'].every((n) => ['pulada', 'concluido'].includes(f.etapas.find((x) => x.etapa === n)!.estado))) {
+        prd.estado = 'aguardando-aprovacao';
+        prd.atualizadaEm = agora;
+        f.permissoes = { ...(f.permissoes ?? perm({})), podeUsarAtalho: false, podeConfirmarProducao: true };
+        mudadas.push(prd);
+      }
+      const todas = e.fluxos.flatMap((x) => x.etapas);
+      e.estado = todas.some((x) => ['falhou', 'bloqueada', 'reprovada'].includes(x.estado)) ? 'bloqueada-ou-falha' : todas.some((x) => x.estado === 'aguardando-aprovacao') ? 'aguardando-aprovacao' : 'em-andamento';
     }
-    const agora = new Date().toISOString();
-    for (const x of alvos) {
-      x.estado = 'pulada';
-      x.pulada = { por: ordem.ordenadoPor ?? null, motivo: ordem.motivo ?? null };
-      x.atualizadaEm = agora;
-    }
-    const prd = f.etapas.find((x) => x.etapa === 'prd')!;
-    prd.estado = 'aguardando-aprovacao';
-    prd.atualizadaEm = agora;
-    f.permissoes = { ...(f.permissoes ?? perm({})), podeUsarAtalho: false, podeConfirmarProducao: true };
-    const todas = e.fluxos.flatMap((x) => x.etapas);
-    e.estado = todas.some((x) => ['falhou', 'bloqueada', 'reprovada'].includes(x.estado)) ? 'bloqueada-ou-falha' : 'aguardando-aprovacao';
-    return Promise.resolve({ etapas: [...alvos, prd].map(decidida), excecoesCriadas: 0 });
+    return Promise.resolve({ etapas: mudadas.map(decidida), excecoesCriadas: 0 });
   }
 
   /** E4c: o Fluxo em fila toma o hml e o ocupante vira Superado; fora da fila dá 409. */

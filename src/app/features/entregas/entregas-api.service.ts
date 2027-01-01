@@ -68,8 +68,8 @@ export class EntregasApiService {
   }
 
   /** E3: o Atalho pula `qa` e `hml` do Fluxo (só Publicador ou MOR); com `aceitarBloqueantes` cria as Exceções em lote. */
-  usarAtalho(entregaId: string, fluxoId: string, ordem: OrdemDoAtalho): Promise<AtalhoDecidido> {
-    return firstValueFrom(this.http.post<AtalhoDecidido>(`${ENTREGAS}/${encodeURIComponent(entregaId)}/fluxos/${encodeURIComponent(fluxoId)}/atalho`, ordem));
+  usarAtalho(entregaId: string, ordem: OrdemDoAtalho): Promise<AtalhoDecidido> {
+    return firstValueFrom(this.http.post<AtalhoDecidido>(`${ENTREGAS}/${encodeURIComponent(entregaId)}/atalho`, ordem));
   }
 
   /** E4c: o Fluxo da fila toma o `hml` e o ocupante vira Superado (204). Motivo obrigatório. */

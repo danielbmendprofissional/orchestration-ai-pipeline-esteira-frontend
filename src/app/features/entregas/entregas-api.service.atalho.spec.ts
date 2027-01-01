@@ -13,10 +13,10 @@ describe('[E3] EntregasApiService (Atalho)', () => {
   });
   afterEach(() => http.verify());
 
-  it('usarAtalho: POST na rota do Fluxo com a ordem', async () => {
-    const ordem = { ordenadoPor: 'Carla', motivo: 'falha urgente em produção', aceitarBloqueantes: true, validaAte: '2027-01-15' };
-    const p = api.usarAtalho('e1', 'f1', ordem);
-    const req = http.expectOne('/api/v1/entregas/e1/fluxos/f1/atalho');
+  it('usarAtalho: POST na rota da Entrega com a ordem', async () => {
+    const ordem = { ordenadoPor: 'Carla', motivo: 'falha urgente em produção', aceitarBloqueantes: true, validaAte: '2027-01-15', fluxos: [{ fluxoId: 'f1', etapas: ['qa', 'hml'] }] };
+    const p = api.usarAtalho('e1', ordem);
+    const req = http.expectOne('/api/v1/entregas/e1/atalho');
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual(ordem);
     req.flush({ etapas: [], excecoesCriadas: 3 });
