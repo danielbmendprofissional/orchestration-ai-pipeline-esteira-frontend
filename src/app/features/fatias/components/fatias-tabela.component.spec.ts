@@ -72,7 +72,7 @@ describe('[P1] FatiasTabelaComponent', () => {
   it('é só leitura: sem caixa de seleção e sem botão além do que abre a gaveta (critério 19)', () => {
     const { raiz } = montar([fatia('P1.1'), fatia('P1.2')]);
     expect(raiz.querySelector('input')).toBeNull();
-    expect(raiz.querySelectorAll('button')).toHaveLength(2);
+    expect(raiz.querySelectorAll('tbody button')).toHaveLength(2);
   });
 
   it('aviso: só um ícone com nome acessível na linha; o texto fica na gaveta', () => {

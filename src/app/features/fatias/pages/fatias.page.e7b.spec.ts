@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { FeatureFlagsService } from '../../../core/config/feature-flags.service';
 import { EntregasApiService } from '../../entregas/entregas-api.service';
 import { LiberacaoApiService } from '../../entregas/liberacao-api.service';
@@ -279,9 +279,12 @@ describe('[E7b] FatiasPage: Aguardando liberação', () => {
     await estavel();
     document.querySelectorAll<HTMLInputElement>('[data-testid="desligar-projeto"]')[0].click();
     await digitar('desligar-motivo', 'erro na API em produção');
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     q('desligar-confirmar')!.click();
     await estavel();
     expect(liberacao['desligarFlag']).toHaveBeenCalledExactlyOnceWith('a1', 'Q8', 'erro na API em produção', 'p-api');
+    // o desligar é uma pipeline: a tela leva à Entrega, onde se acompanha
+    expect(navegar).toHaveBeenCalledExactlyOnceWith(['/entregas', 'e1']);
   });
 
   it('erro de Reaplicar aparece no aviso da gaveta, como texto', async () => {

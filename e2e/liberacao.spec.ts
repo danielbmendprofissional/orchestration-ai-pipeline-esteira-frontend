@@ -94,7 +94,7 @@ test.describe('[E7c] Tela da Liberação', () => {
     await semViolacoes(page);
     await page.getByTestId('liberar-confirmar').click();
     await expect(page.getByTestId('liberar')).toHaveCount(0);
-    await expect(page.getByTestId('estado-liberacao').first()).toContainText('Liberando');
+    await expect(page.getByTestId('estado-liberacao').filter({ hasText: 'Liberando' })).toHaveCount(1);
     expect(posts).toEqual([{ url: `/api/v1/entregas/${ID}/liberacao`, corpo: { fatias: ['E7c'] } }]);
   });
 

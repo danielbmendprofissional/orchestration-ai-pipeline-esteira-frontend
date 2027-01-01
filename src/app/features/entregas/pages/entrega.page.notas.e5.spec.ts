@@ -59,7 +59,7 @@ describe('[E5] EntregaPage (Notas de entrega)', () => {
         provideRouter([]),
         { provide: EntregasService, useValue: servico },
         { provide: NotasDoFluxoService, useValue: notas },
-        { provide: AnalisesService, useValue: { habilitado: () => false, abrir: vi.fn(), fechar: vi.fn() } },
+        { provide: AnalisesService, useValue: { habilitado: () => false, abrir: vi.fn(), fechar: vi.fn(), ordemDosAchados: () => null } },
         { provide: FeatureFlagsService, useValue: { isEnabled: () => false } },
         { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'e1' })) } },
       ],

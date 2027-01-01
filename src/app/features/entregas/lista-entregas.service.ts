@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import type { Pagina } from '../../core/http/paginacao';
 import { AplicacoesApiService } from '../aplicacoes/aplicacoes-api.service';
 import type { AplicacaoDoPainel } from '../fatias/fatias.tipos';
+import { proximaOrdem, type Ordem } from '../../shared/ui/ordenar/ordenar';
 import { ListaDeEntregasApiService } from './lista-entregas-api.service';
 import type { ContagemDasAbasDeEntrega, EntregaNaLista, FiltroDaLista, GrupoDeEntrega } from './lista-entregas.tipos';
 import { CONSULTA_PADRAO, type ConsultaDaLista } from './lista-entregas.url';
@@ -23,6 +24,10 @@ export class ListaDeEntregasService {
 
   private readonly consulta$ = signal<ConsultaDaLista>(CONSULTA_PADRAO);
   private readonly lida = signal<Pagina<EntregaNaLista> | null>(null);
+  /** Começa na ordem da API: a Entrega aberta por último primeiro. */
+  private readonly ordem$ = signal<Ordem>({ coluna: 'abertaEm', sentido: 'desc' });
+  readonly ordem = this.ordem$.asReadonly();
+  private ordemEscolhida = false;
   private readonly tamanho$ = signal(TAMANHO_DA_PAGINA_DE_ENTREGAS);
   readonly tamanho = this.tamanho$.asReadonly();
   private readonly contagens$ = signal<ContagemDasAbasDeEntrega | null>(null);
@@ -88,6 +93,12 @@ export class ListaDeEntregasService {
     }
   }
 
+  ordenarPor(coluna: string): Promise<void> {
+    this.ordem$.set(proximaOrdem(this.ordem$(), coluna));
+    this.ordemEscolhida = true;
+    return this.aplicar({ ...this.consulta$(), pagina: 1 });
+  }
+
   mudarTamanho(tamanho: number): Promise<void> {
     this.tamanho$.set(tamanho);
     return this.aplicar({ ...this.consulta$(), pagina: 1 });
@@ -102,7 +113,7 @@ export class ListaDeEntregasService {
     this.emCarga.set(true);
     try {
       const [pagina, contagens] = await Promise.all([
-        this.api.listar(consulta.grupo, { pagina: consulta.pagina, tamanho: this.tamanho$(), ...filtro }),
+        this.api.listar(consulta.grupo, { pagina: consulta.pagina, tamanho: this.tamanho$(), ...filtro, ...(this.ordemEscolhida && { ordem: this.ordem$() }) }),
         this.api.contagens(filtro),
       ]);
       if (minha !== this.carga) return;

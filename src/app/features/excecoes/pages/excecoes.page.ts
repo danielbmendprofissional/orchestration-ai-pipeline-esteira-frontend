@@ -62,6 +62,8 @@ const igual = (a: ParamsDaUrl, b: ParamsDaUrl) => {
         (marcar)="marcarLinha($event.item, $event.marcada)"
         (abrir)="abrirExcecao($event)"
         (tentarDeNovo)="excecoes.carregar()"
+        [ordem]="excecoes.ordem()"
+        (ordenar)="excecoes.ordenarPor($event)"
       />
 
       <est-paginacao

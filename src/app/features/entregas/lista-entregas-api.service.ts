@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { cabecalhosDePaginacao, lerPagina, type Pagina } from '../../core/http/paginacao';
+import { cabecalhosDePaginacao, comOrdem, lerPagina, type Pagina } from '../../core/http/paginacao';
 import type { ContagensDeEntrega, EntregaNaLista, FiltroDaLista, GrupoDeEntrega, PedidoDaLista } from './lista-entregas.tipos';
 
 const ENTREGAS = '/api/v1/entregas';
@@ -21,7 +21,7 @@ export class ListaDeEntregasApiService {
   /** Array puro; a paginação vem nos headers `X-*` (ADR-0002). */
   async listar(grupo: GrupoDeEntrega, pedido: PedidoDaLista): Promise<Pagina<EntregaNaLista>> {
     const resposta = await firstValueFrom(
-      this.http.get<EntregaNaLista[]>(ENTREGAS, { params: comFiltro(pedido, new HttpParams().set('grupo', grupo)), headers: cabecalhosDePaginacao(pedido), observe: 'response' }),
+      this.http.get<EntregaNaLista[]>(ENTREGAS, { params: comOrdem(comFiltro(pedido, new HttpParams().set('grupo', grupo)), pedido.ordem), headers: cabecalhosDePaginacao(pedido), observe: 'response' }),
     );
     return lerPagina(resposta);
   }

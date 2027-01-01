@@ -50,7 +50,7 @@ describe('[E1b] EntregaPage', () => {
       providers: [
         provideRouter([]),
         { provide: EntregasService, useValue: servico },
-        { provide: AnalisesService, useValue: { habilitado: () => false, abrir: vi.fn(), fechar: vi.fn() } },
+        { provide: AnalisesService, useValue: { habilitado: () => false, abrir: vi.fn(), fechar: vi.fn(), ordemDosAchados: () => null } },
         { provide: FeatureFlagsService, useValue: { isEnabled: (c: string) => flags.has(c) } },
         { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'e1' })) } },
       ],
@@ -103,7 +103,7 @@ describe('[E1b] EntregaPage', () => {
       providers: [
         provideRouter([]),
         { provide: EntregasService, useValue: servico },
-        { provide: AnalisesService, useValue: { habilitado: () => false, abrir: vi.fn(), fechar: vi.fn() } },
+        { provide: AnalisesService, useValue: { habilitado: () => false, abrir: vi.fn(), fechar: vi.fn(), ordemDosAchados: () => null } },
         { provide: FeatureFlagsService, useValue: { isEnabled: (c: string) => flags.has(c) } },
         { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'e1' })) } },
       ],

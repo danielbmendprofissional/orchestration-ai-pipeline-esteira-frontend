@@ -10,6 +10,7 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
 import type { ResultadoComando } from '../aplicacoes.service';
 import type { ProjetoResumo } from '../aplicacoes.tipos';
 
+import { OrdenarColuna, ordenar } from '../../../shared/ui/ordenar/ordenar';
 const MODOS = [
   { id: 'completo', nome: 'Completo', texto: 'Ataca as rotas e os formulários e grava dados no QA. Até 15 minutos de scan.' },
   { id: 'superficial', nome: 'Superficial', texto: 'Só observa as respostas, sem atacar. Poucos minutos.' },
@@ -23,7 +24,7 @@ const MODOS = [
 @Component({
   selector: 'est-dast-aba',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [HlmSheetImports, BrnSheetImports, NgIcon, RouterLink, PaginacaoComponent],
+  imports: [OrdenarColuna, HlmSheetImports, BrnSheetImports, NgIcon, RouterLink, PaginacaoComponent],
   providers: [provideIcons({ lucideCheck, lucideChevronRight, lucideClock, lucideLock, lucideShield, lucideX })],
   template: `
     @if (!podeEditar()) {
@@ -32,7 +33,7 @@ const MODOS = [
     <div class="box tw">
       <table class="clic">
         <thead>
-          <tr><th>Projeto</th><th>Scan no QA</th><th><span class="sr-only">Abrir</span></th></tr>
+          <tr><th [attr.aria-sort]="ordem.aria('projeto')"><est-ordenar [sentido]="ordem.sentido('projeto')" (alternar)="ordem.por('projeto')">Projeto</est-ordenar></th><th [attr.aria-sort]="ordem.aria('scan')"><est-ordenar [sentido]="ordem.sentido('scan')" (alternar)="ordem.por('scan')">Scan no QA</est-ordenar></th><th><span class="sr-only">Abrir</span></th></tr>
         </thead>
         <tbody>
           @for (p of paginas.visiveis(); track p.id) {
@@ -101,7 +102,8 @@ export class DastAbaComponent {
 
   protected readonly modos = MODOS;
   private readonly comScan = computed(() => this.projetos().filter((p) => !!p.scan));
-  protected readonly paginas = paginar(this.comScan);
+  protected readonly ordem = ordenar(this.comScan, { projeto: (p) => p.caminho, scan: (p) => this.nome(p.scan), criado: (p) => p.id }, { coluna: 'criado', sentido: 'desc' });
+  protected readonly paginas = paginar(this.ordem.linhas);
 
   protected readonly aberto = signal<ProjetoResumo | null>(null);
   protected readonly escolha = signal('superficial');

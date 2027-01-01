@@ -114,6 +114,8 @@ const VISOES: { id: VisaoDasEntregas; rotulo: string }[] = [
           [vazio]="entregas.vazio()"
           [comFiltro]="entregas.comFiltro()"
           (tentarDeNovo)="entregas.carregar()"
+          [ordem]="entregas.ordem()"
+          (ordenar)="entregas.ordenarPor($event)"
         />
         <div class="pagl-w">
           <est-paginacao

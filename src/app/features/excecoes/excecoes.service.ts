@@ -3,6 +3,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { codigoDoErro } from '../../core/http/erro-api';
 import type { Pagina } from '../../core/http/paginacao';
 import { AplicacoesApiService } from '../aplicacoes/aplicacoes-api.service';
+import { proximaOrdem, type Ordem } from '../../shared/ui/ordenar/ordenar';
 import { ExcecoesApiService } from './excecoes-api.service';
 import { GRUPO_PADRAO, acoesDaExcecao, grupoValido } from './excecoes.apresentacao';
 import { pedidoDeRenovacao, type OrdemEmLote, type ResultadoDoItem } from './excecoes.lote';
@@ -39,6 +40,8 @@ export class ExcecoesService {
   private readonly pagina$ = signal(1);
   private readonly tamanho$ = signal(TAMANHO_DA_PAGINA);
   private readonly lida = signal<Pagina<Excecao> | null>(null);
+  private readonly ordem$ = signal<Ordem | null>(null);
+  readonly ordem = this.ordem$.asReadonly();
   private readonly contagens$ = signal<ContagemDasAbas>(SEM_CONTAGEM);
   private readonly aplicacoes$ = signal<AplicacaoDaLista[]>([]);
   private readonly emCarga = signal(false);
@@ -100,6 +103,11 @@ export class ExcecoesService {
     return this.carregar();
   }
 
+  ordenarPor(coluna: string): Promise<void> {
+    this.ordem$.set(proximaOrdem(this.ordem$(), coluna));
+    return this.irParaPagina(1);
+  }
+
   mudarTamanho(tamanho: number): Promise<void> {
     this.tamanho$.set(tamanho);
     return this.irParaPagina(1);
@@ -118,7 +126,7 @@ export class ExcecoesService {
     try {
       const filtro = this.filtro$();
       const [pagina, contagens] = await Promise.all([
-        this.api.listar(filtro, { pagina: this.pagina$(), tamanho: this.tamanho$() }),
+        this.api.listar(filtro, { pagina: this.pagina$(), tamanho: this.tamanho$(), ...(this.ordem$() && { ordem: this.ordem$()! }) }),
         this.api.contagens(filtro),
         this.carregarOpcoes(),
       ]);

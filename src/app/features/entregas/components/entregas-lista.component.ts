@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideBan, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideClock, lucideLoader, lucideLayers, lucideLock, lucideUndo2, lucideSkipForward } from '@ng-icons/lucide';
 import { rotuloDaEntrega, rotuloDaVez, type TomDoEstado, focoDoMapa, nomeDaEtapa } from '../entregas.apresentacao';
+import { OrdenarColuna, sentidoDe, type Ordem } from '../../../shared/ui/ordenar/ordenar';
 import { haQuanto, passosDoFluxo } from '../lista-entregas.apresentacao';
 import type { EntregaNaLista, GrupoDeEntrega } from '../lista-entregas.tipos';
 
@@ -27,7 +28,7 @@ function etapaAtualDe(e: EntregaNaLista): string | null {
 @Component({
   selector: 'est-entregas-lista',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIcon, RouterLink],
+  imports: [NgIcon, RouterLink, OrdenarColuna],
   providers: [provideIcons({ lucideBan, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideClock, lucideLoader, lucideLayers, lucideLock, lucideUndo2, lucideSkipForward })],
   template: `
     <div class="lista">
@@ -40,7 +41,7 @@ function etapaAtualDe(e: EntregaNaLista): string | null {
       } @else if (vazio()) {
         <div data-testid="vazio" class="lista-msg"><ng-icon class="i lg" name="lucideLayers" size="20" aria-hidden="true" /><p class="nome" style="justify-content:center">{{ textoVazio() }}</p></div>
       } @else {
-        <div aria-hidden="true" class="cab"><span>Entrega</span><span>Projetos e etapas</span><span>Estado</span><span>Vez</span><span></span></div>
+        <div class="cab"><span><est-ordenar rotulo="Entrega" [sentido]="sentido(ordem(), 'abertaEm')" (alternar)="ordenar.emit('abertaEm')">Entrega</est-ordenar></span><span>Projetos e etapas</span><span>Estado</span><span>Vez</span><span></span></div>
         <ul>
           @for (l of linhas(); track l.id) {
             <li>
@@ -94,6 +95,9 @@ export class EntregasListaComponent {
   readonly vazio = input(false);
   readonly comFiltro = input(false);
   readonly tentarDeNovo = output<void>();
+  readonly ordem = input<Ordem | null>(null);
+  readonly ordenar = output<string>();
+  protected readonly sentido = sentidoDe;
 
   protected readonly statDe = STAT;
   protected readonly passoDe = PASSO;

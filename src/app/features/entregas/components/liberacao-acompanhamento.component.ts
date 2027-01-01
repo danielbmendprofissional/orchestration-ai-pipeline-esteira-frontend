@@ -4,6 +4,7 @@ import { PaginacaoComponent } from '../../../shared/ui/paginacao/paginacao.compo
 import { paginar } from '../../../shared/ui/paginacao/paginar';
 
 /** O flag de uma Fatia num Projeto, como está em produção. */
+import { OrdenarColuna, ordenar } from '../../../shared/ui/ordenar/ordenar';
 export interface FlagEmAcompanhamento {
   fatia: string;
   projeto: string;
@@ -29,13 +30,13 @@ function esperaDe(f: FlagEmAcompanhamento, todos: readonly FlagEmAcompanhamento[
 @Component({
   selector: 'est-liberacao-acompanhamento',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PaginacaoComponent, RouterLink],
+  imports: [OrdenarColuna, PaginacaoComponent, RouterLink],
   template: `
     <div id="acompanhar-liberacao" data-testid="liberacao-acompanhamento" tabindex="-1">
       @if (flags().length) {
         <div class="tb">
           <table aria-label="Flags em produção">
-            <thead><tr><th scope="col">Fatia</th><th scope="col">Projeto</th><th scope="col">Flag em produção</th><th scope="col">Pipeline</th><th scope="col">Ações</th></tr></thead>
+            <thead><tr><th scope="col" [attr.aria-sort]="ordem.aria('fatia')"><est-ordenar [sentido]="ordem.sentido('fatia')" (alternar)="ordem.por('fatia')">Fatia</est-ordenar></th><th scope="col" [attr.aria-sort]="ordem.aria('projeto')"><est-ordenar [sentido]="ordem.sentido('projeto')" (alternar)="ordem.por('projeto')">Projeto</est-ordenar></th><th scope="col" [attr.aria-sort]="ordem.aria('flag')"><est-ordenar [sentido]="ordem.sentido('flag')" (alternar)="ordem.por('flag')">Flag em produção</est-ordenar></th><th scope="col" [attr.aria-sort]="ordem.aria('pipeline')"><est-ordenar [sentido]="ordem.sentido('pipeline')" (alternar)="ordem.por('pipeline')">Pipeline</est-ordenar></th><th scope="col">Ações</th></tr></thead>
             <tbody>
               @for (l of pag.visiveis(); track l.fatia + l.projeto) {
                 <tr data-testid="flag-linha">
@@ -71,5 +72,10 @@ export class LiberacaoAcompanhamentoComponent {
   readonly desligaveis = input<readonly string[]>([]);
   /** Código da Fatia: a página abre a confirmação, que mostra os Projetos. */
   readonly desligar = output<string>();
-  protected readonly pag = paginar(computed(() => this.flags().map((f) => ({ ...f, situacao: situacaoDoFlag(f), espera: esperaDe(f, this.flags()) }))));
+  protected readonly ordem = ordenar(
+    computed(() => this.flags().map((f) => ({ ...f, situacao: situacaoDoFlag(f), espera: esperaDe(f, this.flags()) }))),
+    { fatia: (f) => f.fatia, projeto: (f) => f.projeto, flag: (f) => f.situacao.texto, pipeline: (f) => f.pipeline },
+    { coluna: 'fatia', sentido: 'desc' },
+  );
+  protected readonly pag = paginar(this.ordem.linhas);
 }

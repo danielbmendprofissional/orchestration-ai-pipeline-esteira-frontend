@@ -238,6 +238,7 @@ const COMPARADORES: Record<NonNullable<FiltroFatias['sort']>, (a: FatiaDoPainel,
   titulo: (a, b) => a.titulo.localeCompare(b.titulo),
   estado: (a, b) => ESTADOS.indexOf(a.estado as EstadoDaFatia) - ESTADOS.indexOf(b.estado as EstadoDaFatia),
   risco: (a, b) => (ORDEM_DE_RISCO[a.risco ?? ''] ?? 0) - (ORDEM_DE_RISCO[b.risco ?? ''] ?? 0),
+  projeto: (a, b) => a.repositorios.join().localeCompare(b.repositorios.join()),
 };
 
 /** E8 em memória: a Pronta vira Excluída (sai de Prontas, aparece em Todas). Motivo com "sem issue" simula o GitLab fora do ar. */

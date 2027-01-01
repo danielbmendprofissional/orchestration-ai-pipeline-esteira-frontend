@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideChevronRight, lucideLayoutGrid, lucidePlus, lucideSearch } from '@ng-icons/lucide';
 import { AplicacaoGavetaComponent } from '../components/aplicacao-gaveta.component';
+import { OrdenarColuna } from '../../../shared/ui/ordenar/ordenar';
 import { PaginacaoComponent } from '../../../shared/ui/paginacao/paginacao.component';
 import { AplicacoesService, type Situacao } from '../aplicacoes.service';
 import type { ColunaOrdenavel } from '../aplicacoes.tipos';
@@ -23,7 +24,7 @@ const SITUACOES: { valor: Situacao; rotulo: string }[] = [
   providers: [provideIcons({ lucideChevronRight, lucideLayoutGrid, lucidePlus, lucideSearch })],
   encapsulation: ViewEncapsulation.None,
   styleUrl: '../../../../proto/aplicacoes.css',
-  imports: [NgIcon, RouterLink, AplicacaoGavetaComponent, PaginacaoComponent],
+  imports: [OrdenarColuna, NgIcon, RouterLink, AplicacaoGavetaComponent, PaginacaoComponent],
   template: `
     <div class="crumb"><ng-icon class="i" name="lucideLayoutGrid" aria-hidden="true" />Aplicações</div>
     <div class="topo">
@@ -55,9 +56,9 @@ const SITUACOES: { valor: Situacao; rotulo: string }[] = [
       @if (dominio.pagina()?.itens?.length) {
         <div class="lista">
           <div class="cab">
-            <button type="button" [attr.aria-label]="'Aplicação: ordenar' + ordemTexto('nome')" (click)="dominio.ordenarPor('nome')">Aplicação</button>
-            <button type="button" [attr.aria-label]="'Grupo do GitLab: ordenar' + ordemTexto('grupo')" (click)="dominio.ordenarPor('grupo')">Grupo do GitLab</button>
-            <button type="button" [attr.aria-label]="'Projetos: ordenar' + ordemTexto('quantidadeProjetos')" (click)="dominio.ordenarPor('quantidadeProjetos')">Projetos</button>
+            <span><est-ordenar rotulo="Aplicação" [sentido]="sentido('nome')" (alternar)="dominio.ordenarPor('nome')">Aplicação</est-ordenar></span>
+            <span><est-ordenar rotulo="Grupo do GitLab" [sentido]="sentido('grupo')" (alternar)="dominio.ordenarPor('grupo')">Grupo do GitLab</est-ordenar></span>
+            <span><est-ordenar rotulo="Projetos" [sentido]="sentido('quantidadeProjetos')" (alternar)="dominio.ordenarPor('quantidadeProjetos')">Projetos</est-ordenar></span>
             <span>Entregas abertas</span><span>Seus papéis</span><span></span>
           </div>
           @for (a of dominio.pagina()!.itens; track a.id) {
@@ -131,8 +132,8 @@ export class AplicacoesListaPage implements OnInit {
   }
 
 
-  protected ordemTexto(coluna: ColunaOrdenavel): string {
+  protected sentido(coluna: ColunaOrdenavel) {
     const o = this.dominio.ordenacao();
-    return o?.sort === coluna ? (o.order === 'asc' ? ' (crescente)' : ' (decrescente)') : '';
+    return o?.sort === coluna ? o.order : null;
   }
 }

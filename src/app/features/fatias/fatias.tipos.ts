@@ -51,7 +51,7 @@ export type Aba = 'andamento' | 'em-revisao' | 'prontas' | 'em-entrega' | 'aguar
 /** Abas que só existem com `Features:E7b`; sem a flag a API responde 400 `painel.aba-invalida`. */
 export const ABAS_DA_E7B: readonly Aba[] = ['aguardando', 'liberadas'];
 export type ProjetoFiltro = 'api' | 'frontend';
-export type ColunaOrdenavel = 'aplicacao' | 'codigo' | 'titulo' | 'estado' | 'risco';
+export type ColunaOrdenavel = 'aplicacao' | 'codigo' | 'titulo' | 'estado' | 'risco' | 'projeto';
 
 /** Filtro do Painel como a API o entende. */
 export interface FiltroFatias {

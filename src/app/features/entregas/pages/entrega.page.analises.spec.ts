@@ -26,7 +26,7 @@ describe('[E2] EntregaPage (Análises)', () => {
   };
   const analises = {
     habilitado, gate: signal(null), liberados: signal([]), doArtefato: signal([]), doDeploy: signal([]), carregando: signal(false), erro: signal(false), vazio: signal(false),
-    analiseAberta: signal(null), severidade: signal(undefined), achados: signal(null), achadosCarregando: signal(false), achadosErro: signal(false),
+    analiseAberta: signal(null), severidade: signal(undefined), achados: signal(null), achadosCarregando: signal(false), achadosErro: signal(false), ordemDosAchados: signal(null), ordenarAchados: vi.fn(),
     abrir: vi.fn(async () => undefined), fechar: vi.fn(), tentarDeNovo: vi.fn(), abrirAchados: vi.fn(), fecharAchados: vi.fn(),
     filtrarPorSeveridade: vi.fn(), irParaPagina: vi.fn(), tentarAchadosDeNovo: vi.fn(),
   };

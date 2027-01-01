@@ -55,7 +55,7 @@ describe('[E6] EntregaPage (Cancelar, Rollback e Voltar a Entrega)', () => {
       providers: [
         provideRouter([]),
         { provide: EntregasService, useValue: servicoCom(e) },
-        { provide: AnalisesService, useValue: { habilitado: () => false, abrir: vi.fn(), fechar: vi.fn() } },
+        { provide: AnalisesService, useValue: { habilitado: () => false, abrir: vi.fn(), fechar: vi.fn(), ordemDosAchados: () => null } },
         { provide: ReversaoDaEntregaService, useValue: reversao },
         { provide: FeatureFlagsService, useValue: { isEnabled: (c: string) => flags.has(c) } },
         { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'e1' })) } },

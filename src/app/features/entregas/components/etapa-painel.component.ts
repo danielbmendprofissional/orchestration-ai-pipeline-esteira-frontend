@@ -10,6 +10,7 @@ import type { Entrega, EntregaEtapa, EntregaFluxo } from '../entregas.tipos';
 import { AnalisesAbaComponent } from './analises-aba.component';
 import { EstadoPillComponent } from './estado-pill.component';
 
+import { OrdenarColuna, ordenar } from '../../../shared/ui/ordenar/ordenar';
 const PILL_DO_TOM: Record<TomDoEstado, string> = { neutro: '', azul: 'blue', ambar: 'run', verde: 'ok', vermelho: 'bad' };
 
 /**
@@ -20,10 +21,12 @@ const PILL_DO_TOM: Record<TomDoEstado, string> = { neutro: '', azul: 'blue', amb
 import { PaginacaoComponent } from '../../../shared/ui/paginacao/paginacao.component';
 import { paginar } from '../../../shared/ui/paginacao/paginar';
 
+import type { Ordem } from '../../../shared/ui/ordenar/ordenar';
+
 @Component({
   selector: 'est-etapa-painel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, NgIcon, HlmTabsImports, EstadoPillComponent, AnalisesAbaComponent, PaginacaoComponent],
+  imports: [OrdenarColuna, DatePipe, NgIcon, HlmTabsImports, EstadoPillComponent, AnalisesAbaComponent, PaginacaoComponent],
   providers: [provideIcons({ lucideBug, lucideTriangleAlert, lucideBan, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideExternalLink, lucideFlag, lucideLoader, lucideRocket, lucideRotateCcw, lucideShieldCheck, lucideUserCheck, lucideX, lucideBot, lucideBox, lucideFastForward, lucideFilePlus, lucideFlaskConical, lucideLayers, lucideList, lucideMonitor, lucideBookOpen })],
   template: `
     <section class="panel" id="detalhe" [attr.aria-label]="'Etapa ' + nome()" data-testid="etapa-painel">
@@ -100,7 +103,7 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
                   <div class="sub" id="col-liberados"><ng-icon name="lucideShieldCheck" class="i" aria-hidden="true" />Liberado por Exceção</div>
                   <div class="tb">
                     <table aria-label="Liberado por Exceção">
-                      <thead><tr><th scope="col">Severidade</th><th scope="col">Achado</th><th scope="col">Exceção</th></tr></thead>
+                      <thead><tr><th scope="col" [attr.aria-sort]="ordemLiberados.aria('severidade')"><est-ordenar [sentido]="ordemLiberados.sentido('severidade')" (alternar)="ordemLiberados.por('severidade')">Severidade</est-ordenar></th><th scope="col" [attr.aria-sort]="ordemLiberados.aria('achado')"><est-ordenar [sentido]="ordemLiberados.sentido('achado')" (alternar)="ordemLiberados.por('achado')">Achado</est-ordenar></th><th scope="col">Exceção</th></tr></thead>
                       <tbody>
                         @for (l of liberados.visiveis(); track l.excecaoId + l.titulo) {
                           <tr data-testid="liberado">
@@ -156,6 +159,8 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
                 (fecharAchados)="fecharAchados.emit()"
                 (filtrar)="filtrar.emit($event)"
                 (irParaPagina)="irParaPagina.emit($event)"
+                [ordemDosAchados]="ordemDosAchados()"
+                (ordenarAchados)="ordenarAchados.emit($event)"
                 (mudarTamanho)="mudarTamanhoDosAchados.emit($event)"
                 (tentarDeNovo)="tentarDeNovo.emit()"
                 (tentarAchadosDeNovo)="tentarAchadosDeNovo.emit()"
@@ -167,7 +172,7 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
             @if (orquestracaoHabilitada() && deploys().length) {
               <div class="tb">
                 <table aria-label="Deploys por Destino" data-testid="deploys">
-                  <thead><tr><th scope="col">Destino</th><th scope="col">Situação</th><th scope="col">Imagem</th></tr></thead>
+                  <thead><tr><th scope="col" [attr.aria-sort]="ordemDestinos.aria('destino')"><est-ordenar [sentido]="ordemDestinos.sentido('destino')" (alternar)="ordemDestinos.por('destino')">Destino</est-ordenar></th><th scope="col" [attr.aria-sort]="ordemDestinos.aria('situacao')"><est-ordenar [sentido]="ordemDestinos.sentido('situacao')" (alternar)="ordemDestinos.por('situacao')">Situação</est-ordenar></th><th scope="col">Imagem</th></tr></thead>
                   <tbody>
                     @for (d of destinos.visiveis(); track d.destino) {
                       <tr data-testid="deploy">
@@ -271,6 +276,8 @@ export class EtapaPainelComponent {
   readonly fecharAchados = output<void>();
   readonly filtrar = output<FiltroDeSeveridade | undefined>();
   readonly irParaPagina = output<number>();
+  readonly ordemDosAchados = input<Ordem | null>(null);
+  readonly ordenarAchados = output<string>();
   readonly mudarTamanhoDosAchados = output<number>();
   readonly tentarDeNovo = output<void>();
   readonly tentarAchadosDeNovo = output<void>();
@@ -334,8 +341,14 @@ export class EtapaPainelComponent {
   protected readonly cartoes = CARTOES_DE_SEVERIDADE;
   protected readonly legenda = legendaDoCartao;
   protected readonly cobertos = cobertosPorSeveridade;
-  protected readonly liberados = paginar(computed(() => this.analises()?.liberados ?? []));
-  protected readonly destinos = paginar(computed(() => this.deploys()));
+  protected readonly ordemLiberados = ordenar(computed(() => this.analises()?.liberados ?? []), {
+    severidade: (l) => ['baixa', 'media', 'alta', 'critica'].indexOf(l.severidade),
+    achado: (l) => l.titulo,
+  });
+  /** A ordem de quem abre é a do deploy. */
+  protected readonly ordemDestinos = ordenar(computed(() => this.deploys()), { destino: (d) => d.destino, situacao: (d) => d.estado });
+  protected readonly liberados = paginar(this.ordemLiberados.linhas);
+  protected readonly destinos = paginar(this.ordemDestinos.linhas);
   protected tomStat = (tom: TomDoEstado): string => ({ neutro: 'none', azul: 'run', ambar: 'run', verde: 'ok', vermelho: 'bad' })[tom];
   protected readonly textoDoGate = textoDoGate;
   protected readonly nome = computed(() => nomeDaEtapa(this.etapa().etapa));

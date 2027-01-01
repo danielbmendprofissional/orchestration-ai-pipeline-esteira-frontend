@@ -16,6 +16,7 @@ import type { VisaoDasNotas } from '../notas.tipos';
 import { NotasDeEntregaComponent } from './notas-de-entrega.component';
 
 /** Notas de um Fluxo, para a seção (o estado vem de quem monta: a seção não injeta serviço). */
+import { OrdenarColuna, ordenar } from '../../../shared/ui/ordenar/ordenar';
 export interface NotasDaSecao {
   fluxoId: string;
   visao: VisaoDasNotas;
@@ -31,7 +32,7 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
 @Component({
   selector: 'est-liberacao-secao',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIcon, HlmTabsImports, NotasDeEntregaComponent, PaginacaoComponent],
+  imports: [OrdenarColuna, NgIcon, HlmTabsImports, NotasDeEntregaComponent, PaginacaoComponent],
   providers: [
     provideIcons({
       lucideArrowRight, lucideBriefcase, lucideCircleCheck, lucideCircleHelp, lucideCircleX, lucideClock, lucideLayers, lucideLoader, lucideLock, lucideMinus,
@@ -61,7 +62,7 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
       <div class="tb">
         <table aria-label="Fatias desta Entrega" aria-live="polite">
           <thead><tr>
-            <th scope="col">Liberar</th><th scope="col">Fatia</th><th scope="col">Projetos</th><th scope="col">Flags por Ambiente</th><th scope="col">Ações</th>
+            <th scope="col">Liberar</th><th scope="col" [attr.aria-sort]="ordem.aria('fatia')"><est-ordenar [sentido]="ordem.sentido('fatia')" (alternar)="ordem.por('fatia')">Fatia</est-ordenar></th><th scope="col" [attr.aria-sort]="ordem.aria('projetos')"><est-ordenar [sentido]="ordem.sentido('projetos')" (alternar)="ordem.por('projetos')">Projetos</est-ordenar></th><th scope="col" [attr.aria-sort]="ordem.aria('flags')"><est-ordenar [sentido]="ordem.sentido('flags')" (alternar)="ordem.por('flags')">Flags por Ambiente</est-ordenar></th><th scope="col">Ações</th>
           </tr></thead>
           <tbody>
         @for (f of paginas.visiveis(); track f.codigo) {
@@ -113,6 +114,12 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
                   </li>
                 }
               </ul>
+              @for (d of f.desligamentos; track d.projeto) {
+                <p data-testid="desligamento" role="status" class="txt" style="margin:0">
+                  @if (d.emAndamento) { <ng-icon name="lucideLoader" class="i motion-safe:animate-spin" aria-hidden="true" /> Desligando em produção ({{ d.projeto }}). A pipeline abaixo mostra a execução. }
+                  @else { Desligada em produção ({{ d.projeto }}). }
+                </p>
+              }
               @for (p of f.pipelines; track p.url) {
                 <a data-testid="liberacao-pipeline" class="lnk" [href]="p.url" target="_blank" rel="noopener noreferrer">Pipeline de {{ p.projeto }} ↗<span class="sr-only"> (abre em outra aba)</span></a>
               }
@@ -262,5 +269,10 @@ export class LiberacaoSecaoComponent {
       .filter((n): n is NotasDaSecao & { projeto: string } => !!n.projeto);
   });
   /** A lista vem inteira da API; a página é cortada aqui. */
-  protected readonly paginas = paginar(computed(() => this.fatias()));
+  protected readonly ordem = ordenar(
+    this.fatias,
+    { fatia: (f) => f.codigo, projetos: (f) => f.projetos.join(' '), flags: (f) => f.ambientes.filter((a) => a.ligado).length },
+    { coluna: 'fatia', sentido: 'desc' },
+  );
+  protected readonly paginas = paginar(this.ordem.linhas);
 }

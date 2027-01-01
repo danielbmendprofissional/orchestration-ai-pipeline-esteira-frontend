@@ -50,7 +50,7 @@ describe('[E4c] EntregaPage (Reexecutar)', () => {
         provideRouter([]),
         { provide: EntregasService, useValue: servico },
         { provide: OrquestracaoDaEntregaService, useValue: orq },
-        { provide: AnalisesService, useValue: { habilitado: () => false, abrir: vi.fn(), fechar: vi.fn() } },
+        { provide: AnalisesService, useValue: { habilitado: () => false, abrir: vi.fn(), fechar: vi.fn(), ordemDosAchados: () => null } },
         { provide: FeatureFlagsService, useValue: { isEnabled: () => false } },
         { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'e1' })) } },
       ],

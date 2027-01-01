@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { cabecalhosDePaginacao, lerPagina, type Pagina } from '../../core/http/paginacao';
+import { cabecalhosDePaginacao, comOrdem, lerPagina, type Pagina } from '../../core/http/paginacao';
 import type {
   Contagens, Excecao, ExcecaoDetalhe, FiltroDeExcecoes, MotivoDaDecisao, OrdemDeLote, PedidoDePagina, PedidoDeExcecao, PermissoesDaAplicacao, ResultadoDoLote, TipoDoLoteDaApi,
 } from './excecoes.tipos';
@@ -28,7 +28,7 @@ export class ExcecoesApiService {
   /** Array puro; a paginação vem nos headers `X-*` (ADR-0002). */
   async listar(filtro: FiltroDeExcecoes, pedido: PedidoDePagina): Promise<Pagina<Excecao>> {
     const resposta = await firstValueFrom(
-      this.http.get<Excecao[]>(EXCECOES, { params: params(filtro, true), headers: cabecalhosDePaginacao(pedido), observe: 'response' }),
+      this.http.get<Excecao[]>(EXCECOES, { params: comOrdem(params(filtro, true), pedido.ordem), headers: cabecalhosDePaginacao(pedido), observe: 'response' }),
     );
     return lerPagina(resposta);
   }

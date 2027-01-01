@@ -1,7 +1,7 @@
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { cabecalhosDePaginacao, lerPagina, type Pagina, type PedidoDePagina } from '../../core/http/paginacao';
+import { cabecalhosDePaginacao, comOrdem, lerPagina, type Pagina, type PedidoDePagina } from '../../core/http/paginacao';
 import type { Achado, AnalisesDaEtapa } from './analises.tipos';
 
 const ENTREGAS = '/api/v1/entregas';
@@ -27,7 +27,7 @@ export class AnalisesApiService {
       this.http.get<Achado[]>(url, {
         observe: 'response',
         headers: cabecalhosDePaginacao(pedido, new HttpHeaders()),
-        params: severidade ? new HttpParams().set('severidade', severidade) : undefined,
+        params: comOrdem(severidade ? new HttpParams().set('severidade', severidade) : new HttpParams(), pedido.ordem),
       }),
     );
     const pagina = lerPagina(resposta);

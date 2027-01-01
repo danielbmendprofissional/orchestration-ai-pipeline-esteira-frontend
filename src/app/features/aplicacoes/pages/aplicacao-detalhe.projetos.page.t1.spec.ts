@@ -64,7 +64,7 @@ describe('[T1] AplicacaoDetalhePage: estado do webhook do Projeto', () => {
 
   it('mostra o estado do webhook de cada Projeto, com o código de erro traduzido', async () => {
     await montar();
-    const linhas = Array.from(painel().querySelectorAll('tbody tr')).map((l) => l.textContent ?? '');
+    const linhas = Array.from(painel().querySelectorAll('tbody tr')).map((l) => l.textContent ?? '').reverse(); // a tela mostra o mais recente primeiro
     expect(painel().textContent).toContain('Webhook');
     expect(linhas[0]).toContain('Falhou');
     expect(linhas[0]).toContain('O bot da Esteira não está configurado');
@@ -82,7 +82,7 @@ describe('[T1] AplicacaoDetalhePage: estado do webhook do Projeto', () => {
     await estavel();
 
     expect(api['reexecutarWebhook']).toHaveBeenCalledWith('p1');
-    expect(painel().querySelectorAll('tbody tr')[0].textContent).toContain('Pendente');
+    expect(Array.from(painel().querySelectorAll('tbody tr')).at(-1)!.textContent).toContain('Pendente');
     expect(reexecutar()).toBeNull();
   });
 

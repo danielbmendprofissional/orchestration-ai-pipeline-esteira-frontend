@@ -5,6 +5,7 @@ import { rotuloDaSeveridade } from '../../entregas/analises.apresentacao';
 import { dataEHoraDe } from '../../auditoria/auditoria.apresentacao';
 import { AMBIENTES, CLASSE_DO_TOM, classeDaPilula, estadoDaExcecao, iniciais, rotuloDoTipo, textoDaValidade } from '../excecoes.apresentacao';
 import type { Excecao } from '../excecoes.tipos';
+import { OrdenarColuna, sentidoDe, type Ordem } from '../../../shared/ui/ordenar/ordenar';
 import { ExcecaoEstadoComponent } from './excecao-estado.component';
 
 const VAZIO: Record<string, string> = {
@@ -23,7 +24,7 @@ const VAZIO: Record<string, string> = {
 @Component({
   selector: 'est-excecoes-lista',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIcon, ExcecaoEstadoComponent],
+  imports: [NgIcon, ExcecaoEstadoComponent, OrdenarColuna],
   providers: [provideIcons({ lucideChevronRight, lucideShield })],
   template: `
     <div class="lista" [class.aberta]="selecionavel()">
@@ -45,8 +46,8 @@ const VAZIO: Record<string, string> = {
         @if (selecionavel()) {
           <input type="checkbox" data-testid="marcar-todas" aria-label="Selecionar todas desta página" [checked]="todasMarcadas()" [disabled]="!marcaveis().length" (change)="marcarTodas($any($event.target).checked)" />
         }
-        <div class="cab" aria-hidden="true">
-          <span></span><span>Achado</span><span>Aplicação</span><span>Severidade</span><span>Vale em</span><span>Validade</span><span title="Quem pediu">Pediu</span><span></span>
+        <div class="cab">
+          <span></span><span><est-ordenar rotulo="Achado" [sentido]="sentido(ordem(), 'achadoTitulo')" (alternar)="ordenar.emit('achadoTitulo')">Achado</est-ordenar></span><span><est-ordenar rotulo="Aplicação" [sentido]="sentido(ordem(), 'aplicacaoNome')" (alternar)="ordenar.emit('aplicacaoNome')">Aplicação</est-ordenar></span><span><est-ordenar rotulo="Severidade" [sentido]="sentido(ordem(), 'gravidade')" (alternar)="ordenar.emit('gravidade')">Severidade</est-ordenar></span><span>Vale em</span><span><est-ordenar rotulo="Validade" [sentido]="sentido(ordem(), 'validaAte')" (alternar)="ordenar.emit('validaAte')">Validade</est-ordenar></span><span><est-ordenar rotulo="Pediu" [sentido]="sentido(ordem(), 'pedidaPorNome')" (alternar)="ordenar.emit('pedidaPorNome')">Pediu</est-ordenar></span><span></span>
         </div>
         </div>
         <ul [attr.aria-busy]="carregando()">
@@ -109,6 +110,9 @@ export class ExcecoesListaComponent {
   readonly marcar = output<{ item: Excecao; marcada: boolean }>();
   readonly abrir = output<string>();
   readonly tentarDeNovo = output<void>();
+  readonly ordem = input<Ordem | null>(null);
+  readonly ordenar = output<string>();
+  protected readonly sentido = sentidoDe;
 
   protected readonly marcaveis = computed(() => this.itens().filter((e) => !this.bloqueio()(e)));
   protected readonly todasMarcadas = computed(() => this.marcaveis().length > 0 && this.marcaveis().every((e) => this.selecionadas().has(e.id)));

@@ -41,6 +41,8 @@ export interface FatiaDaLiberacao {
   podeReexecutar: boolean;
   /** Pipeline que ligou (ou está ligando) o flag em produção, por Projeto. */
   pipelines: { projeto: string; url: string }[];
+  /** O que aconteceu com o flag que foi desligado em produção, por Projeto; a pipeline acima é a execução. */
+  desligamentos: { projeto: string; emAndamento: boolean }[];
 }
 
 const vivos = (e: Pick<Entrega, 'fluxos'>): EntregaFluxo[] => e.fluxos.filter((f) => f.estado !== 'superado');
@@ -85,6 +87,10 @@ export function fatiasDaLiberacao(entrega: Entrega): FatiaDaLiberacao[] {
         pipelines: daFatia.flatMap((f) => {
           const url = f.flagsDeProducao?.find((x) => x.fatia === fatia.codigo)?.pipelineUrl;
           return url && urlSegura(url) ? [{ projeto: f.projeto.nome, url }] : [];
+        }),
+        desligamentos: daFatia.flatMap((f) => {
+          const flag = f.flagsDeProducao?.find((x) => x.fatia === fatia.codigo);
+          return flag && !flag.ligado && flag.estado !== 'falhou' ? [{ projeto: f.projeto.nome, emAndamento: flag.estado === 'aplicando' }] : [];
         }),
       });
     }

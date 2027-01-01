@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Subscription, debounceTime, filter } from 'rxjs';
 import { FeatureFlagsService } from '../../core/config/feature-flags.service';
 import type { Pagina } from '../../core/http/paginacao';
+import { proximaOrdem, type Ordem } from '../../shared/ui/ordenar/ordenar';
 import { TempoRealService } from '../../core/tempo-real/tempo-real.service';
 import { AnalisesApiService } from './analises-api.service';
 import type { Achado, AnaliseDaEtapa, AnalisesDoDestino, DecisaoDaEtapa, Liberado, FiltroDeSeveridade } from './analises.tipos';
@@ -36,6 +37,8 @@ export class AnalisesService {
   private consulta = 0;
   private consultaAchados = 0;
   private pagina = 1;
+  private readonly ordem$ = signal<Ordem | null>(null);
+  readonly ordemDosAchados = this.ordem$.asReadonly();
   private tamanho = TAMANHO_DA_PAGINA_DE_ACHADOS;
   private assinatura: Subscription | null = null;
 
@@ -106,6 +109,7 @@ export class AnalisesService {
   async abrirAchados(analiseId: string): Promise<void> {
     this.analiseAberta$.set(analiseId);
     this.severidade$.set(undefined);
+    this.ordem$.set(null);
     this.pagina = 1;
     await this.carregarAchados();
   }
@@ -124,6 +128,11 @@ export class AnalisesService {
     this.severidade$.set(severidade);
     this.pagina = 1;
     return this.carregarAchados();
+  }
+
+  ordenarAchados(coluna: string): Promise<void> {
+    this.ordem$.set(proximaOrdem(this.ordem$(), coluna));
+    return this.irParaPagina(1);
   }
 
   mudarTamanho(tamanho: number): Promise<void> {
@@ -177,7 +186,7 @@ export class AnalisesService {
     this.achadosCarregando$.set(true);
     this.achadosErro$.set(false);
     try {
-      const pagina = await this.api.achados(alvo.entregaId, alvo.fluxoId, analiseId, { pagina: this.pagina, tamanho: this.tamanho }, this.severidade$());
+      const pagina = await this.api.achados(alvo.entregaId, alvo.fluxoId, analiseId, { pagina: this.pagina, tamanho: this.tamanho, ...(this.ordem$() && { ordem: this.ordem$()! }) }, this.severidade$());
       if (minha !== this.consultaAchados) return;
       this.achados$.set(pagina);
     } catch {

@@ -38,7 +38,7 @@ describe('[E4c] EntregaPage · entrega.atualizada recarrega sem fechar painel ne
         provideRouter([]),
         { provide: EntregasApiService, useValue: api },
         { provide: TempoRealService, useValue: { eventos, estado: signal('ao-vivo'), ativo: signal(true), iniciar: vi.fn(), parar: vi.fn() } },
-        { provide: AnalisesService, useValue: { habilitado: () => false, abrir: vi.fn(), fechar: vi.fn() } },
+        { provide: AnalisesService, useValue: { habilitado: () => false, abrir: vi.fn(), fechar: vi.fn(), ordemDosAchados: () => null } },
         { provide: FeatureFlagsService, useValue: { isEnabled: (f: string) => f === 'E4c' } },
         { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'e1' })) } },
       ],

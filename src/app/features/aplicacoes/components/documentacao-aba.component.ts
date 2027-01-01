@@ -11,6 +11,7 @@ import type { FormDocumentacao, ResultadoComando } from '../aplicacoes.service';
 import type { Documentacao, ProjetoResumo } from '../aplicacoes.tipos';
 import { AMBIENTES } from './ambientes-aba.component';
 
+import { OrdenarColuna, ordenar } from '../../../shared/ui/ordenar/ordenar';
 interface Linha {
   projeto: ProjetoResumo;
   documentacao: Documentacao;
@@ -26,7 +27,7 @@ const COM_DOCUMENTACAO = AMBIENTES.filter((a) => a.id !== 'review');
 @Component({
   selector: 'est-documentacao-aba',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [HlmSheetImports, BrnSheetImports, NgIcon, RouterLink, PaginacaoComponent],
+  imports: [OrdenarColuna, HlmSheetImports, BrnSheetImports, NgIcon, RouterLink, PaginacaoComponent],
   providers: [provideIcons({ lucideCheck, lucideChevronRight, lucideClock, lucideExternalLink, lucideLock, lucideTrash2, lucideX })],
   template: `
     @if (!podeEditar()) {
@@ -35,7 +36,7 @@ const COM_DOCUMENTACAO = AMBIENTES.filter((a) => a.id !== 'review');
     <div class="box tw">
       <table class="clic">
         <thead>
-          <tr><th>Projeto</th><th>Ambiente</th><th>Origem</th><th>Endereço</th><th><span class="sr-only">Abrir</span></th></tr>
+          <tr><th [attr.aria-sort]="ordem.aria('projeto')"><est-ordenar [sentido]="ordem.sentido('projeto')" (alternar)="ordem.por('projeto')">Projeto</est-ordenar></th><th [attr.aria-sort]="ordem.aria('ambiente')"><est-ordenar [sentido]="ordem.sentido('ambiente')" (alternar)="ordem.por('ambiente')">Ambiente</est-ordenar></th><th [attr.aria-sort]="ordem.aria('origem')"><est-ordenar [sentido]="ordem.sentido('origem')" (alternar)="ordem.por('origem')">Origem</est-ordenar></th><th [attr.aria-sort]="ordem.aria('endereco')"><est-ordenar [sentido]="ordem.sentido('endereco')" (alternar)="ordem.por('endereco')">Endereço</est-ordenar></th><th><span class="sr-only">Abrir</span></th></tr>
         </thead>
         <tbody>
           @for (l of paginas.visiveis(); track l.documentacao.id) {
@@ -139,7 +140,18 @@ export class DocumentacaoAbaComponent {
   private readonly linhas = computed<Linha[]>(() =>
     this.projetos().flatMap((projeto) => (projeto.documentacoes ?? []).map((documentacao) => ({ projeto, documentacao }))),
   );
-  protected readonly paginas = paginar(this.linhas);
+  protected readonly ordem = ordenar(
+    this.linhas,
+    {
+      projeto: (l) => l.projeto.caminho,
+      ambiente: (l) => this.ambiente(l.documentacao.ambiente).rotulo,
+      origem: (l) => l.documentacao.origem,
+      endereco: (l) => l.documentacao.url,
+      criado: (l) => l.documentacao.id,
+    },
+    { coluna: 'criado', sentido: 'desc' },
+  );
+  protected readonly paginas = paginar(this.ordem.linhas);
 
   protected readonly aberta = signal(false);
   protected readonly emEdicao = signal<Linha | null>(null);

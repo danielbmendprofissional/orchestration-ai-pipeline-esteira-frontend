@@ -3,7 +3,8 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideChevronRight, lucideLock, lucideMonitor, lucideServer, lucideTriangleAlert } from '@ng-icons/lucide';
 import { fatiaTravada } from '../../entregas/abertura.apresentacao';
 import { rotuloDoProjeto, vencidaDaLinha } from '../fatias.apresentacao';
-import { liberacaoDaLinha, type FatiaDoPainel } from '../fatias.tipos';
+import { OrdenarColuna, ariaDe, sentidoDe, type Ordem } from '../../../shared/ui/ordenar/ordenar';
+import { liberacaoDaLinha, type ColunaOrdenavel, type FatiaDoPainel } from '../fatias.tipos';
 import { EstadoBadgeComponent } from './estado-badge.component';
 
 /**
@@ -13,7 +14,7 @@ import { EstadoBadgeComponent } from './estado-badge.component';
 @Component({
   selector: 'est-fatias-tabela',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIcon, EstadoBadgeComponent],
+  imports: [NgIcon, EstadoBadgeComponent, OrdenarColuna],
   providers: [provideIcons({ lucideChevronRight, lucideLock, lucideMonitor, lucideServer, lucideTriangleAlert })],
   template: `
     <table class="clic">
@@ -23,13 +24,13 @@ import { EstadoBadgeComponent } from './estado-badge.component';
           @if (selecionavel()) {
             <th scope="col"><span class="sr-only">Selecionar</span></th>
           }
-          <th scope="col">Fatia</th>
+          <th scope="col" [attr.aria-sort]="aria(ordem(), 'codigo')"><est-ordenar [sentido]="sentido(ordem(), 'codigo')" (alternar)="ordenar.emit('codigo')">Fatia</est-ordenar></th>
           @if (mostrarAplicacao()) {
-            <th scope="col">Aplicação</th>
+            <th scope="col" [attr.aria-sort]="aria(ordem(), 'aplicacao')"><est-ordenar [sentido]="sentido(ordem(), 'aplicacao')" (alternar)="ordenar.emit('aplicacao')">Aplicação</est-ordenar></th>
           }
-          <th scope="col">Projeto</th>
-          <th scope="col">Risco</th>
-          <th scope="col">Estado</th>
+          <th scope="col" [attr.aria-sort]="aria(ordem(), 'projeto')"><est-ordenar [sentido]="sentido(ordem(), 'projeto')" (alternar)="ordenar.emit('projeto')">Projeto</est-ordenar></th>
+          <th scope="col" [attr.aria-sort]="aria(ordem(), 'risco')"><est-ordenar [sentido]="sentido(ordem(), 'risco')" (alternar)="ordenar.emit('risco')">Risco</est-ordenar></th>
+          <th scope="col" [attr.aria-sort]="aria(ordem(), 'estado')"><est-ordenar [sentido]="sentido(ordem(), 'estado')" (alternar)="ordenar.emit('estado')">Estado</est-ordenar></th>
           <th scope="col"><span class="sr-only">Abrir detalhes</span></th>
         </tr>
       </thead>
@@ -95,6 +96,10 @@ export class FatiasTabelaComponent {
   readonly itens = input.required<FatiaDoPainel[]>();
   readonly mostrarAplicacao = input(true);
   readonly abrir = output<FatiaDoPainel>();
+  readonly ordem = input<Ordem | null>(null);
+  readonly ordenar = output<ColunaOrdenavel>();
+  protected readonly aria = ariaDe;
+  protected readonly sentido = sentidoDe;
   /** E1a: com `Features:E1a` ligada e na aba Prontas, cada linha ganha uma caixa de seleção. */
   readonly selecionavel = input(false);
   /** Chaves (`aplicacaoId + codigo`) das Fatias marcadas. */

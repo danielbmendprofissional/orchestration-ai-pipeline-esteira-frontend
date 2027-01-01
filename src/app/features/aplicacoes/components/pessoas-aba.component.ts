@@ -8,6 +8,7 @@ import { lucideCheck, lucideChevronRight, lucideClock, lucideLock, lucidePlus, l
 import type { ResultadoComando } from '../aplicacoes.service';
 import type { PapelResumo, PessoaLista } from '../aplicacoes.tipos';
 
+import { OrdenarColuna, ordenar } from '../../../shared/ui/ordenar/ordenar';
 export const PAPEIS = [
   { id: 'analista', rotulo: 'Analista', dica: 'Mantém projetos, ambientes, destinos e a configuração de publicação' },
   { id: 'membro', rotulo: 'Membro', dica: 'Abre Entrega (seleciona as Fatias), reexecuta' },
@@ -44,7 +45,7 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
 @Component({
   selector: 'est-pessoas-aba',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [HlmSheetImports, BrnSheetImports, NgIcon, RouterLink, PaginacaoComponent],
+  imports: [OrdenarColuna, HlmSheetImports, BrnSheetImports, NgIcon, RouterLink, PaginacaoComponent],
   providers: [provideIcons({ lucideCheck, lucideChevronRight, lucideClock, lucideLock, lucidePlus, lucideSearch, lucideUsers, lucideX })],
   template: `
     @if (!podeGerenciar()) {
@@ -58,9 +59,9 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
       <table class="pap">
         <thead>
           <tr>
-            <th>Pessoa</th>
+            <th [attr.aria-sort]="ordem.aria('pessoa')"><est-ordenar [sentido]="ordem.sentido('pessoa')" (alternar)="ordem.por('pessoa')">Pessoa</est-ordenar></th>
             @for (p of papeisDisponiveis; track p.id) {
-              <th class="c"><span class="dic" [title]="p.dica">{{ p.rotulo }}</span></th>
+              <th class="c" [attr.aria-sort]="ordem.aria(p.id)"><est-ordenar [sentido]="ordem.sentido(p.id)" (alternar)="ordem.por(p.id)"><span class="dic" [title]="p.dica">{{ p.rotulo }}</span></est-ordenar></th>
             }
             @if (podeGerenciar()) { <th><span class="sr-only">Tirar</span></th> }
           </tr>
@@ -228,5 +229,15 @@ export class PessoasAbaComponent {
     }
   }
   /** A lista vem inteira da API; a página é cortada aqui. */
-  protected readonly paginas = paginar(computed(() => this.pessoas()));
+  /** Quem acabou de entrar (vínculo ainda sem id) conta como o mais recente. */
+  protected readonly ordem = ordenar<PessoaDaMatriz, string>(
+    this.pessoas,
+    {
+      pessoa: (p) => p.nome,
+      criado: (p) => ([...p.papeis.values()].some((id) => !id) ? '~' : [...p.papeis.values()].sort().at(-1)),
+      ...Object.fromEntries(PAPEIS.map((papel) => [papel.id, (p: PessoaDaMatriz) => (p.papeis.has(papel.id) ? 1 : 0)])),
+    },
+    { coluna: 'criado', sentido: 'desc' },
+  );
+  protected readonly paginas = paginar(this.ordem.linhas);
 }

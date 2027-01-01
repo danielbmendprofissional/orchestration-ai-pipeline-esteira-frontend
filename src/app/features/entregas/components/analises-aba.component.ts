@@ -8,6 +8,7 @@ import type { Achado, AnaliseDaEtapa, EstadoDasAnalises, PedidoDoAchado, FiltroD
 import { CLASSES_DO_TOM } from '../entregas.apresentacao';
 import { PaginacaoComponent } from '../../../shared/ui/paginacao/paginacao.component';
 
+import { OrdenarColuna, ariaDe, ordenar, sentidoDe, type Ordem } from '../../../shared/ui/ordenar/ordenar';
 const BOTAO = 'btn g sm';
 
 /**
@@ -18,7 +19,7 @@ const BOTAO = 'btn g sm';
 @Component({
   selector: 'est-analises-aba',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIcon, PaginacaoComponent, HlmDialogImports],
+  imports: [OrdenarColuna, NgIcon, PaginacaoComponent, HlmDialogImports],
   providers: [provideIcons({ lucideBot, lucideBox, lucideBug, lucideCode, lucideFlaskConical, lucideKeyRound, lucideServer, lucideShield, lucideShieldCheck, lucideTriangleAlert, lucideEye, lucideX })],
   template: `
     @let e = estado();
@@ -34,9 +35,9 @@ const BOTAO = 'btn g sm';
     } @else {
       <div class="tb">
         <table aria-label="Análises">
-          <thead><tr><th scope="col">Análise</th><th scope="col">Onde rodou</th><th scope="col">Resultado</th><th scope="col">Veredito</th><th scope="col">Achados</th></tr></thead>
+          <thead><tr><th scope="col" [attr.aria-sort]="ordem.aria('analise')"><est-ordenar [sentido]="ordem.sentido('analise')" (alternar)="ordem.por('analise')">Análise</est-ordenar></th><th scope="col" [attr.aria-sort]="ordem.aria('onde')"><est-ordenar [sentido]="ordem.sentido('onde')" (alternar)="ordem.por('onde')">Onde rodou</est-ordenar></th><th scope="col" [attr.aria-sort]="ordem.aria('resultado')"><est-ordenar [sentido]="ordem.sentido('resultado')" (alternar)="ordem.por('resultado')">Resultado</est-ordenar></th><th scope="col" [attr.aria-sort]="ordem.aria('veredito')"><est-ordenar [sentido]="ordem.sentido('veredito')" (alternar)="ordem.por('veredito')">Veredito</est-ordenar></th><th scope="col">Achados</th></tr></thead>
           <tbody>
-            @for (l of linhas(); track l.a.id) {
+            @for (l of ordem.linhas(); track l.a.id) {
               <tr data-testid="analise" [class.aberta]="e.analiseAberta === l.a.id">
                 <td data-l="Análise"><span class="nome"><ng-icon [name]="fonte(l.a.fonte).icone" class="i" aria-hidden="true" />{{ fonte(l.a.fonte).nome }}</span>@if (l.a.herdadaDe) { <span data-testid="herdada" class="pill ml-2" title="A promoção não roda esta ferramenta: vale o que ela achou no QA, no mesmo commit.">do QA</span> }</td>
                 <td data-l="Onde rodou">{{ l.onde }}</td>
@@ -77,7 +78,7 @@ const BOTAO = 'btn g sm';
         <!-- a tabela ocupa sempre o mesmo espaço: vazia, carregando ou cheia -->
         <div class="tb rola" [class.vazia]="!e.achados?.itens?.length" [attr.aria-busy]="e.achadosCarregando">
           <table aria-label="Achados">
-            <thead><tr><th scope="col">Severidade</th><th scope="col">Achado</th><th scope="col">Arquivo</th><th scope="col">Exceção</th></tr></thead>
+            <thead><tr><th scope="col" [attr.aria-sort]="aria(ordemDosAchados(), 'severidade')"><est-ordenar [sentido]="sentido(ordemDosAchados(), 'severidade')" (alternar)="ordenarAchados.emit('severidade')">Severidade</est-ordenar></th><th scope="col" [attr.aria-sort]="aria(ordemDosAchados(), 'titulo')"><est-ordenar [sentido]="sentido(ordemDosAchados(), 'titulo')" (alternar)="ordenarAchados.emit('titulo')">Achado</est-ordenar></th><th scope="col" [attr.aria-sort]="aria(ordemDosAchados(), 'arquivo')"><est-ordenar [sentido]="sentido(ordemDosAchados(), 'arquivo')" (alternar)="ordenarAchados.emit('arquivo')">Arquivo</est-ordenar></th><th scope="col">Exceção</th></tr></thead>
             <tbody>
               @for (a of e.achados?.itens ?? []; track $index) {
                 <tr data-testid="achado">
@@ -137,6 +138,10 @@ export class AnalisesAbaComponent {
   readonly fecharAchados = output<void>();
   readonly filtrar = output<FiltroDeSeveridade | undefined>();
   readonly irParaPagina = output<number>();
+  readonly ordemDosAchados = input<Ordem | null>(null);
+  readonly ordenarAchados = output<string>();
+  protected readonly aria = ariaDe;
+  protected readonly sentido = sentidoDe;
   readonly mudarTamanho = output<number>();
   readonly tentarDeNovo = output<void>();
   readonly tentarAchadosDeNovo = output<void>();
@@ -152,6 +157,12 @@ export class AnalisesAbaComponent {
     const e = this.estado();
     const todas = [...e.doArtefato.map((a) => ({ a, onde: 'Artefato' })), ...e.doDeploy.flatMap((d) => d.analises.map((a) => ({ a, onde: d.destino || 'Sem Destino' })))];
     return todas.map((l) => ({ ...l, total: Object.values(l.a.contagem).reduce((soma: number, n) => soma + Number(n ?? 0), 0) }));
+  });
+  protected readonly ordem = ordenar(this.linhas, {
+    analise: (l) => fonteDaAnalise(l.a.fonte).nome,
+    onde: (l) => l.onde,
+    resultado: (l) => l.total,
+    veredito: (l) => rotuloDoVeredito(l.a.veredito).texto,
   });
   protected readonly fonteAberta = computed(() => {
     const aberta = this.linhas().find((l) => l.a.id === this.estado().analiseAberta);

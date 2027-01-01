@@ -158,7 +158,7 @@ test.describe('[E7b] Aguardando liberação', () => {
 });
 
 test.describe('[ADR-0029] Desligar pela gaveta da Fatia', () => {
-  test('o pop-up abre por cima da gaveta; Cancelar, Esc e Desligar voltam para ela', { tag: '@E7b' }, async ({ page }) => {
+  test('o pop-up abre por cima da gaveta; Cancelar e Esc voltam para ela; Desligar leva à Entrega', { tag: '@E7b' }, async ({ page }) => {
     const fatia = linha('Q9', 'Mensagem da API', ['api', 'frontend'], lib({ estado: 'liberada' }));
     fatia.estado = 'liberada';
     await comMenu(page, [fatia]);
@@ -199,7 +199,7 @@ test.describe('[ADR-0029] Desligar pela gaveta da Fatia', () => {
     await page.getByTestId('desligar-motivo').fill('erro na API em produção');
     await page.getByTestId('desligar-confirmar').click();
     await expect(page.getByTestId('desligar-dialogo')).toHaveCount(0);
-    await expect(page.getByTestId('gaveta')).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/entregas/${fatia.liberacao!.entregaId}$`));
     expect(desligados).toEqual([{ motivo: 'erro na API em produção', projetoId: 'p-api' }]);
   });
 

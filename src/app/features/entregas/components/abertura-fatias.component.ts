@@ -6,19 +6,20 @@ import { PaginacaoComponent } from '../../../shared/ui/paginacao/paginacao.compo
 import { paginar } from '../../../shared/ui/paginacao/paginar';
 
 /** Tabela das Fatias da Entrega (E1a): X tira a com flag; a sem flag vem travada, com cadeado. Texto do GitLab entra só por interpolação. */
+import { OrdenarColuna, ordenar } from '../../../shared/ui/ordenar/ordenar';
 @Component({
   selector: 'est-abertura-fatias',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIcon, PaginacaoComponent],
+  imports: [OrdenarColuna, NgIcon, PaginacaoComponent],
   providers: [provideIcons({ lucideLock, lucideMonitor, lucideServer, lucideX })],
   template: `
     <div class="box tw">
       <table data-testid="fatias-tabela">
         <thead>
           <tr>
-            <th scope="col">Fatia</th>
-            <th scope="col">Projeto</th>
-            <th scope="col">Risco</th>
+            <th scope="col" [attr.aria-sort]="ordem.aria('fatia')"><est-ordenar [sentido]="ordem.sentido('fatia')" (alternar)="ordem.por('fatia')">Fatia</est-ordenar></th>
+            <th scope="col" [attr.aria-sort]="ordem.aria('projeto')"><est-ordenar [sentido]="ordem.sentido('projeto')" (alternar)="ordem.por('projeto')">Projeto</est-ordenar></th>
+            <th scope="col" [attr.aria-sort]="ordem.aria('risco')"><est-ordenar [sentido]="ordem.sentido('risco')" (alternar)="ordem.por('risco')">Risco</est-ordenar></th>
             <th scope="col"><span class="sr-only">Tirar da Entrega</span></th>
           </tr>
         </thead>
@@ -93,5 +94,10 @@ export class AberturaFatiasComponent {
     return this.projetos().filter((p) => f.projetos.includes(p.id));
   }
   /** A lista vem inteira da API; a página é cortada aqui. */
-  protected readonly paginas = paginar(computed(() => this.fatias()));
+  protected readonly ordem = ordenar(
+    computed(() => this.fatias()),
+    { fatia: (f) => f.codigo, projeto: (f) => f.projetos.join(' '), risco: (f) => f.risco },
+    { coluna: 'fatia', sentido: 'desc' },
+  );
+  protected readonly paginas = paginar(this.ordem.linhas);
 }

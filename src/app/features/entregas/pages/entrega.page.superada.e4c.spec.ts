@@ -26,7 +26,7 @@ describe('[E4c] EntregaPage (Entrega superada)', () => {
       providers: [
         provideRouter([]),
         { provide: EntregasService, useValue: { entrega: signal(entrega), carregando: signal(false), erro: signal(null), etapaAberta: signal(null), estadoTempoReal: signal('ao-vivo'), acompanhar: vi.fn(async () => undefined), parar: vi.fn(), abrirEtapa: vi.fn(), fecharEtapa: vi.fn(), tentarDeNovo: vi.fn() } },
-        { provide: AnalisesService, useValue: { habilitado: () => false, abrir: vi.fn(), fechar: vi.fn() } },
+        { provide: AnalisesService, useValue: { habilitado: () => false, abrir: vi.fn(), fechar: vi.fn(), ordemDosAchados: () => null } },
         { provide: FeatureFlagsService, useValue: { isEnabled: (c: string) => flags.has(c) } },
         { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'e1' })) } },
       ],

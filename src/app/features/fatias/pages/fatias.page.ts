@@ -42,6 +42,9 @@ const INTERVALO_DE_RELEITURA_MS = 60_000;
  * Painel de Fatias (smart): leitura mais, com `Features:P2` ligada, a decisão (Abrir review, Aprovar, Reprovar) das
  * Fatias Em revisão. Fala só com o `FatiasService`; os componentes de `components/` são burros. Com `Features:E1a`, a aba Prontas escolhe Fatias e leva à Abertura.
  */
+import { proximaOrdem, type Ordem } from '../../../shared/ui/ordenar/ordenar';
+import type { ColunaOrdenavel } from '../fatias.tipos';
+
 @Component({
   selector: 'est-fatias-page',
   encapsulation: ViewEncapsulation.None,
@@ -172,6 +175,8 @@ const INTERVALO_DE_RELEITURA_MS = 60_000;
               [aplicacaoDaSelecao]="dominio.aplicacaoDaSelecao()"
               (alternar)="dominio.alternarSelecao($event)"
               (abrir)="abrirGaveta($event)"
+              [ordem]="ordemDasFatias()"
+              (ordenar)="ordenarFatias($event)"
             />
           </div>
         } @else if (!dominio.carregando() && !dominio.falhouAoCarregar() && dominio.resposta()) {
@@ -310,6 +315,15 @@ const INTERVALO_DE_RELEITURA_MS = 60_000;
 })
 export class FatiasPage implements OnInit {
   protected readonly dominio = inject(FatiasService);
+  /** Sem escolha, a API manda o código maior (a Fatia mais nova) primeiro. */
+  protected readonly ordemDasFatias = computed<Ordem>(() => {
+    const f = this.dominio.filtro();
+    return { coluna: f.sort ?? 'codigo', sentido: f.order ?? 'desc' };
+  });
+  protected ordenarFatias(coluna: ColunaOrdenavel): void {
+    const { sentido } = proximaOrdem(this.ordemDasFatias(), coluna);
+    void this.dominio.ordenar(coluna, sentido);
+  }
   /** Aplicações com Fatia Pronta na tela: é delas que importa saber se a main está verde. */
   protected readonly aplicacoesComProntas = computed(() =>
     this.comEntregas ? [...new Set(this.dominio.itens().filter((f) => f.estado === 'pronta-para-entrega').map((f) => f.aplicacaoId))] : [],
@@ -575,7 +589,11 @@ export class FatiasPage implements OnInit {
   }
 
   protected async desligar(pedido: PedidoDeDesligar): Promise<void> {
+    const alvo = this.alvoLiberacao();
     await this.concluir((f) => this.dominio.desligar(f, pedido.motivo, pedido.projetos));
+    // quem executa é uma pipeline: leva à Entrega, onde a Liberação mostra o andamento e o link
+    const entrega = alvo?.liberacao?.entregaId ?? alvo?.entregaId;
+    if (this.gavetaDeLiberacao() === null && entrega) return void this.roteador.navigate(['/entregas', entrega]);
     // a gaveta continua aberta: relê onde o flag segue ligado
     const aberta = this.fatiaAberta();
     if (this.gavetaDeLiberacao() === null && aberta) await this.carregarProjetosLigados(aberta);

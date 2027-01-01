@@ -8,6 +8,7 @@ import { lucideBox, lucideCheck, lucideChevronRight, lucideClock, lucideGitCommi
 import type { ResultadoComando } from '../aplicacoes.service';
 import type { ProjetoGitLabItem, ProjetoResumo, WebhookProjeto } from '../aplicacoes.tipos';
 
+import { OrdenarColuna, ordenar } from '../../../shared/ui/ordenar/ordenar';
 export interface NovoProjeto {
   projetoGitLabId: number;
   stack: string;
@@ -51,7 +52,7 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
 @Component({
   selector: 'est-projetos-aba',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [HlmSheetImports, BrnSheetImports, NgIcon, RouterLink, PaginacaoComponent],
+  imports: [OrdenarColuna, HlmSheetImports, BrnSheetImports, NgIcon, RouterLink, PaginacaoComponent],
   providers: [provideIcons({ lucideBox, lucideCheck, lucideChevronRight, lucideClock, lucideGitCommitHorizontal, lucideLock, lucidePlus, lucideServer, lucideX })],
   template: `
     @if (!podeEditar()) {
@@ -64,8 +65,8 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
       <table class="clic">
         <thead>
           <tr>
-            <th>Projeto</th><th>Stack</th><th>Ambientes</th><th>Depende de</th>
-            @if (webhookVisivel()) { <th>Webhook</th> }
+            <th [attr.aria-sort]="ordem.aria('projeto')"><est-ordenar [sentido]="ordem.sentido('projeto')" (alternar)="ordem.por('projeto')">Projeto</est-ordenar></th><th [attr.aria-sort]="ordem.aria('stack')"><est-ordenar [sentido]="ordem.sentido('stack')" (alternar)="ordem.por('stack')">Stack</est-ordenar></th><th [attr.aria-sort]="ordem.aria('ambientes')"><est-ordenar [sentido]="ordem.sentido('ambientes')" (alternar)="ordem.por('ambientes')">Ambientes</est-ordenar></th><th [attr.aria-sort]="ordem.aria('depende')"><est-ordenar [sentido]="ordem.sentido('depende')" (alternar)="ordem.por('depende')">Depende de</est-ordenar></th>
+            @if (webhookVisivel()) { <th [attr.aria-sort]="ordem.aria('webhook')"><est-ordenar [sentido]="ordem.sentido('webhook')" (alternar)="ordem.por('webhook')">Webhook</est-ordenar></th> }
             <th><span class="sr-only">Abrir</span></th>
           </tr>
         </thead>
@@ -371,5 +372,17 @@ export class ProjetosAbaComponent {
     }
   }
   /** A lista vem inteira da API; a página é cortada aqui. */
-  protected readonly paginas = paginar(computed(() => this.projetos()));
+  protected readonly ordem = ordenar(
+    computed(() => this.projetos()),
+    {
+      projeto: (p) => p.caminho,
+      stack: (p) => this.rotuloStack(p.stack),
+      ambientes: (p) => this.ambientesDe(p).filter((a) => a.habilitado).length,
+      depende: (p) => this.dependencias(p),
+      webhook: (p) => (p.webhook ? this.rotuloWebhook(p.webhook) : null),
+      criado: (p) => p.id,
+    },
+    { coluna: 'criado', sentido: 'desc' },
+  );
+  protected readonly paginas = paginar(this.ordem.linhas);
 }

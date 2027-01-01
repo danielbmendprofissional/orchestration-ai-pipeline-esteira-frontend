@@ -55,7 +55,7 @@ describe('[E7c] EntregaPage · Liberação', () => {
         { provide: LiberacaoApiService, useValue: flagApi },
         { provide: NotasApiService, useValue: { obter: vi.fn(async () => ({ estado: 'indisponivel', notas: [], mudancasTecnicas: null, permissoes: { podeEditar: false, podeGerar: false } })) } },
         { provide: TempoRealService, useValue: { eventos, estado: signal('ao-vivo'), ativo: signal(true), iniciar: vi.fn(), parar: vi.fn() } },
-        { provide: AnalisesService, useValue: { habilitado: () => false, abrir: vi.fn(), fechar: vi.fn() } },
+        { provide: AnalisesService, useValue: { habilitado: () => false, abrir: vi.fn(), fechar: vi.fn(), ordemDosAchados: () => null } },
         { provide: FeatureFlagsService, useValue: { isEnabled: (f: string) => flags.includes(f) } },
         { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'e1' })) } },
       ],

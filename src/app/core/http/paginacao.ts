@@ -1,4 +1,4 @@
-import { HttpHeaders, HttpResponse } from '@angular/common/http';
+import { HttpHeaders, HttpParams, HttpResponse } from '@angular/common/http';
 
 /** Página lida dos headers `X-*` (ADR-0002): o corpo é o array puro e nenhuma page conhece header. */
 export interface Pagina<T> {
@@ -13,6 +13,13 @@ export interface PedidoDePagina {
   /** 1-based. */
   pagina: number;
   tamanho: number;
+  /** Coluna clicada no título; sem ela vale a ordem da API (o mais recente primeiro). */
+  ordem?: { coluna: string; sentido: 'asc' | 'desc' };
+}
+
+/** `sort` e `order` na query; sem ordem escolhida, nada vai. */
+export function comOrdem(params: HttpParams, ordem: PedidoDePagina['ordem']): HttpParams {
+  return ordem ? params.set('sort', ordem.coluna).set('order', ordem.sentido) : params;
 }
 
 function inteiro(resposta: HttpResponse<unknown>, header: string): number {
