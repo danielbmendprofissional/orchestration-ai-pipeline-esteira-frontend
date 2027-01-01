@@ -118,7 +118,7 @@ describe('[E2b] EntregaPage (Exceções)', () => {
     const fx = TestBed.createComponent(EntregaPage);
     fx.detectChanges();
     expect(fx.nativeElement.querySelector('[data-testid="aguardando-gitlab"]')).not.toBeNull();
-    expect(TestBed.inject(CarregandoService).ocupado()).toBe(true);
+    expect(TestBed.inject(CarregandoService).ocupado()).toBe(false);
     await vi.advanceTimersByTimeAsync(3000);
     expect(entregas.acompanharEspera).toHaveBeenCalledTimes(1);
 

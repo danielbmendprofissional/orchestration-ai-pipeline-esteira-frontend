@@ -24,16 +24,20 @@ const CARTAO: Record<Passo, { cartao: string; stat: string; texto: string; icone
         <div class="ph"><h2><span class="ib"><ng-icon name="lucideUndo2" class="i" aria-hidden="true" /></span>Rollback · {{ fluxo().projeto.nome }}</h2></div>
         <div class="canvas">
           <ol class="map passos" aria-live="polite">
-            @for (p of passos(); track p.nome) {
-              <li class="st {{ p.cartao }}" data-testid="passo-do-rollback">
+            @for (p of passos(); track p.nome; let i = $index) {
+              <li class="st {{ p.cartao }}" data-testid="passo-do-rollback" [style.padding-top.px]="link() ? 40 : null">
                 <span class="badge" aria-hidden="true">@if (p.cartao === 'done') { <ng-icon name="lucideCheck" /> } @else if (p.cartao === 'fail') { <ng-icon name="lucideX" /> }</span>
+                @if (i === 1 && link(); as url) { <a data-testid="cartao-pipeline" class="st-pl" style="position:absolute;left:0;top:0" [href]="url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'Pipeline do rollback de ' + fluxo().projeto.nome + ' (abre em nova aba)'" title="Abrir a pipeline no GitLab"><ng-icon name="lucideExternalLink" aria-hidden="true" /></a> }
                 <span class="t">{{ p.nome }}</span>
                 <span class="ic"><ng-icon [name]="p.iconeDoPasso" aria-hidden="true" /></span>
-                <span class="s"><span class="stat {{ p.stat }}"><ng-icon [name]="p.icone" aria-hidden="true" [class.motion-safe:animate-spin]="p.cartao === 'run'" />{{ p.texto }}</span></span>
+                <span class="s"><span class="stat {{ p.stat }}"><ng-icon [name]="p.icone" aria-hidden="true" [class.motion-safe:animate-spin]="p.cartao === 'run'" />{{ i === 0 && p.cartao === 'run' && espera() ? 'Aguardando a vez' : p.texto }}</span></span>
               </li>
             }
           </ol>
         </div>
+        @if (r.estado === 'pedido') {
+          <p class="txt" data-testid="rollback-espera" role="status" style="margin-top:10px"><ng-icon name="lucideLoader" class="i motion-safe:animate-spin" aria-hidden="true" /> {{ espera() ? 'Aguardando o rollback de ' + espera() + ': o rollback volta na ordem inversa da publicação.' : 'Aguardando o GitLab iniciar a pipeline.' }}</p>
+        }
         <div class="resumo" style="margin-top:12px">
           <div class="linha"><span class="rot">Volta para o Artefato</span><span class="val mono">sha {{ r.shaAlvo.slice(0, 7) }}</span></div>
           <div class="linha"><span class="rot">Pedido por</span><span class="val">{{ r.por }}</span></div>
@@ -49,6 +53,8 @@ const CARTAO: Record<Passo, { cartao: string; stat: string; texto: string; icone
 })
 export class RollbackExecucaoComponent {
   readonly fluxo = input.required<EntregaFluxo>();
+  /** Projeto que ainda está voltando e precisa terminar antes deste. */
+  readonly espera = input<string | null>(null);
   protected readonly link = computed(() => {
     const url = this.fluxo().rollback?.pipelineUrl ?? null;
     return urlSegura(url) ? url : null;

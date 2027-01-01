@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, ViewEncapsulation, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, ViewEncapsulation, computed, inject, signal, effect } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCircleAlert, lucideGitBranch, lucideList, lucideListChecks, lucideMonitor, lucidePlus, lucideSearch, lucideServer, lucideX } from '@ng-icons/lucide';
+import { lucideCircleAlert, lucideGitBranch, lucideList, lucideListChecks, lucideMonitor, lucidePlus, lucideSearch, lucideServer, lucideX, lucideLoader } from '@ng-icons/lucide';
 import { FeatureFlagsService } from '../../../core/config/feature-flags.service';
 import { DesligarDialogoComponent, type PedidoDeDesligar, type ProjetoLigado } from '../../../shared/ui/desligar/desligar-dialogo.component';
 import { AvisoDaMainComponent } from '../../entregas/components/aviso-da-main.component';
@@ -69,7 +69,7 @@ import type { ColunaOrdenavel } from '../fatias.tipos';
     ExcluirGavetaComponent,
     DesligarDialogoComponent,
   ],
-  providers: [provideIcons({ lucideCircleAlert, lucideGitBranch, lucideList, lucideListChecks, lucideMonitor, lucidePlus, lucideSearch, lucideServer, lucideX })],
+  providers: [provideIcons({ lucideLoader, lucideCircleAlert, lucideGitBranch, lucideList, lucideListChecks, lucideMonitor, lucidePlus, lucideSearch, lucideServer, lucideX })],
   template: `
     <div class="crumb"><ng-icon name="lucideList" size="16" aria-hidden="true" />Painel de Fatias</div>
     <div class="topo">
@@ -140,6 +140,13 @@ import type { ColunaOrdenavel } from '../fatias.tipos';
         >{{ a.rotulo }}@if (contagemDaAba(a.id) !== null) {<span class="n">{{ contagemDaAba(a.id) }}</span>}</button>
       }
     </div>
+
+    @if (esperandoMerge(); as codigo) {
+      <div data-testid="aguardando-merge" role="status" class="faixa run">
+        <ng-icon name="lucideLoader" size="16" class="spin shrink-0" aria-hidden="true" />
+        <span><strong>Aguardando o GitLab.</strong> A {{ codigo }} está sendo mesclada e aparece aqui sozinha.</span>
+      </div>
+    }
 
     @if (avisoDeDecisao(); as aviso) {
       <div data-testid="decisao-aviso" role="alert" class="faixa bad">
@@ -476,9 +483,26 @@ export class FatiasPage implements OnInit {
     }
   }
 
-  protected aprovar(): Promise<void> {
-    return this.enviar((f) => this.dominio.aprovar(f));
+  protected async aprovar(): Promise<void> {
+    await this.enviar((f) => this.dominio.aprovar(f));
+    if (this.dominio.mesclando()) this.fecharGaveta();
   }
+
+  /** O código da Fatia aprovada enquanto ela não chega em Prontas; a lista é relida até chegar (no máximo 2 minutos). */
+  protected readonly esperandoMerge = computed(() => {
+    const alvo = this.dominio.mesclando();
+    if (!alvo || this.dominio.aba() !== 'prontas') return null;
+    return this.dominio.itens().some((f) => f.codigo === alvo.codigo && f.aplicacaoId === alvo.aplicacaoId && f.estado === 'pronta-para-entrega') ? null : alvo.codigo;
+  });
+  private readonly efeitoDoMerge = effect((aoLimpar) => {
+    if (!this.esperandoMerge()) return;
+    const consulta = setInterval(() => void this.dominio.carregar(), 3000);
+    const desiste = setTimeout(() => this.dominio.mesclando.set(null), 120_000);
+    aoLimpar(() => {
+      clearInterval(consulta);
+      clearTimeout(desiste);
+    });
+  });
 
   protected reprovar(comentario: string): Promise<void> {
     return this.enviar((f) => this.dominio.reprovar(f, comentario));

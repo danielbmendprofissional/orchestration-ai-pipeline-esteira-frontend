@@ -4,14 +4,13 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AplicacoesApiService } from '../../aplicacoes/aplicacoes-api.service';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideBan, lucideBriefcase, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleX, lucideClock, lucideExternalLink, lucideFilePlus, lucideGitBranch, lucideHistory, lucideLayoutGrid, lucideList, lucideLoader, lucideLock, lucideTag, lucideTriangleAlert, lucideUndo2, lucideX } from '@ng-icons/lucide';
-import { CarregandoService } from '../../../core/carregando/carregando.service';
 import { FeatureFlagsService } from '../../../core/config/feature-flags.service';
 import { EntregaTempoRealDevComponent } from '../components/tempo-real-dev.component';
 import { EstadoPillComponent } from '../components/estado-pill.component';
 import { EtapaPainelComponent } from '../components/etapa-painel.component';
 import { FluxoFaixaComponent } from '../components/fluxo-faixa.component';
 import { RollbackExecucaoComponent } from '../components/rollback-execucao.component';
-import { CODIGO_SEM_VERSAO_ANTERIOR, MOTIVO_DO_CANCELAR_DESATIVADO, MOTIVO_DO_DESVINCULAR_DESATIVADO, MOTIVO_DO_ROLLBACK_DESATIVADO, MOTIVO_DO_VOLTAR_DESATIVADO, TEXTO_DA_ENTREGA_SUPERADA, estadoDaEntregaNaTela, motivoDoBotao, rotuloDaEntrega, rotuloDoFlagEmExecucao, rotuloDaEtapa, rotuloDaVez, rotuloDoTempoReal, falhaTraduzida, nomeDaEtapa, focoDoMapa, urlSegura, etapasVisiveis } from '../entregas.apresentacao';
+import { CODIGO_SEM_VERSAO_ANTERIOR, MOTIVO_DO_CANCELAR_DESATIVADO, MOTIVO_DO_DESVINCULAR_DESATIVADO, MOTIVO_DO_ROLLBACK_DESATIVADO, MOTIVO_DO_VOLTAR_DESATIVADO, TEXTO_DA_ENTREGA_SUPERADA, estadoDaEntregaNaTela, motivoDoBotao, rotuloDaEntrega, rotuloDoFlagEmExecucao, rotuloDaEtapa, rotuloDaVez, rotuloDoTempoReal, falhaTraduzida, nomeDaEtapa, focoDoMapa, urlSegura, etapasVisiveis, estadoDaEtapaNaTela } from '../entregas.apresentacao';
 import { AnalisesService } from '../analises.service';
 import type { EstadoDasAnalises } from '../analises.tipos';
 import { EntregasService } from '../entregas.service';
@@ -195,7 +194,7 @@ const INTERVALO_DA_ESPERA_MS = 3000;
 
         @if (reversao.habilitado()) {
           @for (f of fluxosEmRollback(); track f.id) {
-            <est-rollback-execucao [fluxo]="f" />
+            <est-rollback-execucao [fluxo]="f" [espera]="esperaDoRollback(f)" />
           }
         }
 
@@ -587,20 +586,21 @@ export class EntregaPage implements OnDestroy {
   });
   protected readonly rotuloDaVez = rotuloDaVez;
 
+  /** Quem depende deste Projeto (o front, da API) volta antes; enquanto não termina, este espera. */
+  protected esperaDoRollback(fluxo: EntregaFluxo): string | null {
+    const antes = this.entregas.entrega()?.fluxos.find((o) => o.dependeDe?.includes(fluxo.projeto.id) && !!o.rollback && o.rollback.estado !== 'concluido');
+    return antes?.projeto.nome ?? null;
+  }
+
   // --- espera do GitLab: a API diz; enquanto durar, consulta a cada 3 s além do tempo real ---
-  private readonly carregando = inject(CarregandoService);
+  /** Há cartão "Aguardando o GitLab" na tela, mesmo sem a API ter dito: continua consultando até a pipeline começar. */
+  private readonly etapaEsperando = computed(() => !!this.entregas.entrega()?.fluxos.some((f) =>
+    f.estado !== 'cancelado' && f.estado !== 'superado' && f.etapas.some((e) => estadoDaEtapaNaTela(f, e.etapa) === 'iniciando')));
   protected readonly aguardandoGitLab = computed(() => !!this.entregas.entrega()?.fluxos.some((f) => f.aguardandoGitLab));
   private readonly efeitoDaEspera = effect((aoLimpar) => {
-    if (!this.aguardandoGitLab() && !this.aplicando().length) return;
+    if (!this.aguardandoGitLab() && !this.aplicando().length && !this.etapaEsperando()) return;
     const consulta = setInterval(() => void this.entregas.acompanharEspera(), INTERVALO_DA_ESPERA_MS);
-    // A bolinha global fica do clique até a etapa mudar, não só enquanto há chamada no ar (as consultas daqui são silenciosas).
-    // Com flag em execução ela não aparece: o aviso do topo e a Liberação já mostram, e ela taparia a tela.
-    const comBolinha = !this.aplicando().length;
-    if (comBolinha) untracked(() => this.carregando.comecar());
-    aoLimpar(() => {
-      clearInterval(consulta);
-      if (comBolinha) this.carregando.terminar();
-    });
+    aoLimpar(() => clearInterval(consulta));
   });
 
   // --- "ver a exceção": a gaveta das Exceções, aqui mesmo ---

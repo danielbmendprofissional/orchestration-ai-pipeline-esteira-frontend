@@ -25,7 +25,7 @@ const ETAPA: Record<string, RotuloDeEstado> = {
   'aguardando-aprovacao': { texto: 'Aguardando aprovação', icone: 'lucideClock', tom: 'ambar' },
   concluido: { texto: 'Concluído', icone: 'lucideCircleCheck', tom: 'verde' },
   /** Só de tela: já aprovada, a pipeline ainda não começou. */
-  iniciando: { texto: 'Iniciando', icone: 'lucideLoader', tom: 'azul', gira: true },
+  iniciando: { texto: 'Aguardando o GitLab', icone: 'lucideLoader', tom: 'ambar', gira: true },
   pulada: { texto: 'Pulada', icone: 'lucideSkipForward', tom: 'neutro' },
   falhou: { texto: 'Falhou', icone: 'lucideCircleX', tom: 'vermelho' },
   bloqueada: { texto: 'Bloqueada', icone: 'lucideLock', tom: 'vermelho' },
@@ -75,7 +75,9 @@ export function estadoDaEtapaNaTela(fluxo: FluxoQueInicia, nome: string): string
   if (nome === 'prd' && estado === 'aguardando-aprovacao' && etapa?.confirmadaEm) return 'iniciando';
   const anterior = fluxo.etapas[posicao - 1];
   const parado = !!fluxo.aguardaProjeto || fluxo.estado === 'em-fila';
-  return estado === 'nao-iniciado' && !parado && anterior?.estado === 'concluido' && anterior.decididaEm ? 'iniciando' : estado;
+  // O qa dispara sozinho na abertura; as outras, depois da aprovação ou do Atalho da anterior.
+  const liberada = anterior?.estado === 'pulada' || (anterior?.estado === 'concluido' && (nome === 'qa' || !!anterior.decididaEm));
+  return estado === 'nao-iniciado' && !parado && liberada ? 'iniciando' : estado;
 }
 
 export const rotuloDaEtapa = (estado: string): RotuloDeEstado => ETAPA[estado] ?? DESCONHECIDO(estado);

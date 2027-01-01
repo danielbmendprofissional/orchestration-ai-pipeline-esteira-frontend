@@ -35,7 +35,7 @@ describe('[P2] ReviewsPage', () => {
     };
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([]),
+        provideRouter([{ path: 'fatias', children: [] }]),
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(parametros) } } },
         { provide: FatiasApiService, useValue: api },
         { provide: FeatureFlagsService, useValue: { isEnabled: (c: string) => c === 'P2' } },

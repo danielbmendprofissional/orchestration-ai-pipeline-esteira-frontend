@@ -204,11 +204,15 @@ test.describe('@P2 Review e aprovação da Fatia', () => {
     await page.getByTestId('aprovar-confirmar').click();
     await expect(page.getByTestId('aprovar-confirmar')).toHaveCount(0);
     expect(sim.decisoes).toEqual([{ codigo: 'R2', rota: 'aprovar', corpo: null }]);
+    // Aprovada, a pessoa vai para Prontas para Entrega, com o aviso enquanto o GitLab mescla.
+    await expect(page.getByRole('tab', { name: /Prontas para Entrega/ })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByTestId('aguardando-merge')).toContainText('R2');
+    await semViolacoes(page);
+
+    await page.getByRole('tab', { name: /Em andamento/ }).click();
+    await abrirFatia(page, 'R2');
     await expect(page.getByTestId('decisao-estado')).toHaveText('aprovação pedida');
     await expect(page.getByTestId('acao-aprovar')).toBeDisabled();
-
-    await fecharFatia(page);
-    await abrirFatia(page, 'R2');
     await expect(page.getByTestId('gaveta-acoes')).toBeVisible();
     await expect(page.getByTestId('gaveta-acao')).toHaveCount(1);
     await expect(page.getByTestId('gaveta-acao')).toContainText('Aprovar');

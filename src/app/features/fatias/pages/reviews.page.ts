@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, ViewEncapsulation, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideCircleAlert, lucideGitBranch, lucideGitPullRequest } from '@ng-icons/lucide';
 import { AprovarDialogoComponent } from '../components/aprovar-dialogo.component';
@@ -135,6 +135,7 @@ const MAXIMO_RECENTES = 5;
 })
 export class ReviewsPage implements OnInit {
   protected readonly dominio = inject(FatiasService);
+  private readonly roteador = inject(Router);
   private readonly parametros = inject(ActivatedRoute).snapshot.queryParamMap;
   private readonly aplicacaoDaUrl = this.parametros.get('aplicacao');
   protected readonly destaque = this.parametros.get('fatia') ? { aplicacaoId: this.aplicacaoDaUrl, codigo: this.parametros.get('fatia')! } : null;
@@ -232,8 +233,9 @@ export class ReviewsPage implements OnInit {
     if (!this.enviando()) this.dialogo.set(null);
   }
 
-  protected aprovar(): Promise<void> {
-    return this.enviar((f) => this.dominio.aprovar(f));
+  protected async aprovar(): Promise<void> {
+    await this.enviar((f) => this.dominio.aprovar(f));
+    if (this.dominio.mesclando()) void this.roteador.navigate(['/fatias']);
   }
 
   protected reprovar(comentario: string): Promise<void> {

@@ -47,7 +47,7 @@ const PULAVEIS = ['nao-iniciado', 'executando', 'aguardando-aprovacao', 'bloquea
           <span class="badge" aria-hidden="true">@if (e.cartao === 'done') { <ng-icon name="lucideCheck" /> } @else { <ng-icon name="lucideX" /> }</span>
           @if (aqui() === e.etapa) { <span class="here" data-testid="voce-esta-aqui"><ng-icon name="lucideGitBranch" class="i" aria-hidden="true" />você está aqui</span> }
           <span class="contents"><span class="t">{{ e.nome }}</span></span>
-          <span class="ic"><ng-icon [name]="e.icone" aria-hidden="true" /></span>
+          @if (e.esperando) { <span class="gira-g" data-testid="etapa-esperando" aria-hidden="true"></span> } @else { <span class="ic"><ng-icon [name]="e.icone" aria-hidden="true" /></span> }
           <span class="s">
             <span class="stat {{ e.stat }}"><ng-icon [name]="e.rotulo.icone" aria-hidden="true" [class.motion-safe:animate-spin]="e.rotulo.gira" />{{ e.rotulo.texto }}</span>
             @if (aqui() === e.etapa && e.rotulo.texto === 'Aguardando aprovação' && vez(); as quem) { <span class="who">vez: {{ quem }}</span> }
@@ -215,17 +215,17 @@ export class FluxoFaixaComponent {
     etapasVisiveis([this.fluxo()]).filter((nome) => !this.semAbertura() || nome !== 'abertura').map((nome) => {
       const dados = this.fluxo().etapas.find((x) => x.etapa === nome);
       const estado = estadoDaEtapaNaTela(this.fluxo(), nome);
-      const rotulo = rotuloDaEtapa((this.superado() || this.cancelado()) && ETAPAS_PENDENTES.includes(estado) ? 'cancelada' : estado);
+      const rotulo = rotuloDaEtapa((this.superado() || this.cancelado()) && (estado === 'iniciando' || ETAPAS_PENDENTES.includes(estado)) ? 'cancelada' : estado);
       const base = { etapa: nome, nome: nomeDaEtapa(nome), icone: ICONE_DA_ETAPA[nome], detalhe: detalheDaEtapa(dados), pipeline: urlSegura(dados?.pipelineUrl ?? null) ? dados!.pipelineUrl : null };
       const volta = nome === 'prd' ? this.comRollback() : null;
       if (volta) {
         const texto = volta.estado === 'concluido' ? 'Revertido' : volta.estado === 'falhou' ? 'Rollback falhou' : 'Em rollback';
-        return { ...base, rotulo: { texto, icone: 'lucideUndo2', tom: 'vermelho' as const, gira: false }, cartao: 'fail', stat: 'bad' };
+        return { ...base, rotulo: { texto, icone: 'lucideUndo2', tom: 'vermelho' as const, gira: false }, cartao: 'fail', stat: 'bad', esperando: false };
       }
       const tom = rotulo.tom;
       const cartao = tom === 'verde' ? 'done' : tom === 'vermelho' ? 'fail' : tom !== 'neutro' ? 'run' : rotulo.texto === 'Não iniciado' ? '' : 'void';
       const stat = tom === 'verde' ? 'ok' : tom === 'vermelho' ? 'bad' : tom === 'neutro' ? 'none' : 'run';
-      return { ...base, rotulo, cartao, stat };
+      return { ...base, rotulo, cartao, stat, esperando: rotulo.texto === 'Aguardando o GitLab' };
     }),
   );
 }

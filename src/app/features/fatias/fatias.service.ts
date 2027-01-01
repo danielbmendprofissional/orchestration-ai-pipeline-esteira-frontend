@@ -440,6 +440,9 @@ export class FatiasService {
   /** Sem `Features:E7b` a UI não oferece as abas Aguardando liberação e Liberadas e o serviço não as pede. */
   readonly abasNovasLigadas = computed(() => this.flags.isEnabled(FLAG_AGUARDANDO));
 
+  /** Fatia recém-aprovada que ainda não apareceu em Prontas para Entrega. */
+  readonly mesclando = signal<{ aplicacaoId: string; codigo: string } | null>(null);
+
   selecionarAba(aba: Aba): Promise<void> {
     if (ABAS_DA_E7B.includes(aba) && !this.abasNovasLigadas()) return Promise.resolve();
     if (aba === 'limpeza' && !this.limpezaLigada()) return Promise.resolve();
@@ -622,6 +625,12 @@ export class FatiasService {
     try {
       const { acoes } = await pedir();
       this.marcar(fatia, acao === 'abrirReview' ? { review: { estado: 'pedido', link: null } } : { decisao: DECISAO_PEDIDA[acao] });
+      if (acao === 'aprovar') {
+        // Aprovada, a pessoa segue para onde a Fatia vai aparecer; o merge do bot ainda leva alguns segundos.
+        this.mesclando.set({ aplicacaoId: fatia.aplicacaoId, codigo: fatia.codigo });
+        this.aba$.set('prontas');
+        this.pagina$.set(1);
+      }
       // a releitura não segura a tela: a resposta da ação já basta para mostrar o estado novo
       void this.carregar();
       return { ok: true, acoes };
