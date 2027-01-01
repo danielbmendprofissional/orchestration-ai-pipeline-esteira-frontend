@@ -122,7 +122,7 @@ function cenariosE7c(): Entrega[] {
   const semFlag = lib('liberada', null, true);
   const concluidas = [etapa('abertura', 'concluido'), etapa('qa', 'concluido'), etapa('hml', 'concluido'), etapa('prd', 'concluido', { pipelineUrl: `${GITLAB}/2900` })];
   const fatias = (...f: [string, boolean, Lib][]) => f.map(([codigo, comFlag, liberacao]) => ({ codigo, comFlag, flagLigadoNoQaAteOProximoDeploy: false, liberacao }));
-  const TUDO = { podeLiberar: true, podeDesligar: true, podeReaplicar: true };
+  const TUDO = { podeLiberar: true, podeReexecutarLiberacao: true, podeDesligar: true, podeReaplicar: true };
   /** Dois Fluxos: api em produção e frontend (opcionalmente) ainda fora dela. */
   const cenario = (n: number, estado: string, permissoes: Partial<PermissoesDoFluxo>, api: [string, boolean, Lib][], opcoes: { web?: [string, boolean, Lib][]; webEmProducao?: boolean; flags?: { fatia: string; ligado: boolean; estado: string; divergente: boolean }[]; vez?: string | null } = {}): Entrega => {
     const web = opcoes.web ?? [];

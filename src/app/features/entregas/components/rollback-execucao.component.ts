@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCheck, lucideCircleCheck, lucideCircleDashed, lucideCircleX, lucideClock, lucideExternalLink, lucideLoaderCircle, lucideRocket, lucideSend, lucideUndo2, lucideX } from '@ng-icons/lucide';
+import { lucideCheck, lucideCircleCheck, lucideCircleDashed, lucideCircleX, lucideClock, lucideExternalLink, lucideLoader, lucideRocket, lucideSend, lucideUndo2, lucideX } from '@ng-icons/lucide';
 import { urlSegura } from '../entregas.apresentacao';
 import type { EntregaFluxo } from '../entregas.tipos';
 
 type Passo = 'feito' | 'atual' | 'falhou' | 'depois';
 const CARTAO: Record<Passo, { cartao: string; stat: string; texto: string; icone: string }> = {
   feito: { cartao: 'done', stat: 'ok', texto: 'Concluído', icone: 'lucideCircleCheck' },
-  atual: { cartao: 'run', stat: 'run', texto: 'Em andamento', icone: 'lucideLoaderCircle' },
+  atual: { cartao: 'run', stat: 'run', texto: 'Em andamento', icone: 'lucideLoader' },
   falhou: { cartao: 'fail', stat: 'bad', texto: 'Falhou', icone: 'lucideCircleX' },
   depois: { cartao: '', stat: 'none', texto: 'Não iniciado', icone: 'lucideCircleDashed' },
 };
@@ -17,7 +17,7 @@ const CARTAO: Record<Passo, { cartao: string; stat: string; texto: string; icone
   selector: 'est-rollback-execucao',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgIcon],
-  providers: [provideIcons({ lucideCheck, lucideCircleCheck, lucideCircleDashed, lucideCircleX, lucideClock, lucideExternalLink, lucideLoaderCircle, lucideRocket, lucideSend, lucideUndo2, lucideX })],
+  providers: [provideIcons({ lucideCheck, lucideCircleCheck, lucideCircleDashed, lucideCircleX, lucideClock, lucideExternalLink, lucideLoader, lucideRocket, lucideSend, lucideUndo2, lucideX })],
   template: `
     @if (fluxo().rollback; as r) {
       <section class="panel" data-testid="rollback-execucao" [attr.aria-label]="'Rollback de ' + fluxo().projeto.nome">

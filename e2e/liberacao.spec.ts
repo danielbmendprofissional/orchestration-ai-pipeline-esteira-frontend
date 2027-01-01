@@ -8,8 +8,8 @@ const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const ID = '019a0000-0000-7000-8000-0000000000f2';
 const AGORA = '2026-12-18T10:00:00Z';
 const PERM_BASE = { podeAprovar: false, podeReprovar: false, podeConfirmarProducao: false, podeUsarAtalho: false, seraAutoaprovacao: false, podeSubstituir: false, podeReexecutar: false };
-const COM_PERM: Esquemas['PermissoesDoFluxoDto'] = { ...PERM_BASE, podeLiberar: true, podeDesligar: true, podeReaplicar: true };
-const SEM_PERM: Esquemas['PermissoesDoFluxoDto'] = { ...PERM_BASE, podeLiberar: false, podeDesligar: false, podeReaplicar: false };
+const COM_PERM: Esquemas['PermissoesDoFluxoDto'] = { ...PERM_BASE, podeLiberar: true, podeReexecutarLiberacao: true, podeDesligar: true, podeReaplicar: true };
+const SEM_PERM: Esquemas['PermissoesDoFluxoDto'] = { ...PERM_BASE, podeLiberar: false, podeReexecutarLiberacao: false, podeDesligar: false, podeReaplicar: false };
 
 type Lib = Esquemas['LiberacaoDaFatiaDto'];
 const lib = (estado: string, decididaPor: string | null = null, semFlag = false): Lib => ({ estado, semFlag, decididaPor, autoaprovacao: false });

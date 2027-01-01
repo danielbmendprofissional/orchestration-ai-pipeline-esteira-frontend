@@ -21,9 +21,11 @@ export const nomeDaEtapa = (etapa: string): string => NOMES[etapa] ?? etapa;
 
 const ETAPA: Record<string, RotuloDeEstado> = {
   'nao-iniciado': { texto: 'Não iniciado', icone: 'lucideCircleDashed', tom: 'neutro' },
-  executando: { texto: 'Executando', icone: 'lucideLoaderCircle', tom: 'azul', gira: true },
+  executando: { texto: 'Executando', icone: 'lucideLoader', tom: 'azul', gira: true },
   'aguardando-aprovacao': { texto: 'Aguardando aprovação', icone: 'lucideClock', tom: 'ambar' },
   concluido: { texto: 'Concluído', icone: 'lucideCircleCheck', tom: 'verde' },
+  /** Só de tela: já aprovada, a pipeline ainda não começou. */
+  iniciando: { texto: 'Iniciando', icone: 'lucideLoader', tom: 'azul', gira: true },
   pulada: { texto: 'Pulada', icone: 'lucideSkipForward', tom: 'neutro' },
   falhou: { texto: 'Falhou', icone: 'lucideCircleX', tom: 'vermelho' },
   bloqueada: { texto: 'Bloqueada', icone: 'lucideLock', tom: 'vermelho' },
@@ -39,7 +41,7 @@ const ENTREGA: Record<string, RotuloDeEstado> = {
   cancelada: { texto: 'Cancelada', icone: 'lucideBan', tom: 'neutro' },
   'bloqueada-ou-falha': { texto: 'Bloqueada ou com falha', icone: 'lucideCircleX', tom: 'vermelho' },
   'aguardando-aprovacao': { texto: 'Aguardando aprovação', icone: 'lucideClock', tom: 'ambar' },
-  'em-andamento': { texto: 'Em andamento', icone: 'lucideLoaderCircle', tom: 'azul', gira: true },
+  'em-andamento': { texto: 'Em andamento', icone: 'lucideLoader', tom: 'azul', gira: true },
   superada: { texto: 'Superada', icone: 'lucideSkipForward', tom: 'neutro' },
   /** E7c: publicada em produção, a Liberação espera o Aprovador de negócio. */
   'publicada-aguardando-liberacao': { texto: 'Aguardando Liberação', icone: 'lucideClock', tom: 'ambar' },
@@ -55,6 +57,26 @@ export const TEXTO_DA_ENTREGA_SUPERADA = 'Entrega superada: um Artefato mais nov
 /** Etapas que um Fluxo Superado ainda não concluiu: aparecem como canceladas. */
 export const ETAPAS_PENDENTES = ['nao-iniciado', 'executando', 'aguardando-aprovacao', 'bloqueada'];
 const DESCONHECIDO = (texto: string): RotuloDeEstado => ({ texto, icone: 'lucideCircleHelp', tom: 'neutro' });
+
+interface FluxoQueInicia {
+  estado?: string;
+  aguardaProjeto?: string | null;
+  etapas: readonly { etapa: string; estado: string; confirmadaEm?: string | null; decididaEm?: string | null }[];
+}
+
+/**
+ * Estado da Etapa como a tela mostra: entre a aprovação (ou a confirmação da produção) e o começo da pipeline, o dado
+ * da API ainda é o de antes, e a tela diz "iniciando" para não parecer que falta aprovar.
+ */
+export function estadoDaEtapaNaTela(fluxo: FluxoQueInicia, nome: string): string {
+  const posicao = fluxo.etapas.findIndex((e) => e.etapa === nome);
+  const etapa = fluxo.etapas[posicao];
+  const estado = etapa?.estado ?? 'nao-iniciado';
+  if (nome === 'prd' && estado === 'aguardando-aprovacao' && etapa?.confirmadaEm) return 'iniciando';
+  const anterior = fluxo.etapas[posicao - 1];
+  const parado = !!fluxo.aguardaProjeto || fluxo.estado === 'em-fila';
+  return estado === 'nao-iniciado' && !parado && anterior?.estado === 'concluido' && anterior.decididaEm ? 'iniciando' : estado;
+}
 
 export const rotuloDaEtapa = (estado: string): RotuloDeEstado => ETAPA[estado] ?? DESCONHECIDO(estado);
 export const rotuloDaEntrega = (estado: string): RotuloDeEstado => ENTREGA[estado] ?? DESCONHECIDO(estado);
@@ -166,7 +188,7 @@ export function ambienteDaFila(etapas: readonly { etapa: string; estado: string 
 export const MOTIVO_DO_REEXECUTAR_DESATIVADO = 'Requer o papel Publicador (ou MOR) na Aplicação.';
 
 const DEPLOY: Record<string, RotuloDeEstado> = {
-  executando: { texto: 'Executando', icone: 'lucideLoaderCircle', tom: 'azul', gira: true },
+  executando: { texto: 'Executando', icone: 'lucideLoader', tom: 'azul', gira: true },
   concluido: { texto: 'Concluído', icone: 'lucideCircleCheck', tom: 'verde' },
   falhou: { texto: 'Falhou', icone: 'lucideCircleX', tom: 'vermelho' },
   cancelado: { texto: 'Cancelado', icone: 'lucideBan', tom: 'neutro' },
@@ -236,7 +258,7 @@ export function estadoDoFlagPorAmbiente(fluxo: FluxoComFlags, fatia: { codigo: s
   const flag = fluxo.flagsDeProducao?.find((f) => f.fatia === fatia.codigo);
   let prd: RotuloDeEstado = DESLIGADO;
   if (flag) {
-    if (flag.estado === 'aplicando') prd = { texto: 'Aplicando', icone: 'lucideLoaderCircle', tom: 'azul', gira: true };
+    if (flag.estado === 'aplicando') prd = { texto: 'Aplicando', icone: 'lucideLoader', tom: 'azul', gira: true };
     else if (flag.estado === 'falhou') prd = { texto: 'Falhou', icone: 'lucideCircleX', tom: 'vermelho' };
     else if (flag.ligado) prd = LIGADO;
     if (flag.divergente) prd = { texto: `${prd.texto}, divergente`, icone: 'lucideTriangleAlert', tom: 'ambar' };

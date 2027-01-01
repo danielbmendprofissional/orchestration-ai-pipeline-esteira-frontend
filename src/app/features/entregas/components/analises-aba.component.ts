@@ -3,8 +3,8 @@ import { BrnDialogState } from '@spartan-ng/brain/dialog';
 import { HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideBot, lucideBox, lucideBug, lucideCode, lucideFlaskConical, lucideKeyRound, lucideServer, lucideShield, lucideShieldCheck, lucideTriangleAlert, lucideEye, lucideX } from '@ng-icons/lucide';
-import { SEVERIDADES, classeDaSeveridade, custoEmDolar, fonteDaAnalise, resumoDaContagem, rotuloDaSeveridade, rotuloDoVeredito } from '../analises.apresentacao';
-import type { Achado, AnaliseDaEtapa, EstadoDasAnalises, PedidoDoAchado, SeveridadeDoAchado } from '../analises.tipos';
+import { FILTROS_DE_SEVERIDADE, classeDaSeveridade, custoEmDolar, fonteDaAnalise, resumoDaContagem, rotuloDaSeveridade, rotuloDoVeredito } from '../analises.apresentacao';
+import type { Achado, AnaliseDaEtapa, EstadoDasAnalises, PedidoDoAchado, FiltroDeSeveridade } from '../analises.tipos';
 import { CLASSES_DO_TOM } from '../entregas.apresentacao';
 import { PaginacaoComponent } from '../../../shared/ui/paginacao/paginacao.component';
 
@@ -135,13 +135,13 @@ export class AnalisesAbaComponent {
   /** Abre a Exceção por cima da tela em que se está. */
   readonly verExcecao = output<string>();
   readonly fecharAchados = output<void>();
-  readonly filtrar = output<SeveridadeDoAchado | undefined>();
+  readonly filtrar = output<FiltroDeSeveridade | undefined>();
   readonly irParaPagina = output<number>();
   readonly mudarTamanho = output<number>();
   readonly tentarDeNovo = output<void>();
   readonly tentarAchadosDeNovo = output<void>();
 
-  protected readonly severidades = SEVERIDADES;
+  protected readonly severidades = FILTROS_DE_SEVERIDADE;
   protected readonly botao = BOTAO;
   protected readonly cor = classeDaSeveridade;
   protected readonly rotulo = rotuloDaSeveridade;

@@ -22,7 +22,7 @@ import {
   lucideHistory,
   lucideLayers,
   lucideListChecks,
-  lucideLoaderCircle,
+  lucideLoader,
   lucideX,
 } from '@ng-icons/lucide';
 import { BrnDialogState } from '@spartan-ng/brain/dialog';
@@ -50,7 +50,7 @@ const ESTADO_DE_ISSUE_OU_MR: Record<string, string> = { opened: 'aberta', closed
   providers: [
     provideIcons({
       lucideCircleCheck, lucideCircleDashed, lucideCircleDot, lucideCircleHelp, lucideCircleSlash, lucideCircleX, lucideClock, lucideExternalLink, lucideFileText,
-      lucideLayoutGrid, lucideMonitor, lucidePackage, lucideServer, lucideTriangleAlert, lucideGitBranch, lucideGitPullRequest, lucideHistory, lucideLayers, lucideListChecks, lucideLoaderCircle, lucideX,
+      lucideLayoutGrid, lucideMonitor, lucidePackage, lucideServer, lucideTriangleAlert, lucideGitBranch, lucideGitPullRequest, lucideHistory, lucideLayers, lucideListChecks, lucideLoader, lucideX,
     }),
   ],
   template: `
@@ -247,7 +247,7 @@ const ESTADO_DE_ISSUE_OU_MR: Record<string, string> = { opened: 'aberta', closed
                 @for (t of g.tasks; track t.codigo) {
                   <li data-testid="gaveta-task">
                     <span class="stat" [class]="t.feita ? 'ok' : t.emAndamento ? 'run' : 'none'">
-                      <ng-icon [name]="t.feita ? 'lucideCircleCheck' : t.emAndamento ? 'lucideLoaderCircle' : 'lucideCircleDashed'" size="16" aria-hidden="true" />
+                      <ng-icon [name]="t.feita ? 'lucideCircleCheck' : t.emAndamento ? 'lucideLoader' : 'lucideCircleDashed'" size="16" aria-hidden="true" />
                       {{ t.feita ? 'feita' : t.emAndamento ? 'em andamento' : 'pendente' }}
                     </span>
                     <span class="mono">{{ t.codigo }}</span>

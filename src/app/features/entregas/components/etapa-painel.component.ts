@@ -1,11 +1,11 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideBan, lucideBug, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideExternalLink, lucideFlag, lucideLoaderCircle, lucideRocket, lucideRotateCcw, lucideShieldCheck, lucideTriangleAlert, lucideUserCheck, lucideX, lucideBot, lucideBox, lucideFastForward, lucideFilePlus, lucideFlaskConical, lucideLayers, lucideList, lucideMonitor, lucideBookOpen } from '@ng-icons/lucide';
+import { lucideBan, lucideBug, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideExternalLink, lucideFlag, lucideLoader, lucideRocket, lucideRotateCcw, lucideShieldCheck, lucideTriangleAlert, lucideUserCheck, lucideX, lucideBot, lucideBox, lucideFastForward, lucideFilePlus, lucideFlaskConical, lucideLayers, lucideList, lucideMonitor, lucideBookOpen } from '@ng-icons/lucide';
 import { HlmTabsImports } from '@spartan-ng/helm/tabs';
 import { CARTOES_DE_SEVERIDADE, legendaDoCartao, cobertosPorSeveridade, textoDoGate, classeDaSeveridade, rotuloDaSeveridade } from '../analises.apresentacao';
-import type { EstadoDasAnalises, PedidoDoAchado, SeveridadeDoAchado } from '../analises.tipos';
-import { ICONE_DA_ETAPA, MOTIVO_DO_REEXECUTAR_DESATIVADO, MOTIVO_MINIMO_DA_APROVACAO, falhaTraduzida, motivoDoBotaoDesativado, estadoDoFlagPorAmbiente, nomeDaEtapa, rotuloDaEtapa, rotuloDoDeploy, urlSegura, type TomDoEstado } from '../entregas.apresentacao';
+import type { EstadoDasAnalises, PedidoDoAchado, FiltroDeSeveridade } from '../analises.tipos';
+import { ICONE_DA_ETAPA, MOTIVO_DO_REEXECUTAR_DESATIVADO, MOTIVO_MINIMO_DA_APROVACAO, falhaTraduzida, motivoDoBotaoDesativado, estadoDoFlagPorAmbiente, estadoDaEtapaNaTela, nomeDaEtapa, rotuloDaEtapa, rotuloDoDeploy, urlSegura, type TomDoEstado } from '../entregas.apresentacao';
 import type { Entrega, EntregaEtapa, EntregaFluxo } from '../entregas.tipos';
 import { AnalisesAbaComponent } from './analises-aba.component';
 import { EstadoPillComponent } from './estado-pill.component';
@@ -24,7 +24,7 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
   selector: 'est-etapa-painel',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DatePipe, NgIcon, HlmTabsImports, EstadoPillComponent, AnalisesAbaComponent, PaginacaoComponent],
-  providers: [provideIcons({ lucideBug, lucideTriangleAlert, lucideBan, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideExternalLink, lucideFlag, lucideLoaderCircle, lucideRocket, lucideRotateCcw, lucideShieldCheck, lucideUserCheck, lucideX, lucideBot, lucideBox, lucideFastForward, lucideFilePlus, lucideFlaskConical, lucideLayers, lucideList, lucideMonitor, lucideBookOpen })],
+  providers: [provideIcons({ lucideBug, lucideTriangleAlert, lucideBan, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideExternalLink, lucideFlag, lucideLoader, lucideRocket, lucideRotateCcw, lucideShieldCheck, lucideUserCheck, lucideX, lucideBot, lucideBox, lucideFastForward, lucideFilePlus, lucideFlaskConical, lucideLayers, lucideList, lucideMonitor, lucideBookOpen })],
   template: `
     <section class="panel" id="detalhe" [attr.aria-label]="'Etapa ' + nome()" data-testid="etapa-painel">
       <div class="ph">
@@ -269,7 +269,7 @@ export class EtapaPainelComponent {
   readonly abrirAchados = output<string>();
   readonly verExcecao = output<string>();
   readonly fecharAchados = output<void>();
-  readonly filtrar = output<SeveridadeDoAchado | undefined>();
+  readonly filtrar = output<FiltroDeSeveridade | undefined>();
   readonly irParaPagina = output<number>();
   readonly mudarTamanhoDosAchados = output<number>();
   readonly tentarDeNovo = output<void>();
@@ -339,7 +339,7 @@ export class EtapaPainelComponent {
   protected tomStat = (tom: TomDoEstado): string => ({ neutro: 'none', azul: 'run', ambar: 'run', verde: 'ok', vermelho: 'bad' })[tom];
   protected readonly textoDoGate = textoDoGate;
   protected readonly nome = computed(() => nomeDaEtapa(this.etapa().etapa));
-  protected readonly rotulo = computed(() => rotuloDaEtapa(this.etapa().estado));
+  protected readonly rotulo = computed(() => rotuloDaEtapa(estadoDaEtapaNaTela(this.fluxo(), this.etapa().etapa)));
   protected readonly documentacao = computed(() => (urlSegura(this.etapa().linkDaDocumentacao ?? null) ? this.etapa().linkDaDocumentacao : null));
   protected readonly aplicacaoNoAr = computed(() => (urlSegura(this.etapa().linkDaAplicacao ?? null) ? this.etapa().linkDaAplicacao : null));
   protected readonly link = computed(() => (urlSegura(this.etapa().pipelineUrl) ? this.etapa().pipelineUrl : null));

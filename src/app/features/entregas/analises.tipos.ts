@@ -12,6 +12,8 @@ export type Liberado = Esquemas['LiberadoDto'];
 
 /** Severidades que o filtro de Achados aceita (`info` não é Achado listável na Política). */
 export type SeveridadeDoAchado = 'critica' | 'alta' | 'media' | 'baixa';
+/** O filtro dos Achados também separa os informativos, que não contam para a Política. */
+export type FiltroDeSeveridade = SeveridadeDoAchado | 'info';
 
 /** Estado das Análises que o painel da Etapa desenha (montado pela page a partir do `AnalisesService`). */
 export interface EstadoDasAnalises {
@@ -23,7 +25,7 @@ export interface EstadoDasAnalises {
   erro: boolean;
   vazio: boolean;
   analiseAberta: string | null;
-  severidade: SeveridadeDoAchado | undefined;
+  severidade: FiltroDeSeveridade | undefined;
   achados: Pagina<Achado> | null;
   achadosCarregando: boolean;
   achadosErro: boolean;

@@ -9,7 +9,9 @@ export const SEVERIDADES: readonly { id: SeveridadeDoAchado; rotulo: string; plu
   { id: 'baixa', rotulo: 'Baixa', plural: 'baixas', classe: 'text-sev-baixa' },
 ];
 
-export const rotuloDaSeveridade = (s: string): string => SEVERIDADES.find((x) => x.id === s)?.rotulo ?? s;
+export const FILTROS_DE_SEVERIDADE = [...SEVERIDADES, { id: 'info' as const, rotulo: 'Info' }];
+
+export const rotuloDaSeveridade = (s: string): string => FILTROS_DE_SEVERIDADE.find((x) => x.id === s)?.rotulo ?? s;
 export const classeDaSeveridade = (s: string): string => SEVERIDADES.find((x) => x.id === s)?.classe ?? 'text-fg-2';
 
 const VEREDITOS: Record<string, { texto: string; tom: TomDoEstado }> = {
@@ -27,6 +29,8 @@ export function resumoDaContagem(c: Contagem): string {
     const n = Number(c[s.id] ?? 0);
     return n > 0 ? [`${n} ${n === 1 ? s.rotulo.toLowerCase() : s.plural}`] : [];
   });
+  const info = Number((c as Record<string, number | string | undefined>)['info'] ?? 0);
+  if (info > 0) partes.push(`${info} ${info === 1 ? 'informativo' : 'informativos'}`);
   return partes.length ? partes.join(' · ') : 'sem Achados';
 }
 

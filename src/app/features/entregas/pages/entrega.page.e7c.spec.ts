@@ -18,7 +18,7 @@ import { EntregaPage } from './entrega.page';
 
 const etapa = (nome: string, estado: string): EntregaEtapa => ({ etapa: nome, estado, codigoFalha: null, pulada: null, pipelineUrl: null, atualizadaEm: '2026-12-18T10:00:00Z' });
 const PRD_OK = [etapa('abertura', 'concluido'), etapa('qa', 'concluido'), etapa('hml', 'concluido'), etapa('prd', 'concluido')];
-const PERM = { podeAprovar: false, podeReprovar: false, podeConfirmarProducao: false, podeUsarAtalho: false, seraAutoaprovacao: false, podeSubstituir: false, podeReexecutar: false, podeLiberar: true, podeDesligar: true, podeReaplicar: true };
+const PERM = { podeAprovar: false, podeReprovar: false, podeConfirmarProducao: false, podeUsarAtalho: false, seraAutoaprovacao: false, podeSubstituir: false, podeReexecutar: false, podeLiberar: true, podeReexecutarLiberacao: true, podeDesligar: true, podeReaplicar: true };
 const aguardando = { estado: 'aguardando', semFlag: false, decididaPor: null, autoaprovacao: false };
 const fluxo = (over: Partial<EntregaFluxo> = {}): EntregaFluxo => ({
   id: 'f1', projeto: { id: 'p1', nome: 'valuto-api' }, tipoMudanca: 'feature', sha: 'abc1234', estado: 'em-andamento', permissoes: PERM, etapas: PRD_OK,

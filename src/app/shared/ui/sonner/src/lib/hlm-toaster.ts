@@ -14,7 +14,7 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideCircleCheck,
   lucideInfo,
-  lucideLoader2,
+  lucideLoader,
   lucideOctagonX,
   lucideTriangleAlert,
 } from '@ng-icons/lucide';
@@ -33,7 +33,7 @@ import type { ClassValue } from 'clsx';
       lucideInfo,
       lucideTriangleAlert,
       lucideOctagonX,
-      lucideLoader2,
+      lucideLoader,
     }),
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,7 +55,7 @@ import type { ClassValue } from 'clsx';
     >
       <ng-template #loadingIcon>
         <ng-icon
-          name="lucideLoader2"
+          name="lucideLoader"
           class="overflow-visible! text-base [&>svg]:motion-safe:animate-spin"
         />
       </ng-template>

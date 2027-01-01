@@ -118,7 +118,7 @@ describe('[E2] AnalisesAbaComponent', () => {
     const filtros: unknown[] = [];
     fx.componentInstance.filtrar.subscribe((s) => filtros.push(s));
     const botoes = todos('[data-testid="filtro-severidade"] button');
-    expect(botoes.map((b) => b.textContent!.trim())).toEqual(['Todas', 'Crítica', 'Alta', 'Média', 'Baixa']);
+    expect(botoes.map((b) => b.textContent!.trim())).toEqual(['Todas', 'Crítica', 'Alta', 'Média', 'Baixa', 'Info']);
     botoes[2].click();
     botoes[0].click();
     expect(filtros).toEqual(['alta', undefined]);
@@ -127,7 +127,7 @@ describe('[E2] AnalisesAbaComponent', () => {
   it('o filtro ativo fica marcado com aria-pressed', () => {
     montar({ analiseAberta: 'a1', severidade: 'alta', achados: pagina([achado()]) });
     const botoes = todos('[data-testid="filtro-severidade"] button');
-    expect(botoes.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'true', 'false', 'false']);
+    expect(botoes.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'true', 'false', 'false', 'false']);
   });
 
   it('paginação: "Página 2 de 3", os botões emitem a página vizinha e a última desabilita "Próxima"', () => {

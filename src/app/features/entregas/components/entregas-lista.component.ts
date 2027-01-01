@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideBan, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideClock, lucideLoaderCircle, lucideLayers, lucideLock, lucideUndo2, lucideSkipForward } from '@ng-icons/lucide';
+import { lucideBan, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideClock, lucideLoader, lucideLayers, lucideLock, lucideUndo2, lucideSkipForward } from '@ng-icons/lucide';
 import { rotuloDaEntrega, rotuloDaVez, type TomDoEstado, focoDoMapa, nomeDaEtapa } from '../entregas.apresentacao';
 import { haQuanto, passosDoFluxo } from '../lista-entregas.apresentacao';
 import type { EntregaNaLista, GrupoDeEntrega } from '../lista-entregas.tipos';
@@ -28,7 +28,7 @@ function etapaAtualDe(e: EntregaNaLista): string | null {
   selector: 'est-entregas-lista',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgIcon, RouterLink],
-  providers: [provideIcons({ lucideBan, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideClock, lucideLoaderCircle, lucideLayers, lucideLock, lucideUndo2, lucideSkipForward })],
+  providers: [provideIcons({ lucideBan, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideCircleX, lucideClock, lucideLoader, lucideLayers, lucideLock, lucideUndo2, lucideSkipForward })],
   template: `
     <div class="lista">
       @if (carregando()) {

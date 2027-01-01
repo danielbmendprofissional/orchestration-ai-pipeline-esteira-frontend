@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
-  lucideArrowRight, lucideBriefcase, lucideCircleCheck, lucideCircleHelp, lucideCircleX, lucideClock, lucideLayers, lucideLoaderCircle, lucideLock, lucideMinus,
+  lucideArrowRight, lucideBriefcase, lucideCircleCheck, lucideCircleHelp, lucideCircleX, lucideClock, lucideLayers, lucideLoader, lucideLock, lucideMinus,
   lucidePower, lucideRocket, lucideRotateCcw, lucideToggleLeft, lucideToggleRight, lucideTrash2, lucideTriangleAlert,
 } from '@ng-icons/lucide';
 import { HlmTabsImports } from '@spartan-ng/helm/tabs';
@@ -9,7 +9,7 @@ import type { TomDoEstado } from '../entregas.apresentacao';
 import {
   MOTIVO_DA_FATIA_EM_DOIS_FLUXOS, MOTIVO_DE_DESLIGAR_DESATIVADO, MOTIVO_DE_REAPLICAR_DESATIVADO, MOTIVO_DE_REEXECUTAR_DESATIVADO,
   MOTIVO_DO_LIBERAR_DESATIVADO, fatiasDaLiberacao, motivoDeNaoExcluir, podeLiberar, podemFicarParaDepois, rotuloDaLiberacao,
-  type FatiaDaLiberacao, type ParteDaFatia,
+  type FatiaDaLiberacao, type ParteDaFatia, enderecosDaProducao
 } from '../liberacao-secao.apresentacao';
 import type { Entrega } from '../entregas.tipos';
 import type { VisaoDasNotas } from '../notas.tipos';
@@ -34,7 +34,7 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
   imports: [NgIcon, HlmTabsImports, NotasDeEntregaComponent, PaginacaoComponent],
   providers: [
     provideIcons({
-      lucideArrowRight, lucideBriefcase, lucideCircleCheck, lucideCircleHelp, lucideCircleX, lucideClock, lucideLayers, lucideLoaderCircle, lucideLock, lucideMinus,
+      lucideArrowRight, lucideBriefcase, lucideCircleCheck, lucideCircleHelp, lucideCircleX, lucideClock, lucideLayers, lucideLoader, lucideLock, lucideMinus,
       lucidePower, lucideRocket, lucideRotateCcw, lucideToggleLeft, lucideToggleRight, lucideTrash2, lucideTriangleAlert,
     }),
   ],
@@ -42,6 +42,9 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
     <section class="panel" aria-labelledby="titulo-liberacao" data-testid="liberacao-secao">
       <div class="ph">
         <h2 id="titulo-liberacao"><span class="ib"><ng-icon name="lucideBriefcase" class="i" aria-hidden="true" /></span>Liberação</h2>
+        @for (e of enderecos(); track e.url) {
+          <a data-testid="liberacao-abrir-aplicacao" class="btn g sm" [href]="e.url" target="_blank" rel="noopener noreferrer">Abrir a aplicação{{ enderecos().length > 1 ? ' (' + e.projeto + ')' : '' }} ↗<span class="sr-only"> (abre em outra aba)</span></a>
+        }
         @if (concluida()) {
           <span data-testid="liberacao-concluida" class="pill ok"><ng-icon name="lucideCircleCheck" class="i" aria-hidden="true" />Concluída</span>
         }
@@ -110,6 +113,9 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
                   </li>
                 }
               </ul>
+              @for (p of f.pipelines; track p.url) {
+                <a data-testid="liberacao-pipeline" class="lnk" [href]="p.url" target="_blank" rel="noopener noreferrer">Pipeline de {{ p.projeto }} ↗<span class="sr-only"> (abre em outra aba)</span></a>
+              }
               @if (f.flagComProblema) {
                 <p data-testid="aviso-divergencia" class="aviso-etapa" style="margin:0"><ng-icon name="lucideTriangleAlert" class="i" aria-hidden="true" /><span>O flag de produção desta Fatia diverge do que a Esteira registrou, ou a última aplicação falhou. Reaplicar só repete a aplicação; não corrige mais nada.</span></p>
               }
@@ -120,8 +126,8 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
               @if (f.liberacao || f.flagComProblema) {
                 <div class="acoes-l">
                   @if (f.liberacao?.estado === 'falha-ao-liberar') {
-                    <button type="button" data-testid="reexecutar-fatia" class="btn g sm" [disabled]="enviando() || !f.podeLiberar" [attr.title]="f.podeLiberar ? null : motivoReexecutar" [attr.aria-describedby]="f.podeLiberar ? null : 'motivo-reexecutar-' + f.codigo" (click)="pedir('reexecutar', f.codigo)"><ng-icon name="lucideRotateCcw" class="i" aria-hidden="true" />Reexecutar</button>
-                    @if (!f.podeLiberar) { <span [id]="'motivo-reexecutar-' + f.codigo" class="sr-only">{{ motivoReexecutar }}</span> }
+                    <button type="button" data-testid="reexecutar-fatia" class="btn g sm" [disabled]="enviando() || !f.podeReexecutar" [attr.title]="f.podeReexecutar ? null : motivoReexecutar" [attr.aria-describedby]="f.podeReexecutar ? null : 'motivo-reexecutar-' + f.codigo" (click)="pedir('reexecutar', f.codigo)"><ng-icon name="lucideRotateCcw" class="i" aria-hidden="true" />Reexecutar</button>
+                    @if (!f.podeReexecutar) { <span [id]="'motivo-reexecutar-' + f.codigo" class="sr-only">{{ motivoReexecutar }}</span> }
                   }
                   @if (f.flagComProblema) {
                     <button type="button" data-testid="reaplicar-fatia" class="btn g sm" [disabled]="enviando() || !f.podeReaplicar" [attr.title]="f.podeReaplicar ? null : motivoReaplicar" [attr.aria-describedby]="f.podeReaplicar ? null : 'motivo-reaplicar-' + f.codigo" (click)="pedir('reaplicar', f.codigo)"><ng-icon name="lucideRotateCcw" class="i" aria-hidden="true" />Reaplicar</button>
@@ -190,6 +196,8 @@ export class LiberacaoSecaoComponent {
   readonly entrega = input.required<Entrega>();
   /** Notas por Fluxo (só leitura aqui). */
   readonly notas = input<NotasDaSecao[]>([]);
+  /** Produção publicada: o atalho para abrir a aplicação sem voltar às Etapas. */
+  protected readonly enderecos = computed(() => enderecosDaProducao(this.entrega()));
   /** Códigos marcados (o estado vive no serviço da tela). */
   readonly selecao = input<string[]>([]);
 

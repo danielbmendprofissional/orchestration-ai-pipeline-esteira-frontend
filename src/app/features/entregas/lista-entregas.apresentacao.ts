@@ -21,7 +21,7 @@ export function haQuanto(iso: string, agora: Date): string {
 const LIBERACAO: Record<string, RotuloDeEstado> = {
   'nao-iniciada': { texto: 'Não iniciada', icone: 'lucideCircleDashed', tom: 'neutro' },
   aguardando: { texto: 'Aguardando', icone: 'lucideClock', tom: 'ambar' },
-  liberando: { texto: 'Liberando', icone: 'lucideLoaderCircle', tom: 'azul', gira: true },
+  liberando: { texto: 'Liberando', icone: 'lucideLoader', tom: 'azul', gira: true },
   liberada: { texto: 'Liberada', icone: 'lucideCircleCheck', tom: 'verde' },
   falha: { texto: 'Falhou', icone: 'lucideCircleX', tom: 'vermelho' },
 };

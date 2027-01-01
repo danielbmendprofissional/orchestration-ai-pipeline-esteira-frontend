@@ -1,4 +1,7 @@
+import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideLoader } from '@ng-icons/lucide';
 import { linkSeguro, rotuloDaDecisao, rotuloDoCi, rotuloDoPreview, rotuloDoProjeto, textoDoMotivo } from '../fatias.apresentacao';
 import type { AcoesDaLinha } from '../fatias.service';
 import type { FatiaDoPainel } from '../fatias.tipos';
@@ -15,6 +18,8 @@ export interface LinhaDeReview {
 @Component({
   selector: 'est-reviews-lista',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [DatePipe, NgIcon],
+  providers: [provideIcons({ lucideLoader })],
   template: `
     @for (l of vistas(); track l.chave) {
       <article class="cartao" data-testid="review-linha" [attr.data-codigo]="l.fatia.codigo" [class.foco]="l.destacada" [attr.aria-current]="l.destacada ? 'true' : null">
@@ -47,13 +52,13 @@ export interface LinhaDeReview {
                 } @else {
                   <span>!{{ m.iid }}</span>
                 }
-                <span class="ci"><i class="pt" [class]="m.ci.tom" aria-hidden="true"></i>{{ m.ci.texto }}</span>
+                <span class="ci">@if (m.ci.tom === 'run') {<ng-icon name="lucideLoader" class="spin text-run-fg" aria-hidden="true" />} @else {<i class="pt" [class]="m.ci.tom" aria-hidden="true"></i>}{{ m.ci.texto }}</span>
               </div>
             }
           </section>
           <section class="bloco" [attr.aria-label]="'Preview de ' + l.fatia.codigo">
             <h3>Preview</h3>
-            <p class="estado"><i class="pt" [class]="l.preview.tom" aria-hidden="true"></i><span data-testid="preview-estado">{{ l.preview.texto }}</span></p>
+            <p class="estado">@if (l.preview.tom === 'run') {<ng-icon name="lucideLoader" class="spin text-run-fg" aria-hidden="true" />} @else {<i class="pt" [class]="l.preview.tom" aria-hidden="true"></i>}<span data-testid="preview-estado">{{ l.preview.texto }}</span>@if (l.expiraEm; as quando) {<span data-testid="preview-expira" class="text-fg-muted">· apaga em <time [attr.datetime]="quando">{{ quando | date: 'dd/MM/yyyy' }}</time></span>}</p>
             <div class="pv">
               @if (l.review) {
                 <a class="btn sm p" data-testid="preview-link" [href]="l.review" target="_blank" rel="noopener noreferrer">Abrir preview ↗<span class="sr-only"> de {{ l.fatia.codigo }} (abre em outra aba)</span></a>
@@ -102,6 +107,7 @@ export class ReviewsListaComponent {
         destacada: !!destaque && destaque.codigo.toLowerCase() === fatia.codigo.toLowerCase() && (!destaque.aplicacaoId || destaque.aplicacaoId === fatia.aplicacaoId),
         mrs: (fatia.mrs ?? []).map((m) => ({ repositorio: m.repositorio, iid: m.iid, projeto: rotuloDoProjeto(m.repositorio), link: linkSeguro(m.link), ci: rotuloDoCi(m.ci) })),
         preview: rotuloDoPreview(estado),
+        expiraEm: estado === 'aberto' ? (fatia.previewExpiraEm ?? null) : null,
         review: estado === 'aberto' ? linkSeguro(acoes?.review.link) : null,
         noAr: estado === 'aberto' && fatia.repositorios.includes('frontend'),
         podeMexer,

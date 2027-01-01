@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, Injector, OnDestroy, ViewEncapsulat
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AplicacoesApiService } from '../../aplicacoes/aplicacoes-api.service';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideBan, lucideBriefcase, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleX, lucideClock, lucideExternalLink, lucideFilePlus, lucideGitBranch, lucideHistory, lucideLayoutGrid, lucideList, lucideLoaderCircle, lucideLock, lucideTag, lucideTriangleAlert, lucideUndo2, lucideX } from '@ng-icons/lucide';
+import { lucideBan, lucideBriefcase, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleX, lucideClock, lucideExternalLink, lucideFilePlus, lucideGitBranch, lucideHistory, lucideLayoutGrid, lucideList, lucideLoader, lucideLock, lucideTag, lucideTriangleAlert, lucideUndo2, lucideX } from '@ng-icons/lucide';
 import { CarregandoService } from '../../../core/carregando/carregando.service';
 import { FeatureFlagsService } from '../../../core/config/feature-flags.service';
 import { EntregaTempoRealDevComponent } from '../components/tempo-real-dev.component';
@@ -55,7 +55,7 @@ const INTERVALO_DA_ESPERA_MS = 3000;
   encapsulation: ViewEncapsulation.None,
   styleUrl: '../../../../proto/entrega.css',
   imports: [DatePipe, NgIcon, RouterLink, EstadoPillComponent, FluxoFaixaComponent, RollbackExecucaoComponent, EtapaPainelComponent, EntregaTempoRealDevComponent, PedirExcecaoGavetaComponent, ExcecaoLoteDialogComponent, ReprovarEtapaGavetaComponent, AtalhoGavetaComponent, SubstituirGavetaComponent, ReexecutarGavetaComponent, NotasDeEntregaComponent, LiberacaoSecaoComponent, ExcluirGavetaComponent, LiberarGavetaComponent, DesligarDialogoComponent, LiberacaoAcompanhamentoComponent, CancelarGavetaComponent, RollbackGavetaComponent, ExcecaoGavetaComponent],
-  providers: [provideIcons({ lucideBan, lucideBriefcase, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleX, lucideClock, lucideExternalLink, lucideFilePlus, lucideGitBranch, lucideHistory, lucideLayoutGrid, lucideList, lucideLoaderCircle, lucideLock, lucideTag, lucideTriangleAlert, lucideUndo2, lucideX })],
+  providers: [provideIcons({ lucideBan, lucideBriefcase, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleX, lucideClock, lucideExternalLink, lucideFilePlus, lucideGitBranch, lucideHistory, lucideLayoutGrid, lucideList, lucideLoader, lucideLock, lucideTag, lucideTriangleAlert, lucideUndo2, lucideX })],
   template: `
     <section data-testid="entrega-page">
       @if (entregas.erro() === 'nao-encontrada') {
@@ -112,7 +112,7 @@ const INTERVALO_DA_ESPERA_MS = 3000;
           </div>
         <div class="faixas">
           @if (aguardandoGitLab()) {
-            <div class="faixa cinza" role="status" data-testid="aguardando-gitlab"><ng-icon name="lucideLoaderCircle" class="i spin" aria-hidden="true" /><div><p>Aguardando o GitLab. A tela atualiza sozinha.</p></div></div>
+            <div class="faixa cinza" role="status" data-testid="aguardando-gitlab"><ng-icon name="lucideLoader" class="i spin" aria-hidden="true" /><div><p>Aguardando o GitLab. A tela atualiza sozinha.</p></div></div>
           }
           @if (orquestracao.habilitado() && e.estado === 'superada') {
             <div class="faixa cinza"><ng-icon name="lucideTriangleAlert" class="i" aria-hidden="true" /><div><p data-testid="entrega-superada">{{ textoDaSuperada }}</p></div></div>

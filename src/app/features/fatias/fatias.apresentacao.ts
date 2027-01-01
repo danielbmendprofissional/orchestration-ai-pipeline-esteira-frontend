@@ -13,7 +13,7 @@ export interface RotuloDeEstado {
 const ESTADOS: Record<string, RotuloDeEstado> = {
   planejada: { texto: 'Planejada', icone: 'lucideCircleDashed', tom: 'neutro' },
   'com-spec': { texto: 'Com spec', icone: 'lucideFileText', tom: 'neutro' },
-  'em-execucao': { texto: 'Em execução', icone: 'lucideLoaderCircle', tom: 'azul' },
+  'em-execucao': { texto: 'Em execução', icone: 'lucideLoader', tom: 'azul' },
   'em-revisao': { texto: 'Em revisão', icone: 'lucideGitPullRequest', tom: 'azul' },
   'pronta-para-entrega': { texto: 'Pronta para Entrega', icone: 'lucidePackageCheck', tom: 'ambar' },
   'aguardando-liberacao': { texto: 'Aguardando liberação', icone: 'lucideHourglass', tom: 'ambar' },
@@ -24,7 +24,7 @@ const ESTADOS: Record<string, RotuloDeEstado> = {
 /** E7b: o estado da `LiberacaoDaFatia` manda sobre o estado lido do GitLab (a linha `liberada` pode estar liberando ou com falha). */
 const ESTADOS_DA_LIBERACAO: Record<string, RotuloDeEstado> = {
   aguardando: { texto: 'Aguardando liberação', icone: 'lucideHourglass', tom: 'ambar' },
-  liberando: { texto: 'Liberando…', icone: 'lucideLoaderCircle', tom: 'azul' },
+  liberando: { texto: 'Liberando…', icone: 'lucideLoader', tom: 'azul' },
   liberada: { texto: 'Liberada', icone: 'lucideCircleCheck', tom: 'neutro' },
   'falha-ao-liberar': { texto: 'Falha ao liberar', icone: 'lucideTriangleAlert', tom: 'vermelho' },
   'liberada-em-parte': { texto: 'Liberada em parte', icone: 'lucideClock', tom: 'ambar' },
@@ -51,7 +51,7 @@ export interface RotuloDePipeline {
 const PIPELINES: Record<string, RotuloDePipeline> = {
   success: { texto: 'pipeline verde', icone: 'lucideCircleCheck' },
   failed: { texto: 'pipeline falhou', icone: 'lucideCircleX' },
-  running: { texto: 'pipeline rodando', icone: 'lucideLoaderCircle' },
+  running: { texto: 'pipeline rodando', icone: 'lucideLoader' },
   pending: { texto: 'pipeline na fila', icone: 'lucideClock' },
   canceled: { texto: 'pipeline cancelado', icone: 'lucideCircleSlash' },
 };
@@ -151,7 +151,7 @@ export function rotuloDoReview(review: { estado: string; link: string | null } |
 const TIPOS_DE_ACAO: Record<string, string> = { 'abrir-review': 'Abrir review', aprovar: 'Aprovar', reprovar: 'Reprovar', reabrir: 'Reabrir MR' };
 const ICONES_DE_ACAO: Record<string, string> = {
   pedida: 'lucideClock',
-  executando: 'lucideLoaderCircle',
+  executando: 'lucideLoader',
   confirmada: 'lucideCircleCheck',
   falhou: 'lucideCircleX',
   cancelada: 'lucideCircleSlash',

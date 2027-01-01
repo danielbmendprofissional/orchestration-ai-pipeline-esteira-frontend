@@ -7,7 +7,7 @@ const etapa = (nome: string, estado: string) => ({ etapa: nome, estado });
 const EM_PRD = [etapa('abertura', 'concluido'), etapa('qa', 'concluido'), etapa('hml', 'concluido'), etapa('prd', 'concluido')];
 const lib = (estado: string, extra: Record<string, unknown> = {}) => ({ estado, semFlag: false, decididaPor: null, autoaprovacao: false, ...extra });
 const fatia = (codigo: string, liberacao: unknown): EntregaFatia => ({ codigo, comFlag: true, flagLigadoNoQaAteOProximoDeploy: false, liberacao }) as EntregaFatia;
-const PODE = { podeLiberar: true, podeDesligar: true, podeReaplicar: true } as PermissoesDoFluxo;
+const PODE = { podeLiberar: true, podeReexecutarLiberacao: true, podeDesligar: true, podeReaplicar: true } as PermissoesDoFluxo;
 const fluxo = (fatias: EntregaFatia[], extra: Partial<EntregaFluxo> = {}): EntregaFluxo =>
   ({ id: 'fa', projeto: { id: 'p', nome: 'api' }, tipoMudanca: 'feature', fatias, etapas: EM_PRD, permissoes: PODE, flagsDeProducao: [], ...extra }) as unknown as EntregaFluxo;
 const entrega = (f: EntregaFluxo, estado = 'publicada-aguardando-liberacao'): Entrega =>
@@ -114,7 +114,7 @@ describe('[E7c] LiberacaoSecaoComponent: estado da Liberação e do flag', () =>
   });
 
   it('sem permissão, Desligar, Reaplicar e Reexecutar ficam desativados com o motivo no title', () => {
-    const sem = { podeLiberar: false, podeDesligar: false, podeReaplicar: false } as PermissoesDoFluxo;
+    const sem = { podeLiberar: false, podeReexecutarLiberacao: false, podeDesligar: false, podeReaplicar: false } as PermissoesDoFluxo;
     const { el } = montar(so(lib('falha-ao-liberar'), { permissoes: sem, flagsDeProducao: [flagPrd({ divergente: true })] } as Partial<EntregaFluxo>));
     for (const id of ['desligar-fatia', 'reaplicar-fatia', 'reexecutar-fatia']) {
       const b = q<HTMLButtonElement>(el, id)!;

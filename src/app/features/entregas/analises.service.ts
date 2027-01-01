@@ -4,7 +4,7 @@ import { FeatureFlagsService } from '../../core/config/feature-flags.service';
 import type { Pagina } from '../../core/http/paginacao';
 import { TempoRealService } from '../../core/tempo-real/tempo-real.service';
 import { AnalisesApiService } from './analises-api.service';
-import type { Achado, AnaliseDaEtapa, AnalisesDoDestino, DecisaoDaEtapa, SeveridadeDoAchado, Liberado } from './analises.tipos';
+import type { Achado, AnaliseDaEtapa, AnalisesDoDestino, DecisaoDaEtapa, Liberado, FiltroDeSeveridade } from './analises.tipos';
 import { DEBOUNCE_ENTREGA_MS } from './entregas.service';
 
 export const FLAG_ANALISES = 'E2';
@@ -27,7 +27,7 @@ export class AnalisesService {
   private readonly carregando$ = signal(false);
   private readonly erro$ = signal(false);
   private readonly analiseAberta$ = signal<string | null>(null);
-  private readonly severidade$ = signal<SeveridadeDoAchado | undefined>(undefined);
+  private readonly severidade$ = signal<FiltroDeSeveridade | undefined>(undefined);
   private readonly achados$ = signal<Pagina<Achado> | null>(null);
   private readonly achadosCarregando$ = signal(false);
   private readonly achadosErro$ = signal(false);
@@ -120,7 +120,7 @@ export class AnalisesService {
     this.pagina = 1;
   }
 
-  filtrarPorSeveridade(severidade: SeveridadeDoAchado | undefined): Promise<void> {
+  filtrarPorSeveridade(severidade: FiltroDeSeveridade | undefined): Promise<void> {
     this.severidade$.set(severidade);
     this.pagina = 1;
     return this.carregarAchados();

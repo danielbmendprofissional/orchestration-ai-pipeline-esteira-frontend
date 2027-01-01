@@ -9565,6 +9565,8 @@ export interface components {
             aviso?: string;
             mrs?: components["schemas"]["MrEmRevisaoDto"][];
             pipelineDoReview?: string;
+            /** Format: date-time */
+            previewExpiraEm?: string;
         };
         FatiaExcluidaDto: {
             codigoFatia: string;
@@ -10086,6 +10088,7 @@ export interface components {
             };
             podeDesvincular?: boolean;
             podeCancelarEntrega?: boolean;
+            podeReexecutarLiberacao?: boolean;
         };
         PermissoesDoHotfixDto: {
             podeAprovar: boolean;

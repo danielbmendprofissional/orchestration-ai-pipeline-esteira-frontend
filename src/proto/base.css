@@ -129,7 +129,7 @@ main h1{font-size:28px;font-weight:650;letter-spacing:-.02em;display:flex;align-
 .pill.blue{color:var(--blue-tx);border-color:#2D6BFF66;background:var(--blue-bg)}
 
 /* mapa de etapas */
-.canvas{border-radius:10px;border:1px solid var(--ln);background-color:#0B0B0D;background-image:radial-gradient(#FFFFFF14 1px,transparent 1px);background-size:18px 18px;padding:26px 18px 18px;overflow-x:auto}
+.canvas{border-radius:10px;border:1px solid var(--ln);background-color:#0B0B0D;background-image:radial-gradient(#FFFFFF30 1px,transparent 1px);background-size:18px 18px;padding:26px 18px 18px;overflow-x:auto}
 .map{position:relative;display:grid;grid-template-columns:136px repeat(8,minmax(94px,1fr));grid-template-rows:156px 156px;column-gap:12px;row-gap:22px;min-width:1000px}
 .lname{display:flex;flex-direction:column;justify-content:center;gap:4px;font-size:13px;font-weight:600}
 .lname span{display:flex;align-items:center;gap:8px}

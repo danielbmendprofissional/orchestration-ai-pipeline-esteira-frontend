@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideFileText, lucideGitPullRequest, lucideHourglass, lucideLoaderCircle, lucidePackageCheck, lucideTrash2, lucideTriangleAlert } from '@ng-icons/lucide';
+import { lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideFileText, lucideGitPullRequest, lucideHourglass, lucideLoader, lucidePackageCheck, lucideTrash2, lucideTriangleAlert } from '@ng-icons/lucide';
 import { rotuloDoEstado, type TomDoBadge } from '../fatias.apresentacao';
 
 const TONS: Record<TomDoBadge, string> = { neutro: 'neutro', azul: 'blue', ambar: 'run', vermelho: 'bad' };
@@ -10,10 +10,10 @@ const TONS: Record<TomDoBadge, string> = { neutro: 'neutro', azul: 'blue', ambar
   selector: 'est-estado-badge',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgIcon],
-  providers: [provideIcons({ lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideFileText, lucideGitPullRequest, lucideHourglass, lucideLoaderCircle, lucidePackageCheck, lucideTrash2, lucideTriangleAlert })],
+  providers: [provideIcons({ lucideCircleCheck, lucideCircleDashed, lucideCircleHelp, lucideFileText, lucideGitPullRequest, lucideHourglass, lucideLoader, lucidePackageCheck, lucideTrash2, lucideTriangleAlert })],
   template: `
     <span data-testid="estado-badge" class="pill" [class]="tom()" [class.riscado]="rotulo().texto === 'Excluída'" [attr.data-tom]="rotulo().tom">
-      <ng-icon [name]="rotulo().icone" aria-hidden="true" />
+      <ng-icon [name]="rotulo().icone" [class.spin]="rotulo().icone === 'lucideLoader'" aria-hidden="true" />
       <span class="tx">{{ rotulo().texto }}</span>
     </span>
   `,

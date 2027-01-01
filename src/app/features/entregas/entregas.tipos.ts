@@ -9,7 +9,7 @@ type Esquemas = components['schemas'];
  */
 type Opcional<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>;
 
-export type PermissoesDoFluxo = Opcional<Esquemas['PermissoesDoFluxoDto'], 'podeSubstituir' | 'podeReexecutar' | 'podeLiberar' | 'podeDesligar' | 'podeReaplicar' | 'podeExcluir'>;
+export type PermissoesDoFluxo = Opcional<Esquemas['PermissoesDoFluxoDto'], 'podeSubstituir' | 'podeReexecutar' | 'podeLiberar' | 'podeDesligar' | 'podeReaplicar' | 'podeExcluir' | 'podeReexecutarLiberacao'>;
 /** E7: a API sem `Features:E7` omite `liberacao` e `flagsDeProducao`; `EntregasApiService.obter` os normaliza para `null` e `[]`. */
 export type LiberacaoDaFatia = Esquemas['LiberacaoDaFatiaDto'];
 export type FlagDeProducao = Esquemas['FlagDeProducaoDto'];

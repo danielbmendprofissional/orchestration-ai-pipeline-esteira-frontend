@@ -1,4 +1,4 @@
-import { estadoDoFlagPorAmbiente, fatiasMarcaveis, type EstadoDoFlagNoAmbiente, type RotuloDeEstado } from './entregas.apresentacao';
+import { estadoDoFlagPorAmbiente, fatiasMarcaveis, type EstadoDoFlagNoAmbiente, type RotuloDeEstado, urlSegura } from './entregas.apresentacao';
 import type { Entrega, EntregaFluxo, LiberacaoDaFatia } from './entregas.tipos';
 
 export const MOTIVO_DO_LIBERAR_DESATIVADO = 'Requer o papel Aprovador de negócio (ou MOR); quem abriu o Fluxo não libera (exceto o MOR).';
@@ -38,6 +38,9 @@ export interface FatiaDaLiberacao {
   podeLiberar: boolean;
   podeDesligar: boolean;
   podeReaplicar: boolean;
+  podeReexecutar: boolean;
+  /** Pipeline que ligou (ou está ligando) o flag em produção, por Projeto. */
+  pipelines: { projeto: string; url: string }[];
 }
 
 const vivos = (e: Pick<Entrega, 'fluxos'>): EntregaFluxo[] => e.fluxos.filter((f) => f.estado !== 'superado');
@@ -78,10 +81,25 @@ export function fatiasDaLiberacao(entrega: Entrega): FatiaDaLiberacao[] {
         podeLiberar: daFatia.some((f) => !!f.permissoes?.podeLiberar),
         podeDesligar: daFatia.some((f) => !!f.permissoes?.podeDesligar),
         podeReaplicar: daFatia.some((f) => !!f.permissoes?.podeReaplicar),
+        podeReexecutar: daFatia.some((f) => !!f.permissoes?.podeReexecutarLiberacao),
+        pipelines: daFatia.flatMap((f) => {
+          const url = f.flagsDeProducao?.find((x) => x.fatia === fatia.codigo)?.pipelineUrl;
+          return url && urlSegura(url) ? [{ projeto: f.projeto.nome, url }] : [];
+        }),
       });
     }
   }
   return linhas;
+}
+
+/** Endereços de produção publicados, para o "Abrir a aplicação": o do front; sem front, os que houver. */
+export function enderecosDaProducao(entrega: Pick<Entrega, 'fluxos'>): { projeto: string; url: string }[] {
+  const todos = vivos(entrega).flatMap((f) => {
+    const url = f.etapas.find((e) => e.etapa === 'prd')?.linkDaAplicacao;
+    return url && urlSegura(url) ? [{ projeto: f.projeto.nome, url }] : [];
+  });
+  const front = todos.filter((e) => /front|web/i.test(e.projeto));
+  return front.length ? front : todos;
 }
 
 /** Liberar é da Entrega: habilita quando algum Fluxo vivo traz `podeLiberar` (a tela nunca decide papel). */
@@ -92,7 +110,7 @@ export const seraAutoaprovacaoDaLiberacao = (entrega: Pick<Entrega, 'fluxos'>): 
 
 const LIBERACAO: Record<string, RotuloDeEstado> = {
   aguardando: { texto: 'Aguardando', icone: 'lucideClock', tom: 'ambar' },
-  liberando: { texto: 'Liberando', icone: 'lucideLoaderCircle', tom: 'azul', gira: true },
+  liberando: { texto: 'Liberando', icone: 'lucideLoader', tom: 'azul', gira: true },
   liberada: { texto: 'Liberada', icone: 'lucideCircleCheck', tom: 'verde' },
   'liberada-em-parte': { texto: 'Liberada em parte', icone: 'lucideCircleCheck', tom: 'ambar' },
   'falha-ao-liberar': { texto: 'Falha ao liberar', icone: 'lucideCircleX', tom: 'vermelho' },
