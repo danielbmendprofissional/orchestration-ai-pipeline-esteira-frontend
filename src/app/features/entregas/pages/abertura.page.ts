@@ -1,3 +1,4 @@
+import { PopComponent } from '../../../shared/ui/avisos/pop.component';
 import { ChangeDetectionStrategy, Component, ViewEncapsulation, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FeatureFlagsService } from '../../../core/config/feature-flags.service';
 import { Notificador } from '../../../core/notificacao/notificador.service';
@@ -26,7 +27,7 @@ import { SinoDeAvisosComponent } from '../../../shared/ui/avisos/sino-de-avisos.
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   styleUrl: '../../../../proto/abrir-entrega.css',
-  imports: [SinoDeAvisosComponent, RouterLink, NgIcon, HlmButtonImports, AberturaFatiasComponent, AberturaFluxosComponent, AberturaConferenciaComponent, AvisoDaMainComponent],
+  imports: [PopComponent, SinoDeAvisosComponent, RouterLink, NgIcon, HlmButtonImports, AberturaFatiasComponent, AberturaFluxosComponent, AberturaConferenciaComponent, AvisoDaMainComponent],
   providers: [AvisosDaTela, AberturaService, AberturaDeHotfixService, provideIcons({ lucideArrowRight, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideFileText, lucideGitBranch, lucideLayers, lucideLayoutGrid, lucideList, lucideLock, lucidePackage, lucideTag, lucideTriangleAlert })],
   template: `
     <section data-testid="abertura-page" class="pg-abrir">
@@ -49,23 +50,28 @@ import { SinoDeAvisosComponent } from '../../../shared/ui/avisos/sino-de-avisos.
           <button hlmBtn variant="outline" size="sm" type="button" class="mt-3" data-testid="tentar-de-novo" (click)="abertura.tentarDeNovo()">Tentar de novo</button>
         </div>
       } @else if (abertura.abertura()) {
-        @if (abertura.aplicacaoId(); as aplicacao) {
-          <div class="pops"><est-aviso-da-main [aplicacoes]="[aplicacao]" [projetos]="projetosDaEntrega()" /></div>
-        }
-        @if (abertura.erroDeDominio(); as mensagem) {
-          <div data-testid="erro-dominio" role="alert" class="faixa bad"><ng-icon class="i" name="lucideTriangleAlert" size="16" aria-hidden="true" /><div><b>Não deu para abrir a Entrega</b><p>{{ mensagem }}</p><p>O formulário continua como estava.</p></div></div>
-        }
-        @for (b of (tipo() === 'normal' ? abertura.bloqueios() : []); track b.codigo + b.mensagem) {
-          <div data-testid="faixa-bloqueio" class="faixa bad"><ng-icon class="i" name="lucideLock" size="16" aria-hidden="true" /><div><b>Não dá para abrir</b><p>{{ b.mensagem }}</p></div></div>
-        }
-        @for (a of (tipo() === 'normal' ? abertura.avisosSemBloqueio() : []); track a.codigo + a.texto) {
-          <div data-testid="faixa-aviso" class="faixa run"><ng-icon class="i" name="lucideTriangleAlert" size="16" aria-hidden="true" /><div><p>{{ a.texto }}</p></div></div>
-        }
-        @if (tipo() === 'normal' && abertura.ignoradas().length) {
-          <p data-testid="ignoradas" class="text-sm text-fg-muted" role="status">
-            {{ abertura.ignoradas().join(', ') }}: não {{ abertura.ignoradas().length > 1 ? 'estão Prontas' : 'está Pronta' }} para Entrega nesta Aplicação e ficou de fora.
-          </p>
-        }
+        <div class="pops">
+          @if (abertura.aplicacaoId(); as aplicacao) {
+            <est-aviso-da-main [aplicacoes]="[aplicacao]" [projetos]="projetosDaEntrega()" />
+          }
+          @if (abertura.erroDeDominio(); as mensagem) {
+            <est-pop chave="erro-da-abertura"><div data-testid="erro-dominio" role="alert" class="faixa bad"><ng-icon class="i" name="lucideTriangleAlert" size="16" aria-hidden="true" /><div><b>Não deu para abrir a Entrega</b><p>{{ mensagem }}</p><p>O formulário continua como estava.</p></div></div></est-pop>
+          }
+          @for (b of (tipo() === 'normal' ? abertura.bloqueios() : []); track b.codigo + b.mensagem) {
+            <est-pop [chave]="'bloqueio|' + b.codigo + b.mensagem"><div data-testid="faixa-bloqueio" class="faixa bad"><ng-icon class="i" name="lucideLock" size="16" aria-hidden="true" /><div><b>Não dá para abrir</b><p>{{ b.mensagem }}</p></div></div></est-pop>
+          }
+          @for (a of (tipo() === 'normal' ? abertura.avisosSemBloqueio() : []); track a.codigo + a.texto) {
+            <est-pop [chave]="'aviso|' + a.codigo + a.texto"><div data-testid="faixa-aviso" class="faixa run"><ng-icon class="i" name="lucideTriangleAlert" size="16" aria-hidden="true" /><div><p>{{ a.texto }}</p></div></div></est-pop>
+          }
+          @if (tipo() === 'normal' && abertura.ignoradas().length) {
+            <est-pop chave="ignoradas"><div data-testid="ignoradas" class="faixa cinza" role="status"><p>{{ abertura.ignoradas().join(', ') }}: não {{ abertura.ignoradas().length > 1 ? 'estão Prontas' : 'está Pronta' }} para Entrega nesta Aplicação e ficou de fora.</p></div></est-pop>
+          }
+          @if (tipo() === 'hotfix') {
+            @for (a of hotfix.avisos(); track a.codigo + a.mensagem) {
+              <est-pop [chave]="'hotfix|' + a.codigo + a.mensagem"><div data-testid="hotfix-aviso" role="status" class="faixa run"><ng-icon class="i" name="lucideTriangleAlert" size="16" aria-hidden="true" /><div><p>{{ a.mensagem }}</p></div></div></est-pop>
+            }
+          }
+        </div>
 
         <section class="panel" aria-labelledby="t-tipo">
           <div class="ph">
@@ -120,11 +126,6 @@ import { SinoDeAvisosComponent } from '../../../shared/ui/avisos/sino-de-avisos.
           <section data-testid="hotfix-prontos" class="panel" aria-labelledby="t-hotfix">
             <div class="ph"><h2 id="t-hotfix"><span aria-hidden="true" class="num" [class.ok]="!!hotfix.escolhido()">@if (hotfix.escolhido()) { <ng-icon class="i" name="lucideCheck" size="14" /> } @else { 2 }</span>Hotfix pronto para Entrega</h2></div>
             <p class="mb-4 text-sm text-fg-muted">Só aparecem pedidos com a MR <span class="font-mono">hotfix/*</span> já mergeada na <span class="font-mono">main</span>. A Entrega leva um Projeto, sem Fatias.</p>
-            @for (a of hotfix.avisos(); track a.codigo + a.mensagem) {
-              <p data-testid="hotfix-aviso" role="status" class="mb-3 flex items-start gap-2 rounded-lg border border-run-line bg-run-soft px-3.5 py-2.5 text-sm text-fg-2">
-                <ng-icon name="lucideTriangleAlert" size="16" class="mt-0.5 shrink-0 text-run-fg" aria-hidden="true" />{{ a.mensagem }}
-              </p>
-            }
             @if (hotfix.carregando() && !hotfix.prontos().length) {
               <p data-testid="hotfix-carregando" role="status" class="text-sm text-fg-muted">Carregando os pedidos de hotfix…</p>
             } @else if (hotfix.falhou()) {

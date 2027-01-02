@@ -1,3 +1,6 @@
+import { AvisosDaTela } from '../../../shared/ui/avisos/avisos-da-tela';
+import { SinoDeAvisosComponent } from '../../../shared/ui/avisos/sino-de-avisos.component';
+import { PopComponent } from '../../../shared/ui/avisos/pop.component';
 import { ChangeDetectionStrategy, Component, DestroyRef, ViewEncapsulation, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -18,14 +21,14 @@ import { FiltroAplicacoesComponent } from '../../fatias/components/filtro-aplica
  */
 @Component({
   selector: 'est-aguardando-page',
-  imports: [FiltroAplicacoesComponent, NgIcon, AguardandoSecaoComponent, FolhaDeDecisaoComponent],
-  providers: [provideIcons({ lucideCheck, lucideInbox })],
+  imports: [SinoDeAvisosComponent, PopComponent, FiltroAplicacoesComponent, NgIcon, AguardandoSecaoComponent, FolhaDeDecisaoComponent],
+  providers: [AvisosDaTela, provideIcons({ lucideCheck, lucideInbox })],
   styleUrl: '../../../../proto/aguardando.css',
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section data-testid="aguardando-page" class="pg-ag">
-      <div class="topo"><h1>Aguardando você</h1></div>
+      <div class="topo"><div class="titulo-e-sino"><h1>Aguardando você</h1><est-sino-de-avisos /></div></div>
       <p data-testid="aguardando-resumo" class="resumo-t" aria-live="polite" aria-atomic="true">{{ aguardando.resumo() }}</p>
 
       @if (aguardando.mostrarSeletor()) {
@@ -35,10 +38,10 @@ import { FiltroAplicacoesComponent } from '../../fatias/components/filtro-aplica
       }
 
       @if (folha.jaDecidida()) {
-        <div data-testid="folha-ja-decidida" role="status" class="faixa cinza">
+        <div class="pops"><est-pop chave="ja-decidida"><div data-testid="folha-ja-decidida" role="status" class="faixa cinza">
           <b>Esta decisão já foi tomada</b>
           <button type="button" class="btn g sm" (click)="folha.fechar()">Entendi</button>
-        </div>
+        </div></est-pop></div>
       }
 
       @if (aguardando.falhou()) {

@@ -1,3 +1,4 @@
+import { PopComponent } from '../../../shared/ui/avisos/pop.component';
 import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -27,7 +28,7 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
 @Component({
   selector: 'est-hotfixes-pedidos',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIcon, RouterLink, HlmButtonImports, PaginacaoComponent],
+  imports: [PopComponent, NgIcon, RouterLink, HlmButtonImports, PaginacaoComponent],
   providers: [provideIcons({ lucideArrowUpRight, lucideClock, lucideGitBranch, lucideLayers, lucidePackage, lucideTriangleAlert })],
   template: `
     @if (carregando() && !itens().length) {
@@ -43,9 +44,11 @@ import { paginar } from '../../../shared/ui/paginacao/paginar';
           <h2 id="hotfixes-titulo"><span class="ib"><ng-icon class="i" name="lucideTriangleAlert" size="16" aria-hidden="true" /></span>Hotfixes pedidos <span class="n">{{ itens().length }}</span></h2>
           <span class="legenda">a Entrega só abre com a MR hotfix/* na main</span>
         </div>
-        @for (a of avisos(); track a.aplicacao.id + a.codigo) {
-          <p data-testid="hotfix-aviso" role="status" class="faixa cinza">{{ a.aplicacao.nome }}: {{ a.mensagem }}</p>
-        }
+        <div class="pops">
+          @for (a of avisos(); track a.aplicacao.id + a.codigo) {
+            <est-pop [chave]="'hotfix|' + a.aplicacao.id + a.codigo"><div data-testid="hotfix-aviso" role="status" class="faixa cinza"><p>{{ a.aplicacao.nome }}: {{ a.mensagem }}</p></div></est-pop>
+          }
+        </div>
         <div class="box">
         <ul>
           @for (l of paginas.visiveis(); track l.chave) {

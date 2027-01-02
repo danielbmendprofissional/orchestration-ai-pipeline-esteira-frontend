@@ -1,3 +1,6 @@
+import { AvisosDaTela } from '../../../shared/ui/avisos/avisos-da-tela';
+import { SinoDeAvisosComponent } from '../../../shared/ui/avisos/sino-de-avisos.component';
+import { PopComponent } from '../../../shared/ui/avisos/pop.component';
 import { ChangeDetectionStrategy, Component, ViewEncapsulation, OnInit, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -16,12 +19,12 @@ import { PedirHotfixService } from '../pedir-hotfix.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   styleUrl: '../../../../proto/pedir-hotfix.css',
-  imports: [RouterLink, NgIcon, HlmButtonImports],
-  providers: [PedirHotfixService, provideIcons({ lucideCheck, lucideChevronRight, lucideCircleCheck, lucideCode, lucideCopy, lucideExternalLink, lucideLayers, lucidePlay, lucideTriangleAlert, lucideUserCheck })],
+  imports: [SinoDeAvisosComponent, PopComponent, RouterLink, NgIcon, HlmButtonImports],
+  providers: [AvisosDaTela, PedirHotfixService, provideIcons({ lucideCheck, lucideChevronRight, lucideCircleCheck, lucideCode, lucideCopy, lucideExternalLink, lucideLayers, lucidePlay, lucideTriangleAlert, lucideUserCheck })],
   template: `
     <section data-testid="pedir-hotfix-page" class="pg-hotfix">
       <div class="crumb"><ng-icon class="i" name="lucideLayers" size="16" aria-hidden="true" /><a routerLink="/entregas">Entregas</a> <ng-icon class="i" name="lucideChevronRight" size="16" aria-hidden="true" /> Pedir hotfix</div>
-      <div class="head"><h1 data-testid="titulo">Pedir hotfix</h1></div>
+      <div class="head"><div class="titulo-e-sino"><h1 data-testid="titulo">Pedir hotfix</h1><est-sino-de-avisos /></div></div>
       <p class="lead">O hotfix só nasce por pedido de uma pessoa. A Esteira cria a issue no GitLab; a Entrega só abre depois da correção mergeada na <span class="mono">main</span>.</p>
 
       @if (hotfix.criado(); as pedido) {
@@ -59,21 +62,16 @@ import { PedirHotfixService } from '../pedir-hotfix.service';
           <button hlmBtn variant="outline" size="sm" type="button" class="mt-3" data-testid="tentar-de-novo" (click)="tentarDeNovo()">Tentar de novo</button>
         </div>
       } @else {
-        @if (hotfix.semPermissao()) {
-          <div data-testid="sem-permissao" role="status" class="faixa cinza">
-            Só Membro da Aplicação ou MOR pede hotfix. Você não tem esse papel nesta Aplicação.
-          </div>
-        }
-        @if (hotfix.erro(); as mensagem) {
-          <div data-testid="erro-dominio" role="alert" class="flex items-start gap-3 rounded-xl border border-bad-line bg-bad-soft p-4">
-            <ng-icon name="lucideTriangleAlert" size="18" class="mt-0.5 shrink-0 text-bad-fg" aria-hidden="true" />
-            <div>
-              <p class="font-semibold text-bad-fg">Não deu para pedir o hotfix</p>
-              <p class="mt-0.5 text-sm text-fg-2">{{ mensagem }}</p>
-              <p class="mt-1 text-xs text-fg-muted">O formulário continua como estava.</p>
-            </div>
-          </div>
-        }
+        <div class="pops">
+          @if (hotfix.semPermissao()) {
+            <est-pop chave="sem-permissao"><div data-testid="sem-permissao" role="status" class="faixa cinza">
+              <p>Só Membro da Aplicação ou MOR pede hotfix. Você não tem esse papel nesta Aplicação.</p>
+            </div></est-pop>
+          }
+          @if (hotfix.erro(); as mensagem) {
+            <est-pop chave="erro-do-pedido"><div data-testid="erro-dominio" role="alert" class="faixa bad"><ng-icon class="i" name="lucideTriangleAlert" size="16" aria-hidden="true" /><div><b>Não deu para pedir o hotfix</b><p>{{ mensagem }}</p><p>O formulário continua como estava.</p></div></div></est-pop>
+          }
+        </div>
         <section class="panel" aria-labelledby="t-form">
           <div class="ph"><h2 id="t-form"><span class="ib"><ng-icon class="i" name="lucideTriangleAlert" size="16" aria-hidden="true" /></span>O que precisa de correção</h2></div>
           <div class="form2">

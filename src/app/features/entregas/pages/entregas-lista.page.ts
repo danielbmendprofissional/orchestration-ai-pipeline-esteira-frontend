@@ -1,3 +1,5 @@
+import { AvisosDaTela } from '../../../shared/ui/avisos/avisos-da-tela';
+import { SinoDeAvisosComponent } from '../../../shared/ui/avisos/sino-de-avisos.component';
 import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -39,13 +41,13 @@ const VISOES: { id: VisaoDasEntregas; rotulo: string }[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   styleUrl: '../../../../proto/entregas.css',
-  providers: [provideIcons({ lucideLayers, lucideLayoutGrid, lucideList, lucidePlus, lucideSearch, lucideTriangleAlert })],
-  imports: [RouterLink, NgIcon, EntregasListaComponent, HotfixesPedidosComponent, FiltroAplicacoesComponent, PaginacaoComponent, PainelEntregasComponent],
+  providers: [AvisosDaTela, provideIcons({ lucideLayers, lucideLayoutGrid, lucideList, lucidePlus, lucideSearch, lucideTriangleAlert })],
+  imports: [SinoDeAvisosComponent, RouterLink, NgIcon, EntregasListaComponent, HotfixesPedidosComponent, FiltroAplicacoesComponent, PaginacaoComponent, PainelEntregasComponent],
   template: `
     <section data-testid="entregas-page" class="pg-entregas">
       <div class="crumb"><ng-icon class="i" name="lucideLayers" size="16" aria-hidden="true" />Entregas</div>
       <div class="topo">
-        <h1>Entregas</h1>
+        <div class="titulo-e-sino"><h1>Entregas</h1><est-sino-de-avisos /></div>
         @if (comPainel) {
           <div role="group" aria-label="Visão das Entregas" class="alterna">
             @for (v of visoes; track v.id) {

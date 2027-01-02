@@ -1,3 +1,6 @@
+import { AvisosDaTela } from '../../../shared/ui/avisos/avisos-da-tela';
+import { SinoDeAvisosComponent } from '../../../shared/ui/avisos/sino-de-avisos.component';
+import { PopComponent } from '../../../shared/ui/avisos/pop.component';
 import { ChangeDetectionStrategy, Component, ViewEncapsulation, inject, type OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -16,17 +19,18 @@ import { InicioService } from '../inicio.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   // o CSS do protótipo (escopado em .pg-inicio e .pg-entregas) precisa alcançar os cartões e a grade, que são componentes filhos
   encapsulation: ViewEncapsulation.None,
-  imports: [RouterLink, EstadoPillComponent, MapaAmbientesComponent, PainelCartoesComponent],
+  providers: [AvisosDaTela],
+  imports: [SinoDeAvisosComponent, PopComponent, RouterLink, EstadoPillComponent, MapaAmbientesComponent, PainelCartoesComponent],
   styleUrls: ['../../../../proto/entregas.css', '../../../../proto/inicio.css'],
   template: `
     <div class="pg-entregas pg-inicio">
-      <h1 class="text-3xl font-semibold tracking-tight text-fg">Início</h1>
+      <div class="titulo-e-sino"><h1 class="text-3xl font-semibold tracking-tight text-fg">Início</h1><est-sino-de-avisos /></div>
       <p class="mb-5 mt-1 text-fg-muted">Olá, {{ auth.usuario()?.nome }}.</p>
 
       @if (inicio.erro()) {
-        <p role="alert" data-testid="inicio-erro" class="mb-4 rounded-lg border border-bad-line bg-bad-soft px-3.5 py-2.5 text-sm text-fg-2">
-          Parte do resumo não carregou. <button type="button" class="underline" (click)="carregar()">Tentar de novo</button>
-        </p>
+        <div class="pops"><est-pop chave="inicio-erro"><div role="alert" data-testid="inicio-erro" class="faixa bad">
+          <p>Parte do resumo não carregou.</p> <button type="button" class="btn g sm" (click)="carregar()">Tentar de novo</button>
+        </div></est-pop></div>
       }
       @if (comPainel) {
         @if (painel.dados(); as d) {
