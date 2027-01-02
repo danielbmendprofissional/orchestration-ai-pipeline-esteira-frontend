@@ -1,3 +1,4 @@
+import { emSilencio } from '../../core/http/silenciosa';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
@@ -13,7 +14,7 @@ export class FatiasApiService {
   private readonly http = inject(HttpClient);
 
   /** O corpo já traz página e totais; os headers `X-*` vão na requisição por contrato (ADR-0002). */
-  listar(filtro: FiltroFatias, pedido: PedidoDePagina): Promise<PainelLista> {
+  listar(filtro: FiltroFatias, pedido: PedidoDePagina, silenciosa = false): Promise<PainelLista> {
     let params = new HttpParams().set('aba', filtro.aba);
     if (filtro.fatia) params = params.set('fatia', filtro.fatia);
     if (filtro.projeto) params = params.set('projeto', filtro.projeto);
@@ -21,7 +22,7 @@ export class FatiasApiService {
     if (filtro.sort) params = params.set('sort', filtro.sort);
     if (filtro.order) params = params.set('order', filtro.order);
 
-    return firstValueFrom(this.http.get<PainelLista>(FATIAS, { params, headers: cabecalhosDePaginacao(pedido) }));
+    return firstValueFrom(this.http.get<PainelLista>(FATIAS, { params, headers: cabecalhosDePaginacao(pedido), ...(silenciosa ? { context: emSilencio() } : {}) }));
   }
 
   async atualizar(aplicacaoId: string): Promise<void> {

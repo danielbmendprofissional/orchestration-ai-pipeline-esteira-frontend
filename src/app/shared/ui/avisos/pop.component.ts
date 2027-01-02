@@ -67,6 +67,7 @@ export class PopComponent {
     const titulo = limpo(forte?.textContent);
     forte?.remove();
     copia.querySelectorAll('button, a, .sr-only').forEach((n) => n.remove());
+    copia.querySelectorAll('li').forEach((n) => n.append('. '));
     const texto = limpo(copia.textContent);
     if (!titulo && !texto) return;
     // Mensagem diferente no mesmo lugar é aviso novo: volta a aparecer, com o tempo cheio.

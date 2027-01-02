@@ -10,6 +10,7 @@ import { EntregasApiService } from '../entregas/entregas-api.service';
 import { LiberacaoApiService } from '../entregas/liberacao-api.service';
 import type { ProjetoLigado } from '../../shared/ui/desligar/desligar-dialogo.component';
 import { seraAutoaprovacaoDaLiberacao } from '../entregas/liberacao-secao.apresentacao';
+import { fatiaTravada } from '../entregas/abertura.apresentacao';
 import { FatiasApiService } from './fatias-api.service';
 import { textoDoMotivo, vencidaDaLinha } from './fatias.apresentacao';
 import { ABAS_DA_E7B } from './fatias.tipos';
@@ -364,16 +365,21 @@ export class FatiasService {
   readonly hotfixes = this.hotfixes$.asReadonly();
   readonly falhouHotfixes = this.falhouHotfixes$.asReadonly();
 
-  async carregar(): Promise<void> {
+  /** Releitura que ninguém pediu (evento, espera do merge, pendência): a tela só muda quando o dado muda. */
+  reler(): Promise<void> {
+    return this.carregar(true);
+  }
+
+  async carregar(silenciosa = false): Promise<void> {
     const minha = ++this.consulta;
-    this.emCarga.set(true);
+    if (!silenciosa) this.emCarga.set(true);
     this.falhou.set(false);
     try {
       const limpeza = this.aba$() === 'limpeza';
       const lerTudo = limpeza || (this.aba$() === 'aguardando' && this.vencidas$() && this.limpezaLigada());
       const bruta = lerTudo
-        ? await this.lerTodas(limpeza ? 'todas' : this.aba$(), this.filtro$())
-        : await this.api.listar({ aba: this.aba$(), ...this.filtro$() }, { pagina: this.pagina$(), tamanho: this.tamanho$() });
+        ? await this.lerTodas(limpeza ? 'todas' : this.aba$(), this.filtro$(), silenciosa)
+        : await this.listar({ aba: this.aba$(), ...this.filtro$() }, { pagina: this.pagina$(), tamanho: this.tamanho$() }, silenciosa);
       if (minha !== this.consulta) return;
       this.lida.set(this.paraAAba(bruta, limpeza));
     } catch {
@@ -399,12 +405,16 @@ export class FatiasService {
   }
 
   /** A API não filtra por limpeza nem por vencida: lê todas as páginas (sem o corte da 1ª página) e o filtro é local. */
-  private async lerTodas(aba: Aba, filtro: Omit<FiltroFatias, 'aba'>): Promise<PainelLista> {
+  private listar(filtro: FiltroFatias, pedido: { pagina: number; tamanho: number }, silenciosa: boolean): Promise<PainelLista> {
+    return silenciosa ? this.api.listar(filtro, pedido, true) : this.api.listar(filtro, pedido);
+  }
+
+  private async lerTodas(aba: Aba, filtro: Omit<FiltroFatias, 'aba'>, silenciosa = false): Promise<PainelLista> {
     let pagina = 1;
-    let acumulada = await this.api.listar({ aba, ...filtro }, { pagina, tamanho: TAMANHO_DA_LIMPEZA });
+    let acumulada = await this.listar({ aba, ...filtro }, { pagina, tamanho: TAMANHO_DA_LIMPEZA }, silenciosa);
     while (pagina < Number(acumulada.totalPaginas ?? 0) && pagina < MAXIMO_DE_PAGINAS_DA_LEITURA) {
       pagina++;
-      const proxima = await this.api.listar({ aba, ...filtro }, { pagina, tamanho: TAMANHO_DA_LIMPEZA });
+      const proxima = await this.listar({ aba, ...filtro }, { pagina, tamanho: TAMANHO_DA_LIMPEZA }, silenciosa);
       acumulada = { ...acumulada, itens: [...acumulada.itens, ...proxima.itens] };
     }
     return acumulada;
@@ -713,7 +723,7 @@ export class FatiasService {
 
   /** Só Fatia com flag e fora de Entrega é escolhível: a sem flag já vai travada e a em Entrega não se oferece. */
   private selecionavel(f: FatiaDoPainel): boolean {
-    return f.flag !== false && !f.entregaId;
+    return !f.entregaId && !fatiaTravada({ codigo: f.codigo, flag: f.flag !== false, emEntrega: false });
   }
 
   estaSelecionada(f: FatiaDoPainel): boolean {
@@ -788,7 +798,7 @@ export class FatiasService {
         debounceTime(DEBOUNCE_TEMPO_REAL_MS),
       )
       .subscribe(() => {
-        void this.carregar();
+        void this.reler();
         void this.recarregarGaveta();
       });
     this.tempoReal.iniciar();
@@ -811,7 +821,7 @@ export class FatiasService {
   /** O gitlab.com não avisa a Esteira: com algo pendente e a aba visível, relê (a API guarda a leitura por 60 s). */
   async relerSePendente(): Promise<void> {
     if (document.visibilityState !== 'visible' || this.carregando() || !this.temPendencia()) return;
-    await this.carregar();
+    await this.reler();
     await this.recarregarGaveta();
   }
 

@@ -500,7 +500,7 @@ export class FatiasPage implements OnInit {
   });
   private readonly efeitoDoMerge = effect((aoLimpar) => {
     if (!this.esperandoMerge()) return;
-    const consulta = setInterval(() => void this.dominio.carregar(), 3000);
+    const consulta = setInterval(() => void this.dominio.reler(), 3000);
     const desiste = setTimeout(() => this.dominio.mesclando.set(null), 120_000);
     aoLimpar(() => {
       clearInterval(consulta);
