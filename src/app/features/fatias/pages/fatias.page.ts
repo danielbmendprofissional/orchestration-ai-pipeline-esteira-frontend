@@ -96,7 +96,7 @@ import { SinoDeAvisosComponent } from '../../../shared/ui/avisos/sino-de-avisos.
         <est-fatias-avisos [avisos]="dominio.avisos()" [carregando]="dominio.carregando()" (tentarDeNovo)="dominio.carregar()" />
       }
     @if (esperandoMerge(); as codigo) {
-      <est-pop chave="merge"><div data-testid="aguardando-merge" role="status" class="faixa run">
+      <est-pop andamento chave="merge"><div data-testid="aguardando-merge" role="status" class="faixa run">
         <ng-icon name="lucideLoader" size="16" class="spin shrink-0" aria-hidden="true" />
         <span><strong>Aguardando o GitLab.</strong> A {{ codigo }} está sendo mesclada e aparece aqui sozinha.</span>
       </div></est-pop>

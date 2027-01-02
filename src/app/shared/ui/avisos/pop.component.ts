@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterEveryRender, computed, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterEveryRender, booleanAttribute, computed, inject, input, signal, untracked } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideX } from '@ng-icons/lucide';
 import { AvisosDaTela, type AvisoGuardado } from './avisos-da-tela';
@@ -34,6 +34,8 @@ const TEXTO_LONGO = 110;
 export class PopComponent {
   /** Identifica o aviso no sino: o mesmo aviso de novo não duplica. */
   readonly chave = input.required<string>();
+  /** Aviso de algo em andamento: quando termina, sai também do sino (ADR-0023). */
+  readonly andamento = input(false, { transform: booleanAttribute });
 
   private readonly tela = inject(AvisosDaTela, { optional: true });
   private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -54,7 +56,9 @@ export class PopComponent {
     afterEveryRender(() => untracked(() => this.ler()));
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.relogio);
-      if (!this.resolvido && this.ultimo) this.tela?.encerrar(this.chave());
+      if (this.resolvido || !this.ultimo) return;
+      if (this.andamento()) this.tela?.tirar(this.chave());
+      else this.tela?.encerrar(this.chave());
     });
   }
 

@@ -127,10 +127,10 @@ const INTERVALO_DA_ESPERA_MS = 3000;
             <est-pop [chave]="'excluida|' + x.codigo"><div class="faixa cinza" role="status" data-testid="fatia-excluida-aviso"><ng-icon name="lucideCircleCheck" class="i" aria-hidden="true" /><div><strong>Fatia {{ x.codigo }} excluída</strong>@if (x.issue; as url) { <p>A issue de limpeza foi aberta.</p><a class="link-aud" [href]="url" target="_blank" rel="noopener noreferrer">Ver a issue<span class="sr-only"> (abre em nova aba)</span></a> }</div></div></est-pop>
           }
           @for (x of aplicando(); track x.fatia + x.projeto) {
-            <est-pop [chave]="'flag|' + x.fatia + '|' + x.projeto"><div class="faixa run" role="status" data-testid="aplicando-flag"><ng-icon name="lucideLoader" class="i spin" aria-hidden="true" /><div><strong>{{ x.ligando ? 'Ligando' : 'Desligando' }} {{ x.fatia }} em produção ({{ x.projeto }})</strong><p>Uma pipeline está aplicando o flag. A tela atualiza sozinha.</p><button type="button" class="btn g sm" data-testid="ver-na-liberacao" (click)="verLiberacao()">Ver na Liberação</button></div></div></est-pop>
+            <est-pop andamento [chave]="'flag|' + x.fatia + '|' + x.projeto"><div class="faixa run" role="status" data-testid="aplicando-flag"><ng-icon name="lucideLoader" class="i spin" aria-hidden="true" /><div><strong>{{ x.ligando ? 'Ligando' : 'Desligando' }} {{ x.fatia }} em produção ({{ x.projeto }})</strong><p>Uma pipeline está aplicando o flag. A tela atualiza sozinha.</p><button type="button" class="btn g sm" data-testid="ver-na-liberacao" (click)="verLiberacao()">Ver na Liberação</button></div></div></est-pop>
           }
           @if (aguardandoGitLab() && !aplicando().length) {
-            <est-pop chave="gitlab"><div class="faixa cinza" role="status" data-testid="aguardando-gitlab"><ng-icon name="lucideLoader" class="i spin" aria-hidden="true" /><div><p>Aguardando o GitLab. A tela atualiza sozinha.</p></div></div></est-pop>
+            <est-pop andamento chave="gitlab"><div class="faixa cinza" role="status" data-testid="aguardando-gitlab"><ng-icon name="lucideLoader" class="i spin" aria-hidden="true" /><div><p>Aguardando o GitLab. A tela atualiza sozinha.</p></div></div></est-pop>
           }
           @if (orquestracao.habilitado() && e.estado === 'superada') {
             <est-pop chave="superada"><div class="faixa cinza"><ng-icon name="lucideTriangleAlert" class="i" aria-hidden="true" /><div><p data-testid="entrega-superada">{{ textoDaSuperada }}</p></div></div></est-pop>

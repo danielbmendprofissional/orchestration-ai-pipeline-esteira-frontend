@@ -61,10 +61,10 @@ import { PopComponent } from '../../../shared/ui/avisos/pop.component';
     }
     @if (parte() === 'tudo' || parte() === 'avisos') {
       @if (naFila(); as fila) {
-        <est-pop [chave]="fluxo().id + '|estado-do-fluxo-0'"><div class="faixa run" data-testid="estado-do-fluxo" aria-live="polite"><ng-icon name="lucideClock" class="i" aria-hidden="true" /><div><strong>{{ fluxo().projeto.nome }}</strong><p>{{ fila.titulo }} · posição {{ fila.posicao }}@if (fila.ocupadoPor) { · ocupado por {{ fila.ocupadoPor }} }</p></div></div></est-pop>
+        <est-pop andamento [chave]="fluxo().id + '|estado-do-fluxo-0'"><div class="faixa run" data-testid="estado-do-fluxo" aria-live="polite"><ng-icon name="lucideClock" class="i" aria-hidden="true" /><div><strong>{{ fluxo().projeto.nome }}</strong><p>{{ fila.titulo }} · posição {{ fila.posicao }}@if (fila.ocupadoPor) { · ocupado por {{ fila.ocupadoPor }} }</p></div></div></est-pop>
       }
       @if (fluxo().aguardaProjeto; as antes) {
-        <est-pop [chave]="fluxo().id + '|fluxo-aguarda-projeto-1'"><div class="faixa cinza" data-testid="fluxo-aguarda-projeto" aria-live="polite"><ng-icon name="lucideClock" class="i" aria-hidden="true" /><div><strong>{{ fluxo().projeto.nome }}</strong><p>aguardando {{ antes }}: a API sempre vai antes do front</p></div></div></est-pop>
+        <est-pop andamento [chave]="fluxo().id + '|fluxo-aguarda-projeto-1'"><div class="faixa cinza" data-testid="fluxo-aguarda-projeto" aria-live="polite"><ng-icon name="lucideClock" class="i" aria-hidden="true" /><div><strong>{{ fluxo().projeto.nome }}</strong><p>aguardando {{ antes }}: a API sempre vai antes do front</p></div></div></est-pop>
       }
       @if (superadoPor(); as por) {
         <est-pop [chave]="fluxo().id + '|estado-do-fluxo-2'"><div class="faixa cinza" data-testid="estado-do-fluxo"><ng-icon name="lucideBan" class="i" aria-hidden="true" /><div><strong>{{ fluxo().projeto.nome }}</strong><p class="[overflow-wrap:anywhere]">Superado por {{ por }}</p></div></div></est-pop>

@@ -91,3 +91,36 @@ describe('avisos em pop-up com sino', () => {
     expect(fora()).toBe(false);
   });
 });
+
+@Component({
+  selector: 'est-tela-com-andamento',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [PopComponent, SinoDeAvisosComponent],
+  providers: [AvisosDaTela],
+  template: `
+    <est-sino-de-avisos />
+    @if (ativo()) {
+      <est-pop andamento chave="flag"><div class="faixa run"><p>Ligando o flag em produção</p></div></est-pop>
+    }
+  `,
+})
+class TelaComAndamento {
+  readonly ativo = signal(true);
+}
+
+describe('aviso de andamento', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('fica no sino enquanto anda e sai sozinho quando termina', () => {
+    const fx = TestBed.createComponent(TelaComAndamento);
+    fx.detectChanges();
+    const sino = () => (fx.nativeElement as HTMLElement).querySelector('[data-testid="sino-de-avisos"]');
+    vi.advanceTimersByTime(AVISO_CURTO_MS);
+    fx.detectChanges();
+    expect(sino()).not.toBeNull();
+    fx.componentInstance.ativo.set(false);
+    fx.detectChanges();
+    expect(sino()).toBeNull();
+  });
+});
