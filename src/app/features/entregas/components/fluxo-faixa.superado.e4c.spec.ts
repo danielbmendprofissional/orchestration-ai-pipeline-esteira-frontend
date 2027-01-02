@@ -18,7 +18,6 @@ describe('[E4c] FluxoFaixaComponent (Superado)', () => {
     const fixture = TestBed.createComponent(FluxoFaixaComponent);
     fixture.componentRef.setInput('fluxo', f);
     fixture.componentRef.setInput('orquestracaoHabilitada', habilitado);
-    fixture.componentRef.setInput('atalhoHabilitado', true);
     fixture.detectChanges();
     return fixture;
   };
