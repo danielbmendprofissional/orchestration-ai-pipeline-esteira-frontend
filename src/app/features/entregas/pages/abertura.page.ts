@@ -10,6 +10,7 @@ import { AberturaConferenciaComponent } from '../components/abertura-conferencia
 import { AberturaFatiasComponent } from '../components/abertura-fatias.component';
 import { AberturaFluxosComponent } from '../components/abertura-fluxos.component';
 import { AvisoDaMainComponent } from '../components/aviso-da-main.component';
+import { RollbackDialogoComponent } from '../components/rollback-dialogo.component';
 import { AberturaService } from '../abertura.service';
 import { versaoPatch } from '../abertura.apresentacao';
 import { AberturaDeHotfixService } from '../abertura-hotfix.service';
@@ -27,7 +28,7 @@ import { SinoDeAvisosComponent } from '../../../shared/ui/avisos/sino-de-avisos.
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   styleUrl: '../../../../proto/abrir-entrega.css',
-  imports: [PopComponent, SinoDeAvisosComponent, RouterLink, NgIcon, HlmButtonImports, AberturaFatiasComponent, AberturaFluxosComponent, AberturaConferenciaComponent, AvisoDaMainComponent],
+  imports: [PopComponent, SinoDeAvisosComponent, RouterLink, NgIcon, HlmButtonImports, AberturaFatiasComponent, AberturaFluxosComponent, AberturaConferenciaComponent, AvisoDaMainComponent, RollbackDialogoComponent],
   providers: [AvisosDaTela, AberturaService, AberturaDeHotfixService, provideIcons({ lucideArrowRight, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideFileText, lucideGitBranch, lucideLayers, lucideLayoutGrid, lucideList, lucideLock, lucidePackage, lucideTag, lucideTriangleAlert })],
   template: `
     <section data-testid="abertura-page" class="pg-abrir">
@@ -213,6 +214,8 @@ import { SinoDeAvisosComponent } from '../../../shared/ui/avisos/sino-de-avisos.
         </section>
         }
 
+        <est-rollback-dialogo [aberto]="confirmandoRollback()" [projetos]="abertura.rollbacksNoAr()" (voltar)="confirmandoRollback.set(false)" (confirmar)="abrir(true)" />
+
         <div class="barra-acao">
           <a class="btn g" routerLink="/fatias">Cancelar</a>
           <button
@@ -221,7 +224,7 @@ import { SinoDeAvisosComponent } from '../../../shared/ui/avisos/sino-de-avisos.
             data-testid="abrir"
             [disabled]="tipo() === 'hotfix' ? !hotfix.escolhido() || hotfix.enviando() : abertura.faltas().length > 0 || abertura.enviando() || abertura.carregando()"
             [attr.title]="titulo()"
-            (click)="abrir()"
+            (click)="aoClicarEmAbrir()"
           ><ng-icon class="i" name="lucideLayers" size="16" aria-hidden="true" />Abrir Entrega</button>
         </div>
       }
@@ -311,8 +314,16 @@ export class AberturaPage implements OnInit {
     campo.value = '';
   }
 
-  protected async abrir(): Promise<void> {
-    const id = this.tipo() === 'hotfix' ? await this.hotfix.abrir() : await this.abertura.abrir();
+  protected readonly confirmandoRollback = signal(false);
+
+  protected aoClicarEmAbrir(): void {
+    if (this.tipo() === 'normal' && this.abertura.rollbacksNoAr().length) this.confirmandoRollback.set(true);
+    else void this.abrir();
+  }
+
+  protected async abrir(rollbackConfirmado = false): Promise<void> {
+    this.confirmandoRollback.set(false);
+    const id = this.tipo() === 'hotfix' ? await this.hotfix.abrir() : await this.abertura.abrir(rollbackConfirmado);
     if (id) await this.router.navigate(['/entregas', id]);
     else if (this.tipo() === 'normal' && this.abertura.abriuSemId()) {
       this.notificador.aviso('A Entrega foi aberta. Procure por ela na lista de Entregas.');

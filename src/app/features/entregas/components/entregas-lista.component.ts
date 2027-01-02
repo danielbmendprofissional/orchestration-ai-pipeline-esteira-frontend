@@ -11,6 +11,8 @@ const VAZIO: Record<GrupoDeEntrega, string> = {
   abertas: 'Nenhuma Entrega aberta',
   concluidas: 'Nenhuma Entrega concluída',
   canceladas: 'Nenhuma Entrega cancelada',
+  rollback: 'Nenhuma Entrega com rollback',
+  hotfix: 'Nenhum hotfix',
   todas: 'Nenhuma Entrega por aqui',
 };
 

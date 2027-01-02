@@ -34,6 +34,7 @@ import { ExcecoesService } from '../../excecoes/excecoes.service';
 import { achadoParaRenovar } from '../../excecoes/excecoes.apresentacao';
 import { NotasDoFluxoService } from '../notas.service';
 import { NotasDeEntregaComponent } from '../components/notas-de-entrega.component';
+import { RollbackHistoricoComponent } from '../components/rollback-historico.component';
 import { LiberacaoDaEntregaService } from '../liberacao-da-entrega.service';
 import { HotfixesPedidosService } from '../hotfixes-pedidos.service';
 import { LiberacaoSecaoComponent, type NotasDaSecao } from '../components/liberacao-secao.component';
@@ -59,7 +60,7 @@ const INTERVALO_DA_ESPERA_MS = 3000;
   // As regras do protótipo desta tela são globais (`.map`, `.fs`…), prefixadas por `est-entrega-page`; carregam com a rota.
   encapsulation: ViewEncapsulation.None,
   styleUrl: '../../../../proto/entrega.css',
-  imports: [PopComponent, SinoDeAvisosComponent, LiberarDepoisGavetaComponent, DatePipe, NgIcon, RouterLink, EstadoPillComponent, FluxoFaixaComponent, RollbackExecucaoComponent, EtapaPainelComponent, EntregaTempoRealDevComponent, PedirExcecaoGavetaComponent, ExcecaoLoteDialogComponent, ReprovarEtapaGavetaComponent, AtalhoGavetaComponent, SubstituirGavetaComponent, ExecucaoGavetaComponent, ReexecutarGavetaComponent, NotasDeEntregaComponent, LiberacaoSecaoComponent, ExcluirGavetaComponent, LiberarGavetaComponent, DesligarDialogoComponent, LiberacaoAcompanhamentoComponent, CancelarGavetaComponent, RollbackGavetaComponent, ExcecaoGavetaComponent],
+  imports: [RollbackHistoricoComponent, PopComponent, SinoDeAvisosComponent, LiberarDepoisGavetaComponent, DatePipe, NgIcon, RouterLink, EstadoPillComponent, FluxoFaixaComponent, RollbackExecucaoComponent, EtapaPainelComponent, EntregaTempoRealDevComponent, PedirExcecaoGavetaComponent, ExcecaoLoteDialogComponent, ReprovarEtapaGavetaComponent, AtalhoGavetaComponent, SubstituirGavetaComponent, ExecucaoGavetaComponent, ReexecutarGavetaComponent, NotasDeEntregaComponent, LiberacaoSecaoComponent, ExcluirGavetaComponent, LiberarGavetaComponent, DesligarDialogoComponent, LiberacaoAcompanhamentoComponent, CancelarGavetaComponent, RollbackGavetaComponent, ExcecaoGavetaComponent],
   providers: [AvisosDaTela, provideIcons({ lucideBan, lucideBriefcase, lucideCheck, lucideChevronRight, lucideCircleCheck, lucideCircleDashed, lucideCircleX, lucideClock, lucideExternalLink, lucideFastForward, lucideFilePlus, lucideGitBranch, lucideHistory, lucideLayoutGrid, lucideList, lucideLoader, lucideLock, lucideTag, lucideTriangleAlert, lucideUndo2, lucideX })],
   template: `
     <section data-testid="entrega-page">
@@ -168,6 +169,10 @@ const INTERVALO_DA_ESPERA_MS = 3000;
               </div>
             }
           </section>
+        }
+
+        @if (reversao.habilitado() && e.estado === 'revertida') {
+          <est-rollback-historico [fluxos]="e.fluxos" />
         }
 
         <section class="panel" aria-labelledby="t-etapas" data-testid="mapa-de-etapas">
@@ -651,7 +656,13 @@ export class EntregaPage implements OnDestroy {
     if (await this.excecoes.confirmarLote(ordem)) this.aprovacoes.limparErro();
   }
   /** Não sobrou Fatia: a tela só conta o que houve, sem botão nenhum. */
-  protected readonly excluida = computed(() => this.entregas.entrega()?.estado === 'excluida');
+  /** Sem Fatia para operar: excluída, ou concluída com rollback em que todas as Fatias foram excluídas depois. */
+  protected readonly excluida = computed(() => {
+    const e = this.entregas.entrega();
+    if (e?.estado !== 'revertida') return e?.estado === 'excluida';
+    const fatias = e.fluxos.flatMap((f) => f.fatias);
+    return fatias.length > 0 && fatias.every((x) => x.liberacao?.estado === 'excluida');
+  });
 
   // --- Atalho: um botão da Entrega; a gaveta escolhe o que pular em cada Projeto ---
   protected readonly motivoDoAtalho = MOTIVO_DO_ATALHO_DESATIVADO;

@@ -12,7 +12,7 @@ export interface ConsultaDaLista {
 
 export const CONSULTA_PADRAO: ConsultaDaLista = { grupo: 'abertas', busca: '', aplicacaoIds: [], pagina: 1 };
 
-const GRUPOS: string[] = ['abertas', 'concluidas', 'canceladas', 'todas'] satisfies GrupoDeEntrega[];
+const GRUPOS: string[] = ['abertas', 'concluidas', 'canceladas', 'rollback', 'hotfix', 'todas'] satisfies GrupoDeEntrega[];
 const GUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** Parâmetro inválido (link editado à mão) cai no padrão em vez de virar erro da API. */

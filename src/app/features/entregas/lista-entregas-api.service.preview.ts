@@ -18,7 +18,7 @@ const fluxo = (projeto: string, versao: string | null, passos: string, estado = 
   etapas: ['abertura', 'qa', 'hml', 'prd'].map((etapa, i) => ({ etapa, estado: ESTADO_DO_PASSO[passos[i]] })),
 });
 
-type Grupo = Exclude<GrupoDeEntrega, 'todas'>;
+type Grupo = Exclude<GrupoDeEntrega, 'todas' | 'rollback' | 'hotfix'>;
 const SITUACAO: Record<Grupo, string> = { abertas: 'aberta', concluidas: 'concluida', canceladas: 'cancelada' };
 const item = (n: number, grupo: Grupo, extra: Pick<EntregaNaLista, 'nome' | 'estado' | 'fluxos'> & Partial<EntregaNaLista>, minutos: number): EntregaNaLista & { grupo: Grupo } => ({
   grupo, id: ENTREGAS_DO_PREVIEW[n], aplicacao: VALUTO, situacao: SITUACAO[grupo], vezDe: null, atualizadaEm: haMinutos(minutos),
@@ -51,7 +51,11 @@ function filtradas({ busca, aplicacaoIds }: FiltroDaLista) {
       (!termo || [e.nome, ...e.fatias, ...e.fluxos.map((f) => f.versao)].some((v) => v?.toLowerCase().includes(termo))),
   );
 }
-const doGrupo = (grupo: GrupoDeEntrega, filtro: FiltroDaLista) => filtradas(filtro).filter((e) => grupo === 'todas' || e.grupo === grupo);
+const doGrupo = (grupo: GrupoDeEntrega, filtro: FiltroDaLista) => filtradas(filtro).filter((e) => {
+  if (grupo === 'rollback') return e.estado === 'em-rollback' || e.estado === 'revertida';
+  if (grupo === 'hotfix') return e.tipo === 'hotfix';
+  return grupo === 'todas' || e.grupo === grupo;
+});
 
 @Injectable({ providedIn: 'root' })
 export class ListaDeEntregasApiService {
@@ -63,6 +67,6 @@ export class ListaDeEntregasApiService {
 
   contagens(filtro: FiltroDaLista = {}): Promise<ContagensDeEntrega> {
     const total = (grupo: GrupoDeEntrega) => doGrupo(grupo, filtro).length;
-    return Promise.resolve({ abertas: total('abertas'), concluidas: total('concluidas'), canceladas: total('canceladas'), todas: total('todas') });
+    return Promise.resolve({ abertas: total('abertas'), concluidas: total('concluidas'), canceladas: total('canceladas'), todas: total('todas'), rollback: total('rollback'), hotfix: total('hotfix') });
   }
 }

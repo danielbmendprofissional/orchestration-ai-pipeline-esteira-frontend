@@ -277,8 +277,11 @@ export class AberturaService {
     this.mudouASelecao();
   }
 
+  /** Projetos da seleção que voltaram por rollback sem nada publicado depois: abrir pede a confirmação da correção. */
+  readonly rollbacksNoAr = computed(() => this.fluxos().map((f) => f.projeto).filter((p) => !!p.rollbackRevertido));
+
   /** Devolve o id da Entrega aberta, ou `null` (com falta, ou recusada: a mensagem fica em `erroDeDominio`, o formulário intacto). */
-  async abrir(): Promise<string | null> {
+  async abrir(rollbackConfirmado = false): Promise<string | null> {
     const aplicacao = this.aplicacaoId();
     if (!aplicacao || this.faltas().length || this.enviando() || this.carregando()) return null;
     this.enviando.set(true);
@@ -287,6 +290,7 @@ export class AberturaService {
     try {
       return await this.api.abrir(aplicacao, {
         nome: this.nome().trim(),
+        ...(rollbackConfirmado && { rollbackConfirmado }),
         fluxos: this.fluxos().map((f) => ({
           projetoId: f.projeto.id,
           tipoMudanca: f.major ? 'major' : 'minor',
@@ -300,6 +304,8 @@ export class AberturaService {
       }
       const recusa = errosDaResposta(e)[0];
       this.erroDeDominio.set(recusa?.message ?? MENSAGEM_GENERICA);
+      // O rollback terminou com a tela aberta: relê só os dados (a seleção fica), para o próximo clique pedir a confirmação.
+      if (recusa?.code === 'entrega.rollback-sem-confirmacao') this.abertura.set(await this.api.obter(aplicacao));
       if (recusa && FALTA_DA_RECUSA[recusa.code]) {
         this.recusaDaApi.set({ codigo: recusa.code, mensagem: recusa.message, falta: FALTA_DA_RECUSA[recusa.code] });
       }

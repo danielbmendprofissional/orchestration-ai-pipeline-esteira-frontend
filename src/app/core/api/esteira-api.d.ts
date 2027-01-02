@@ -8814,6 +8814,7 @@ export interface components {
         AbrirEntregaRequest: {
             nome?: null | string;
             fluxos?: null | components["schemas"]["FluxoDaAberturaRequest"][];
+            rollbackConfirmado?: boolean;
         };
         AcaoDaFatiaDto: {
             /** Format: uuid */
@@ -9117,6 +9118,10 @@ export interface components {
             canceladas: number;
             /** Format: int32 */
             todas: number;
+            /** Format: int32 */
+            rollback?: number;
+            /** Format: int32 */
+            hotfix?: number;
         };
         ContagensDeExcecaoDto: {
             /** Format: int32 */
@@ -9136,6 +9141,13 @@ export interface components {
             nome?: null | string;
             sigla?: null | string;
             grupoGitLab?: null | string;
+        };
+        DatasDoRollbackDto: {
+            /** Format: date-time */
+            pedidoEm: string;
+            /** Format: date-time */
+            concluidoEm: null | string;
+            versaoAtual?: null | string;
         };
         DecisaoDaEtapaDto: {
             momento: string;
@@ -9525,6 +9537,7 @@ export interface components {
             aguardaProjeto?: string;
             dependeDe?: string[];
             aguardandoGitLab?: boolean;
+            datasDoRollback?: components["schemas"]["DatasDoRollbackDto"];
         };
         FluxoNaListaDto: {
             projeto: components["schemas"]["IdNomeDto"];
@@ -10025,6 +10038,7 @@ export interface components {
             dependeDe: string[];
             emRollback?: boolean;
             temHml?: boolean;
+            rollbackRevertido?: components["schemas"]["RollbackNoAr"];
         };
         ProjetoDoPainelDto: {
             projeto: components["schemas"]["IdNomeDto"];
@@ -10141,6 +10155,17 @@ export interface components {
             por: string;
             contractIgnorado: boolean;
             pipelineUrl?: null | string;
+        };
+        RollbackNoAr: {
+            /** Format: uuid */
+            projetoId: string;
+            /** Format: date-time */
+            em: string;
+            pedidoPor: string;
+            motivo: string;
+            fatias: string[];
+            versaoRevertida: null | string;
+            versaoAtual: null | string;
         };
         RollbackRequest: {
             motivo?: null | string;

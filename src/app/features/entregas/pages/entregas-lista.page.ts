@@ -23,6 +23,8 @@ const ABAS: { id: GrupoDeEntrega; rotulo: string }[] = [
   { id: 'abertas', rotulo: 'Abertas' },
   { id: 'concluidas', rotulo: 'Concluídas' },
   { id: 'canceladas', rotulo: 'Canceladas' },
+  { id: 'rollback', rotulo: 'Rollback' },
+  { id: 'hotfix', rotulo: 'Hotfix' },
   { id: 'todas', rotulo: 'Todas' },
 ];
 
@@ -155,7 +157,8 @@ export class EntregasListaPage {
     const chave = this.hotfixes.erroEm();
     return chave ? { chave, mensagem: mensagemDoErroDeHotfix(this.hotfixes.erroDaDecisao()) } : null;
   });
-  protected readonly abas = ABAS;
+  /** Rollback e Hotfix seguem as flags de cada um (E6 e E3c). */
+  protected readonly abas = ABAS.filter((a) => (a.id !== 'rollback' || this.flags.isEnabled('E6')) && (a.id !== 'hotfix' || this.flags.isEnabled('E3c')));
   protected readonly visoes = VISOES;
   /** Aplicações escolhidas há pouco, só nesta visita (nada no navegador). */
   protected readonly recentes = signal<string[]>([]);

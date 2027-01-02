@@ -121,6 +121,8 @@ export class ListaDeEntregasService {
       this.contagens$.set({
         abertas: Number(contagens.abertas), concluidas: Number(contagens.concluidas),
         canceladas: Number(contagens.canceladas), todas: Number(contagens.todas),
+        ...(contagens.rollback != null && { rollback: Number(contagens.rollback) }),
+        ...(contagens.hotfix != null && { hotfix: Number(contagens.hotfix) }),
       });
     } catch {
       if (minha !== this.carga) return;
