@@ -10039,6 +10039,7 @@ export interface components {
             emRollback?: boolean;
             temHml?: boolean;
             rollbackRevertido?: components["schemas"]["RollbackNoAr"];
+            versaoNoAr?: string;
         };
         ProjetoDoPainelDto: {
             projeto: components["schemas"]["IdNomeDto"];

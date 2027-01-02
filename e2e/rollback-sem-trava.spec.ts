@@ -14,7 +14,7 @@ const semViolacoes = async (page: Page) => expect((await new AxeBuilder({ page }
 const abertura: Esquemas['AberturaDto'] = {
   aplicacaoId: APP,
   projetos: [{
-    id: API, nome: 'valuto-api', repositorio: 'api', versaoEmProducao: '3.8.0', dependeDe: [],
+    id: API, nome: 'valuto-api', repositorio: 'api', versaoEmProducao: '3.8.0', versaoNoAr: '3.7.0', dependeDe: [],
     rollbackRevertido: { projetoId: API, em: '2027-01-01T19:11:00Z', pedidoPor: 'Dev esteira', motivo: 'valuto-api não ficou saudável em produção', fatias: ['V9'], versaoRevertida: '3.8.0', versaoAtual: '3.7.0' },
   }],
   fatias: [{ codigo: 'V15', titulo: 'Filtros salvos', projetos: [API], flag: true, risco: 'baixo', dependeDe: [], emEntrega: false, entregaId: null }],
@@ -40,6 +40,7 @@ test('abrir depois de um rollback pede a confirmação da correção e a manda �
   });
 
   await page.goto(`/entregas/abrir?aplicacao=${APP}&fatias=V15`);
+  await expect(page.locator('.hoje')).toContainText('v3.7.0');
   await page.getByTestId('nome').fill('Filtros salvos no extrato');
   await page.getByTestId('abrir').click();
 

@@ -72,7 +72,7 @@ describe('[E6] AberturaPage: rollback e Fatia a limpar', () => {
     expect(q(fx, 'em-rollback-valuto-api')!.textContent).toContain('em rollback');
     expect(q(fx, 'em-rollback-valuto-frontend')).toBeNull();
     expect(botao(fx).disabled).toBe(true);
-    expect(botao(fx).title).toBe('Falta: valuto-api está em rollback: publique a correção antes');
+    expect(botao(fx).title).toBe('Falta: valuto-api está em rollback: espere o rollback terminar (ou reexecute, se falhou)');
   });
 
   it('Fatia a limpar: marca a linha, bloqueia o botão e diz o motivo', async () => {

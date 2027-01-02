@@ -40,7 +40,7 @@ describe('[E6] AberturaService: Projeto em rollback e Fatia a limpar', () => {
     s.definirNome('x');
 
     expect(s.bloqueios().map((b) => b.codigo)).toEqual(['entrega.projeto-em-rollback']);
-    expect(s.faltas()).toEqual(['valuto-api está em rollback: publique a correção antes']);
+    expect(s.faltas()).toEqual(['valuto-api está em rollback: espere o rollback terminar (ou reexecute, se falhou)']);
   });
 
   it('Fatia a limpar na seleção bloqueia com o motivo (cancelada com destino reverter, limpeza ainda devida)', async () => {

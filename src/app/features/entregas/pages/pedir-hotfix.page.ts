@@ -91,7 +91,7 @@ import { PedirHotfixService } from '../pedir-hotfix.service';
                 }
               </select>
               <small id="versao-prevista" data-testid="versao-prevista">
-                @if (hotfix.versaoEmProducao(); as atual) {
+                @if (hotfix.versaoNoAr(); as atual) {
                   Em produção v{{ atual }}
                   @if (hotfix.versaoPrevista(); as prevista) { · a correção sai como patch, v{{ prevista }} (prevista) }
                 } @else if (hotfix.projeto()) {

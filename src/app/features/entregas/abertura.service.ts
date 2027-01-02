@@ -130,8 +130,8 @@ export class AberturaService {
     for (const fluxo of this.fluxos().filter((x) => x.projeto.emRollback)) {
       lista.push({
         codigo: 'entrega.projeto-em-rollback',
-        mensagem: `O Projeto ${fluxo.projeto.nome} está em rollback: a correção precisa ser publicada antes de uma Entrega nova tocá-lo.`,
-        falta: `${fluxo.projeto.nome} está em rollback: publique a correção antes`,
+        mensagem: `O Projeto ${fluxo.projeto.nome} está em rollback: espere o rollback terminar (ou reexecute, se falhou) antes de abrir uma Entrega.`,
+        falta: `${fluxo.projeto.nome} está em rollback: espere o rollback terminar (ou reexecute, se falhou)`,
       });
     }
     for (const f of this.fatiasSelecionadas().filter((x) => x.aLimpar)) {

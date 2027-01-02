@@ -32,6 +32,8 @@ export class PedirHotfixService {
   readonly podePedir = computed(() => this.dados()?.permissoes.podeAbrir ?? false);
   readonly semPermissao = computed(() => this.dados() !== null && !this.podePedir());
   readonly versaoEmProducao = computed(() => this.projeto()?.versaoEmProducao ?? null);
+  /** O que está em produção: depois de um rollback difere da maior versão, que segue valendo para a próxima. */
+  readonly versaoNoAr = computed(() => this.projeto()?.versaoNoAr ?? this.versaoEmProducao());
   readonly versaoPrevista = computed(() => versaoDoPatch(this.versaoEmProducao()));
   readonly nomeDaAplicacao = computed(() => this.aplicacoes().find((a) => a.id === this.aplicacaoId())?.nome ?? '');
   readonly falta = computed(() => {

@@ -16,7 +16,7 @@ import type { FluxoDaAbertura } from '../abertura.tipos';
           <div>
             <div class="pnome">{{ f.projeto.nome }}</div>
             @if (f.projeto.emRollback) {
-              <span class="pill bad" [attr.data-testid]="'em-rollback-' + f.projeto.nome" title="A correção precisa ser publicada antes de uma Entrega nova tocar este Projeto">em rollback</span>
+              <span class="pill bad" [attr.data-testid]="'em-rollback-' + f.projeto.nome" title="Espere o rollback terminar (ou reexecute, se falhou)">em rollback</span>
             }
             @if (f.projeto.repositorio) {
               <div class="sub2">{{ f.projeto.repositorio === 'api' ? 'API' : 'Front' }}</div>
@@ -27,7 +27,7 @@ import type { FluxoDaAbertura } from '../abertura.tipos';
               <span class="chip"><span class="mono">{{ x.codigo }}</span></span>
             }
           </div>
-          <div class="hoje">em produção<br /><span class="vers">{{ f.projeto.versaoEmProducao ? 'v' + f.projeto.versaoEmProducao : 'sem versão' }}</span></div>
+          <div class="hoje">em produção<br /><span class="vers">{{ f.projeto.versaoNoAr ?? f.projeto.versaoEmProducao ? 'v' + (f.projeto.versaoNoAr ?? f.projeto.versaoEmProducao) : 'sem versão' }}</span></div>
           <div>
             <label class="major">
               <input type="checkbox" [attr.data-testid]="'major-' + f.projeto.nome" [checked]="f.major" (change)="alternarMajor.emit(f.projeto.id)" />
